@@ -60,7 +60,7 @@ def check_screens(browser, url, width, directory):
         assert saved(page) == before
         options.first.click()
         expect(page.get_by_text("1カ月経過")).to_be_visible()
-        expect(event_image).to_have_attribute("src", "assets/events/ST001.png")
+        expect(event_image).to_have_count(0)
         check_layout(page)
         screenshot(page, directory, width, "turn-result")
         button(page, "次へ").click()
@@ -105,7 +105,7 @@ def check_event_artwork(browser, url, directory):
                 seen.add(event_id)
                 choice = choices.get(event_id, 1)
                 page.locator(f'[data-choice="{event_id}-C{choice:02}"]').click()
-                expect(image).to_have_attribute("src", source)
+                expect(image).to_have_count(0)
                 if saved(page)["career"] != "STUDENT":
                     button(page, "就活編を終える").click()
                     break
@@ -114,7 +114,7 @@ def check_event_artwork(browser, url, directory):
         finally:
             page.close()
     assert seen == {f"ST{index:03}" for index in range(1, 11)}, seen
-    print("OK 全10イベントと各選択結果で専用画像")
+    print("OK 全10イベントで専用画像、選択結果では場面絵を再表示しない")
 
 
 def check_all_choices(browser, url):
