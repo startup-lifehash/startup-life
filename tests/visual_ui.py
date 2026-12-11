@@ -101,6 +101,37 @@ def check_all_choices(browser, url):
         page.close()
 
 
+def check_startup_direction(browser, url):
+    page = browser.new_page()
+    try:
+        page.add_init_script("crypto.getRandomValues = x => { x[0] = 1; return x; };")
+        page.goto(url)
+        button(page, "はじめる").click()
+        button(page, "就活を始める").click()
+        button(page, "学生起業に向けて事業を検証する").click()
+        for _ in range(10):
+            button(page, "次へ").click()
+            if saved(page)["pending"] == "ST009":
+                break
+            page.locator("[data-choice]").first.click()
+        expect(page.get_by_role("heading", name="事業の続け方")).to_be_visible()
+        expect(button(page, "卒業後も事業を続ける")).to_be_visible()
+        expect(button(page, "休学して事業検証に専念する")).to_be_visible()
+        employment = page.locator('[data-choice="ST009-C01"]')
+        expect(employment).to_be_hidden()
+        page.reload()
+        expect(button(page, "卒業後も事業を続ける")).to_be_visible()
+        expect(employment).to_be_hidden()
+        page.get_by_text("方針を変えて就職を考える", exact=True).click()
+        employment.click()
+        assert saved(page)["career"] == "EMPLOYEE"
+        button(page, "就活編を終える").click()
+        expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
+        print("OK 起業を選ぶと事業の続け方を提示し、明示的に方針変更できる")
+    finally:
+        page.close()
+
+
 def check_missing_art(browser, url):
     for missing_fallback in (False, True):
         page = browser.new_page()
@@ -164,6 +195,7 @@ if __name__ == "__main__":
             for width in (320, 390, 480, 1280):
                 check_screens(browser, url, width, args.screenshots)
             check_all_choices(browser, url)
+            check_startup_direction(browser, url)
             check_missing_art(browser, url)
             if args.legacy_html:
                 check_legacy_save(browser, url, args.legacy_html)

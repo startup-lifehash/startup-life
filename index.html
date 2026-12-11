@@ -94,11 +94,28 @@ function meter(value, cls = '') {
   return `<span class="bar ${cls}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, value))}%"></i></span>`;
 }
 
+function pursuingStartup(s) {
+  const direction = s.history.findLast(entry => [
+    'ST001-C03-O01', 'ST006-C03-O01', 'ST006-C02-O01', 'ST008-C03-O01',
+  ].includes(entry.outcome));
+  return direction
+    ? ['ST001-C03-O01', 'ST006-C03-O01'].includes(direction.outcome)
+    : s.flags.startup_interest && !s.flags.startup_paused;
+}
+
+function choiceLabel(id, label, continuingStartup) {
+  if (id === 'ST001-C03') return '学生起業に向けて事業を検証する';
+  if (continuingStartup && id === 'ST009-C03') return '卒業後も事業を続ける';
+  if (continuingStartup && id === 'ST009-C04') return '休学して事業検証に専念する';
+  return label;
+}
+
 function history(s) {
   if (!s.history.length) return '';
+  const continuingStartup = pursuingStartup(s);
   const entries = s.history.map(h => `<div class="log">
     <small>${date(h.month)}｜${esc(eventMap.get(h.event)?.title)}</small>
-    <b>${esc(h.choice)}</b>${esc(h.text)}
+    <b>${esc(choiceLabel(h.outcome?.split('-O')[0], h.choice, continuingStartup))}</b>${esc(h.text)}
   </div>`).join('');
   return `<details class="panel details history"><summary>これまでの選択（${s.history.length}件）</summary>${entries}</details>`;
 }
@@ -166,34 +183,46 @@ function hud(s) {
   </div>`;
 }
 
-function eventResult(s) {
-  const { choice, text, changes, elapsed } = s.result;
+function eventResult(s, continuingStartup) {
+  const { choice, text, changes, elapsed, outcome } = s.result;
   const chips = changes.map(c => {
     const direction = typeof c.value === 'number' ? Math.sign(c.value) : 0;
     return `<span class="chip ${direction < 0 ? 'negative' : direction > 0 ? 'positive' : ''}">
       ${esc(c.name)} ${direction > 0 ? '+' : ''}${esc(c.value)}${c.money ? '万円' : ''}
     </span>`;
   }).join('');
-  return `<p class="meta">選択：${esc(choice)}</p>
+  return `<p class="meta">選択：${esc(choiceLabel(outcome?.split('-O')[0], choice, continuingStartup))}</p>
     <p class="event-text">${esc(text)}</p>
     <div class="changes">${chips || '<span class="chip">進路・経験を更新</span>'}</div>
     <p class="meta">${elapsed ? `${elapsed}カ月経過` : '時間経過なし'}</p>
     <div class="options">${btn(s.career === 'STUDENT' ? '次へ' : '就活編を終える', 'primary')}</div>`;
 }
 
-function eventOptions(e) {
-  const choices = choicesFor(e.event_id).map((c, i) =>
+function eventOptions(e, continuingStartup) {
+  const choices = choicesFor(e.event_id);
+  const buttons = (items, start = 0) => items.map((c, i) =>
     `<button class="option" type="button" data-choice="${esc(c.choice_id)}">
-      <b aria-hidden="true">${String(i + 1).padStart(2, '0')}</b>
-      <span>${esc(c.label)}</span><em aria-hidden="true">›</em>
+      <b aria-hidden="true">${String(start + i + 1).padStart(2, '0')}</b>
+      <span>${esc(choiceLabel(c.choice_id, c.label, continuingStartup))}</span><em aria-hidden="true">›</em>
     </button>`
   ).join('');
-  return `<p class="event-text">${esc(e.description)}</p><div class="options">${choices}</div>`;
+  if (continuingStartup) {
+    const employment = choices.filter(c => ['ST009-C01', 'ST009-C02'].includes(c.choice_id));
+    const startup = choices.filter(c => !employment.includes(c));
+    return `<p class="event-text">卒業が近づいた。在学中に始めた事業の検証を、ここからどう続ける？</p>
+      <div class="options">${buttons(startup)}</div>
+      <details class="career-alternatives">
+        <summary>方針を変えて就職を考える</summary>
+        <div class="options">${buttons(employment, startup.length)}</div>
+      </details>`;
+  }
+  return `<p class="event-text">${esc(e.description)}</p><div class="options">${buttons(choices)}</div>`;
 }
 
 function renderEvent(s) {
   const result = s.screen === 'result';
   const e = eventMap.get(result ? s.result.event : s.pending);
+  const continuingStartup = e.event_id === 'ST009' && pursuingStartup(s);
   app.innerHTML = `${hud(s)}
     <div class="chapter"><span>21歳・就活編</span><span>${s.history.length}回の選択</span></div>
     <div class="progress" role="progressbar" aria-label="就活の経過" aria-valuemin="0" aria-valuemax="9" aria-valuenow="${s.months}"><i style="width:${s.months / 9 * 100}%"></i></div>
@@ -202,8 +231,8 @@ function renderEvent(s) {
         ${scene('event', artwork.events[e.event_id])}
         <div class="event-content">
           <div class="event-label">${result ? '選択の結果' : 'イベント'}</div>
-          <h2 tabindex="-1">${esc(e.title)}</h2>
-          ${result ? eventResult(s) : eventOptions(e)}
+          <h2 tabindex="-1">${esc(continuingStartup ? '事業の続け方' : e.title)}</h2>
+          ${result ? eventResult(s, continuingStartup) : eventOptions(e, continuingStartup)}
         </div>
       </section>
       ${stats(s)}
@@ -228,7 +257,9 @@ function renderEnding(s) {
     employment: '就職という選択',
   };
   const title = titles[artKey];
-  const description = founder ? 'ここから事業検証が始まります。'
+  const description = founder ? (pursuingStartup(s)
+    ? '在学中に始めた検証をもとに、事業を続ける道を選びました。'
+    : 'ここから事業検証が始まります。')
     : sideBusiness ? '安定した収入を確保しながら、事業を育てます。'
     : `${s.employer || '企業'}でキャリアを築いていきます。`;
   const summary = [
