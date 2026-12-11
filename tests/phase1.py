@@ -1,0 +1,166 @@
+"""Play through Phase 1 in Chromium, locally or at a deployment URL."""
+
+import argparse
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+
+@contextmanager
+def local_site():
+    html = (Path(__file__).resolve().parents[1] / "index.html").read_bytes()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path != "/startup-life/":
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+
+        def log_message(self, *_):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/startup-life/"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def saved(page):
+    return page.evaluate("JSON.parse(localStorage.getItem('startup-life-phase1-v1'))")
+
+
+def reload_and_check(page, screen):
+    before = saved(page)
+    assert before["screen"] == screen
+    page.reload()
+    assert saved(page) == before
+    return before
+
+
+def play(browser, url, seed, plan, ending, *, mobile=False):
+    viewport = {"width": 360, "height": 800} if mobile else {"width": 1280, "height": 900}
+    context = browser.new_context(
+        viewport=viewport, is_mobile=mobile, has_touch=mobile,
+        permissions=["clipboard-read", "clipboard-write"],
+    )
+    try:
+        page = context.new_page()
+        page.set_default_timeout(5000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script(f"""
+            let testSeed = {seed - 2};
+            crypto.getRandomValues = values => {{ values[0] = ++testSeed; return values; }};
+        """)
+        response = page.goto(url)
+        assert response and response.ok
+        start = page.get_by_role("button", name="はじめる", exact=True)
+        if mobile:
+            start.tap()
+        else:
+            page.keyboard.press("Tab")
+            expect(start).to_be_focused()
+            page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
+        page.get_by_role("button", name="再抽選").click()
+        assert saved(page)["seed"] == seed
+        reload_and_check(page, "profile")
+        page.get_by_role("button", name="就活を始める").click()
+        assert reload_and_check(page, "event")["pending"] == "ST001"
+        if mobile:
+            assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+            event_box = page.locator(".event").bounding_box()
+            stats_box = page.locator("aside").bounding_box()
+            assert stats_box["y"] >= event_box["y"] + event_box["height"]
+
+        outcomes = {}
+        seen = set()
+        for _ in range(10):
+            before = saved(page)
+            event = before["pending"]
+            assert event not in seen
+            seen.add(event)
+            choice = plan.get(event, 1)
+            option = page.locator(f'[data-choice="{event}-C{choice:02}"]')
+            option.click()
+            after = saved(page)
+            assert after["screen"] == "result"
+            assert len(after["history"]) == len(before["history"]) + 1
+            assert 0 <= before["months"] <= after["months"] <= 9
+            assert after["months"] - before["months"] == after["result"]["elapsed"]
+            outcomes[event] = after["result"]["outcome"]
+            if event == "ST001":
+                assert after["months"] == 1
+                assert after["stats"] != before["stats"]
+                expect(page.get_by_text("1カ月経過")).to_be_visible()
+                reload_and_check(page, "result")
+                expect(page.get_by_text("1カ月経過")).to_be_visible()
+                page.locator(".history summary").click()
+                expect(page.locator(".history .log")).to_be_visible()
+            if event == "ST005" and choice in (1, 2):
+                assert after["result"]["elapsed"] == min(3, 9 - before["months"])
+            if after["career"] != "STUDENT":
+                page.get_by_role("button", name="就活編を終える").click()
+                break
+            page.get_by_role("button", name="次へ", exact=True).click()
+
+        title = page.get_by_role("heading", name=ending, exact=True)
+        expect(title).to_be_visible()
+        reload_and_check(page, "ending")
+        expect(title).to_be_visible()
+        page.get_by_role("button", name="結果をコピー").click()
+        expect(page.get_by_role("button", name="コピーしました")).to_be_visible()
+        assert ending in page.evaluate("navigator.clipboard.readText()")
+        page.get_by_role("button", name="もう一度プレイ").click()
+        expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        page.get_by_role("button", name="最初から").click()
+        expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.get_by_role("button", name="最初から").click()
+        expect(start).to_be_visible()
+        assert saved(page) is None
+        assert not errors, errors
+        print(f"OK {ending} ({len(seen)} 選択, {'360 px' if mobile else '1280 px'})")
+        return outcomes
+    finally:
+        context.close()
+
+
+def run(url, chromium):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=chromium)
+        try:
+            play(browser, url, 42, {"ST005": 2}, "就職という選択")
+            play(browser, url, 42, {"ST009": 2}, "スタートアップに入社", mobile=True)
+            pitch_a = play(browser, url, 1, {"ST001": 3, "ST009": 3}, "起業家への第一歩")
+            pitch_b = play(browser, url, 2, {"ST001": 3, "ST009": 4}, "休学して起業へ")
+            assert {pitch_a["ST004"], pitch_b["ST004"]} == {"ST004-C01-O01", "ST004-C01-O02"}
+            side = play(browser, url, 3, {"ST001": 3, "ST006": 2}, "会社員と副業の二足のわらじ")
+            assert side["ST010"] == "ST010-C01-O01"
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", help="Test the deployed URL in place of local index.html.")
+    parser.add_argument("--chromium", help="Path to a system Chromium executable.")
+    args = parser.parse_args()
+    if args.url:
+        run(args.url, args.chromium)
+    else:
+        with local_site() as url:
+            run(url, args.chromium)
