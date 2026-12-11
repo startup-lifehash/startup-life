@@ -284,7 +284,7 @@ button.primary {
   padding: 0;
   overflow: hidden;
 }
-.event-scene { aspect-ratio: 240 / 97; border-bottom: 2px solid var(--ink); }
+.event-scene { aspect-ratio: 240 / 112; border-bottom: 2px solid var(--ink); }
 .event-content { padding: 0 13px 15px; }
 .event-label {
   position: relative;
