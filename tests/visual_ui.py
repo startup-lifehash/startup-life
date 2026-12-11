@@ -1,0 +1,171 @@
+"""Check the mobile layout, save compatibility and artwork fallbacks."""
+
+import argparse
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from phase1 import local_site, saved
+
+
+def button(page, name):
+    return page.get_by_role("button", name=name, exact=True)
+
+
+def check_layout(page):
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    hit_areas = page.locator("button:visible").evaluate_all(
+        "buttons => buttons.map(button => button.getBoundingClientRect().height)"
+    )
+    assert min(hit_areas) >= 44, hit_areas
+
+
+def screenshot(page, directory, width, name):
+    if directory and width in (390, 1280):
+        page.screenshot(path=directory / f"{width}-{name}.png", full_page=True)
+
+
+def check_screens(browser, url, width, directory):
+    context = browser.new_context(
+        viewport={"width": width, "height": 844},
+        is_mobile=width <= 480,
+        has_touch=width <= 480,
+    )
+    try:
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script("crypto.getRandomValues = x => { x[0] = 42; return x; };")
+        page.goto(url)
+        expect(page.get_by_role("heading", name="起業家人生")).to_be_visible()
+        page.wait_for_function("document.querySelector('.hero-scene img').naturalWidth > 0")
+        check_layout(page)
+        assert page.locator(".wrap").bounding_box()["width"] <= 540
+        screenshot(page, directory, width, "title")
+        button(page, "はじめる").click()
+        button(page, "就活を始める").click()
+        options = page.locator("[data-choice]")
+        expect(options).to_have_count(3)
+        assert len(set(options.evaluate_all(
+            "buttons => buttons.map(button => getComputedStyle(button).backgroundColor)"
+        ))) == 1
+        page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
+        check_layout(page)
+        screenshot(page, directory, width, "event")
+        before = saved(page)
+        button(page, "タイトル").click()
+        button(page, "つづきから").click()
+        assert saved(page) == before
+        options.first.click()
+        expect(page.get_by_text("1カ月経過")).to_be_visible()
+        check_layout(page)
+        screenshot(page, directory, width, "turn-result")
+        button(page, "次へ").click()
+        for _ in range(9):
+            options.first.click()
+            if saved(page)["career"] != "STUDENT":
+                button(page, "就活編を終える").click()
+                break
+            button(page, "次へ").click()
+        expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
+        expect(page.locator(".result-summary dd")).to_have_count(4)
+        page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth > 0")
+        check_layout(page)
+        screenshot(page, directory, width, "ending")
+        assert not errors, errors
+        print(f"OK 画面幅 {width} px")
+    finally:
+        context.close()
+
+
+def check_all_choices(browser, url):
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        choices = page.evaluate("DATA.Choices.map(c => [c.event_id, c.choice_id])")
+        assert len(choices) == 31
+        for event_id, choice_id in choices:
+            page.evaluate("""eventId => {
+                state = profile(123);
+                state.pending = eventId;
+                state.screen = 'event';
+                render();
+            }""", event_id)
+            page.locator(f'[data-choice="{choice_id}"]').click()
+            after = saved(page)
+            assert after["screen"] == "result"
+            assert after["result"]["event"] == event_id
+            assert after["result"]["outcome"].startswith(choice_id + "-")
+        print("OK 全10イベント・31選択肢をクリック")
+    finally:
+        page.close()
+
+
+def check_missing_art(browser, url):
+    for missing_fallback in (False, True):
+        page = browser.new_page()
+        try:
+            page.route("**/assets/events/ST001.png", lambda route: route.abort())
+            if missing_fallback:
+                page.route("**/assets/placeholders/career-desk.png", lambda route: route.abort())
+            page.goto(url)
+            page.evaluate("artwork.events.ST001 = 'assets/events/ST001.png'")
+            button(page, "はじめる").click()
+            button(page, "就活を始める").click()
+            if missing_fallback:
+                expect(page.locator(".event-scene img")).to_have_count(0)
+                expect(page.locator(".event-scene")).to_be_visible()
+            else:
+                page.wait_for_function("""() => {
+                    const img = document.querySelector('.event-scene img');
+                    return img?.getAttribute('src').endsWith('/career-desk.png') && img.naturalWidth > 0;
+                }""")
+            page.locator("[data-choice]").first.click()
+            expect(page.get_by_text("1カ月経過")).to_be_visible()
+        finally:
+            page.close()
+    print("OK 個別画像欠落 → 共通画像 → CSS 背景")
+
+
+def check_legacy_save(browser, url, legacy_html):
+    page = browser.new_page()
+    try:
+        previous_url = url + "legacy.html"
+        page.route(previous_url, lambda route: route.fulfill(
+            content_type="text/html; charset=utf-8", body=legacy_html.read_bytes(),
+        ))
+        page.goto(previous_url)
+        button(page, "はじめる").click()
+        button(page, "就活を始める").click()
+        page.locator("[data-choice]").first.click()
+        before = saved(page)
+        assert before["screen"] == "result"
+        page.goto(url)
+        expect(page.get_by_text("1カ月経過")).to_be_visible()
+        assert saved(page) == before
+        button(page, "次へ").click()
+        assert saved(page)["history"] == before["history"]
+        print("OK 公開版の保存を新UIで再開")
+    finally:
+        page.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--chromium")
+    parser.add_argument("--legacy-html", type=Path, help="Phase 1 HTML from before the UI update")
+    parser.add_argument("--screenshots", type=Path)
+    args = parser.parse_args()
+    if args.screenshots:
+        args.screenshots.mkdir(parents=True, exist_ok=True)
+    with local_site() as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=args.chromium)
+        try:
+            for width in (320, 390, 480, 1280):
+                check_screens(browser, url, width, args.screenshots)
+            check_all_choices(browser, url)
+            check_missing_art(browser, url)
+            if args.legacy_html:
+                check_legacy_save(browser, url, args.legacy_html)
+        finally:
+            browser.close()

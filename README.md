@@ -6,7 +6,7 @@
 
 ## 動作確認
 
-`index.html` に CSS、JavaScript、イベントデータを含みます。手元で遊ぶ場合はリポジトリのルートで `python -m http.server 3000` を実行し、`http://localhost:3000/` を開きます。
+`index.html` に JavaScript とイベントデータを含みます。UI のスタイルは `ui.css`、仮イラストは `assets/placeholders/` にあります。手元で遊ぶ場合はリポジトリのルートで `python -m http.server 3000` を実行し、`http://localhost:3000/` を開きます。
 
 ブラウザテストは Python と Playwright を使用します。Playwright のインストール後、リポジトリのルートから実行してください。
 
@@ -18,3 +18,5 @@ python tests/phase1.py --url https://startup-lifehash.github.io/startup-life/
 ```
 
 インストール済みの Chromium を使用する場合は `--chromium /path/to/chromium` を指定できます。
+
+UI の画面幅、画像欠落、全選択肢を確認するには `python tests/visual_ui.py` を実行してください。個別イラストの制作・登録手順は [素材リスト](docs/artwork.md) にあります。
