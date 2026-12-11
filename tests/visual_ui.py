@@ -82,6 +82,35 @@ def check_screens(browser, url, width, directory):
         context.close()
 
 
+def check_event_artwork(browser, url, directory):
+    page = browser.new_page(
+        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+    )
+    try:
+        page.add_init_script("crypto.getRandomValues = x => { x[0] = 3; return x; };")
+        page.goto(url)
+        button(page, "はじめる").click()
+        button(page, "就活を始める").click()
+        button(page, "学生起業に向けて事業を検証する").click()
+        for event_id in ("ST004", "ST003", "ST005"):
+            button(page, "次へ").click()
+            assert saved(page)["pending"] == event_id
+            source = f"assets/events/{event_id}.png"
+            image = page.locator(".event-scene img")
+            expect(image).to_have_attribute("src", source)
+            page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
+            check_layout(page)
+            screenshot(page, directory, 390, event_id)
+            page.locator(f'[data-choice="{event_id}-C01"]').click()
+            expect(image).to_have_attribute("src", source)
+        button(page, "次へ").click()
+        assert saved(page)["pending"] == "ST007"
+        expect(image).to_have_attribute("src", "assets/placeholders/career-desk.png")
+        print("OK ST004・ST003・ST005で専用画像、ST007で共通画像")
+    finally:
+        page.close()
+
+
 def check_all_choices(browser, url):
     page = browser.new_page()
     try:
@@ -197,6 +226,7 @@ if __name__ == "__main__":
         try:
             for width in (320, 390, 480, 1280):
                 check_screens(browser, url, width, args.screenshots)
+            check_event_artwork(browser, url, args.screenshots)
             check_all_choices(browser, url)
             check_startup_direction(browser, url)
             check_missing_art(browser, url)
