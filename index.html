@@ -242,8 +242,8 @@ function renderEvent(s) {
     <div class="chapter"><span>21歳・就活編</span><span>${s.history.length}回の選択</span></div>
     <div class="progress" role="progressbar" aria-label="就活の経過" aria-valuemin="0" aria-valuemax="9" aria-valuenow="${s.months}"><i style="width:${s.months / 9 * 100}%"></i></div>
     <div class="layout">
-      <section class="panel event">
-        ${scene('event', artwork.events[e.event_id])}
+      <section class="panel event${result ? ' event--result' : ''}">
+        ${result ? '' : scene('event', artwork.events[e.event_id])}
         <div class="event-content">
           <div class="event-label">${result ? '選択の結果' : 'イベント'}</div>
           <h2 tabindex="-1">${esc(continuingStartup ? '事業の続け方' : e.title)}</h2>
