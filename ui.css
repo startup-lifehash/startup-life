@@ -308,6 +308,9 @@ button.primary {
 .event p { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .event-text { font-size: .93rem; }
 .options { display: grid; gap: 8px; margin-top: 11px; }
+.career-alternatives { margin-top: 10px; border-top: 1px solid var(--line); }
+.career-alternatives summary { color: #5a4663; }
+.career-alternatives .options { margin-top: 0; }
 .option {
   display: grid;
   grid-template-columns: 23px minmax(0, 1fr) auto;
