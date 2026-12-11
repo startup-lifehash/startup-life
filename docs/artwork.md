@@ -1,0 +1,43 @@
+# 起業家人生（仮）｜イラスト制作・実装リスト
+
+PNG または可逆 WebP。寸法は制作時の原寸。原寸の2倍・3倍で書き出す場合はニアレストネイバーを使う。主人公は黒髪・紺系の服・簡素な目を共通のシルエットにする。紫・ネイビーの陰影、夕暮れの橙・黄、クリームを基調にし、場面の深刻さと人物の淡々とした反応で風刺を伝える。ロゴ・見出し・台詞は HTML 側で描画するので、画像への書き込みは不要。
+
+## 優先制作
+
+| 用途 | イベントID | 原寸 px | ファイル名 | 構図 |
+| --- | --- | --- | --- | --- |
+| タイトル背景 | — | 240×206 | `assets/title/dusk.png` | 夕暮れの街、PCを操作する主人公、猫、燃える会社。上部約1/3はタイトル用に暗く静かに空ける |
+| 就活イベント共通 | ST001〜ST010 | 240×97 | `assets/events/career.png` | 就活・事業検証のどちらにも使える机と窓辺。共通代替画像 |
+| 就活解禁 | ST001 | 240×97 | `assets/events/ST001.png` | 主人公の机、並ぶ求人票とスマートフォンの通知 |
+| 意識の高い就活イベント | ST002 | 240×97 | `assets/events/ST002.png` | 登壇者がグラフを指し、客席で名刺が積み上がる |
+| 共同創業者候補 | ST003 | 240×97 | `assets/events/ST003.png` | 友人の差し出すノートと、まだ何も映っていないPC |
+| 学生ビジコン | ST004 | 240×97 | `assets/events/ST004.png` | 明るい壇上と黙り込む審査員。スライドは図形で表現 |
+| 長期インターン | ST005 | 240×97 | `assets/events/ST005.png` | 小さなオフィスで仕事の束を渡される主人公 |
+| 親との進路相談 | ST006 | 240×97 | `assets/events/ST006.png` | 食卓を挟んで資料を見せる主人公。家庭の属性を固定しない |
+| 初めての有料顧客 | ST007 | 240×97 | `assets/events/ST007.png` | 試作品を見せる机の向こうで顧客が財布を手にする |
+| 共同創業者の内定 | ST008 | 240×97 | `assets/events/ST008.png` | 封筒を持つ友人と机のPCの間に空席がある |
+| 卒業後の進路 | ST009 | 240×97 | `assets/events/ST009.png` | 大学の出口と夕暮れ。複数の道を対等に見せる |
+| 内定か、事業か | ST010 | 240×97 | `assets/events/ST010.png` | 同じ机に置かれた内定の封筒と試作品。選択前の場面 |
+
+## 進路の結果画面
+
+上端中央には「就活編の結果」を重ねる余白を確保する。結果の優劣は絵で断定しない。
+
+| 用途 | 到達元イベントID | 原寸 px | ファイル名 | 登録キー |
+| --- | --- | --- | --- | --- |
+| 就職という選択 | ST009 | 240×110 | `assets/endings/employment.png` | `employment` |
+| スタートアップに入社 | ST009 | 240×110 | `assets/endings/startup.png` | `startup` |
+| 起業家への第一歩 | ST009、ST010 | 240×110 | `assets/endings/founder.png` | `founder` |
+| 休学して起業へ | ST009 | 240×110 | `assets/endings/leave.png` | `leave` |
+| 会社員と副業の二足のわらじ | ST010 | 240×110 | `assets/endings/side-business.png` | `side-business` |
+
+## 後続の素材
+
+| 用途 | イベントID | 原寸 px | ファイル名 |
+| --- | --- | --- | --- |
+| 主人公の表情6種（透過） | 共通 | 48×48 | `assets/characters/player-{neutral,tired,happy,anxious,burned-out,focused}.png` |
+| ステータス等のアイコン12種（透過） | 共通 | 16×16 | `assets/icons/{calendar,cash,debt,health,happiness,network,reputation,free-time,relationships,sales,product,management}.png` |
+| オフィス成長段階5種 | Phase 2以降・ID未定 | 240×97 | `assets/offices/{home,coworking,small,growth,oversized}.png` |
+| 役割別の登場人物6種（透過） | 該当シナリオ確定時 | 48×48 | `assets/characters/{cofounder,investor,recruiter,customer,manager,teammate}.png` |
+
+`index.html` の `artwork.title`、`artwork.events`、`artwork.endings` で、完成したファイルを相対パスで登録する。就活共通素材は `defaultArt.event` で差し替える。登録前や個別画像の読み込み失敗時は `assets/placeholders/` の共通画像を使い、共通画像の読み込みにも失敗した場合は CSS 背景を表示する。

@@ -2,7 +2,7 @@
 
 import argparse
 from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
@@ -11,18 +11,18 @@ from playwright.sync_api import expect, sync_playwright
 
 @contextmanager
 def local_site():
-    html = (Path(__file__).resolve().parents[1] / "index.html").read_bytes()
+    root = Path(__file__).resolve().parents[1]
 
-    class Handler(BaseHTTPRequestHandler):
+    class Handler(SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=root, **kwargs)
+
         def do_GET(self):
-            if self.path != "/startup-life/":
+            if not self.path.startswith("/startup-life/"):
                 self.send_error(404)
                 return
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(html)))
-            self.end_headers()
-            self.wfile.write(html)
+            self.path = self.path.removeprefix("/startup-life")
+            super().do_GET()
 
         def log_message(self, *_):
             pass
