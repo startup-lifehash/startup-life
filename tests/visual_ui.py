@@ -49,6 +49,8 @@ def check_screens(browser, url, width, directory):
         assert len(set(options.evaluate_all(
             "buttons => buttons.map(button => getComputedStyle(button).backgroundColor)"
         ))) == 1
+        event_image = page.locator(".event-scene img")
+        expect(event_image).to_have_attribute("src", "assets/events/ST001.png")
         page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
         check_layout(page)
         screenshot(page, directory, width, "event")
@@ -58,9 +60,11 @@ def check_screens(browser, url, width, directory):
         assert saved(page) == before
         options.first.click()
         expect(page.get_by_text("1カ月経過")).to_be_visible()
+        expect(event_image).to_have_attribute("src", "assets/events/ST001.png")
         check_layout(page)
         screenshot(page, directory, width, "turn-result")
         button(page, "次へ").click()
+        expect(event_image).to_have_attribute("src", "assets/placeholders/career-desk.png")
         for _ in range(9):
             options.first.click()
             if saved(page)["career"] != "STUDENT":
@@ -140,7 +144,6 @@ def check_missing_art(browser, url):
             if missing_fallback:
                 page.route("**/assets/placeholders/career-desk.png", lambda route: route.abort())
             page.goto(url)
-            page.evaluate("artwork.events.ST001 = 'assets/events/ST001.png'")
             button(page, "はじめる").click()
             button(page, "就活を始める").click()
             if missing_fallback:
