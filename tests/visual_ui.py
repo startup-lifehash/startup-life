@@ -64,7 +64,7 @@ def check_screens(browser, url, width, directory):
         check_layout(page)
         screenshot(page, directory, width, "turn-result")
         button(page, "次へ").click()
-        expect(event_image).to_have_attribute("src", "assets/placeholders/career-desk.png")
+        expect(event_image).to_have_attribute("src", f'assets/events/{saved(page)["pending"]}.png')
         for _ in range(9):
             options.first.click()
             if saved(page)["career"] != "STUDENT":
@@ -83,32 +83,38 @@ def check_screens(browser, url, width, directory):
 
 
 def check_event_artwork(browser, url, directory):
-    page = browser.new_page(
-        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
-    )
-    try:
-        page.add_init_script("crypto.getRandomValues = x => { x[0] = 3; return x; };")
-        page.goto(url)
-        button(page, "はじめる").click()
-        button(page, "就活を始める").click()
-        button(page, "学生起業に向けて事業を検証する").click()
-        for event_id in ("ST004", "ST003", "ST005"):
-            button(page, "次へ").click()
-            assert saved(page)["pending"] == event_id
-            source = f"assets/events/{event_id}.png"
+    seen = set()
+    for seed, choices in ((1, {"ST001": 3, "ST009": 3}), (3, {"ST001": 3, "ST006": 2})):
+        page = browser.new_page(
+            viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+        )
+        try:
+            page.add_init_script(f"crypto.getRandomValues = x => {{ x[0] = {seed}; return x; }};")
+            page.goto(url)
+            button(page, "はじめる").click()
+            button(page, "就活を始める").click()
             image = page.locator(".event-scene img")
-            expect(image).to_have_attribute("src", source)
-            page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
-            check_layout(page)
-            screenshot(page, directory, 390, event_id)
-            page.locator(f'[data-choice="{event_id}-C01"]').click()
-            expect(image).to_have_attribute("src", source)
-        button(page, "次へ").click()
-        assert saved(page)["pending"] == "ST007"
-        expect(image).to_have_attribute("src", "assets/placeholders/career-desk.png")
-        print("OK ST004・ST003・ST005で専用画像、ST007で共通画像")
-    finally:
-        page.close()
+            for _ in range(10):
+                event_id = saved(page)["pending"]
+                source = f"assets/events/{event_id}.png"
+                expect(image).to_have_attribute("src", source)
+                page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
+                check_layout(page)
+                if event_id not in seen:
+                    screenshot(page, directory, 390, event_id)
+                seen.add(event_id)
+                choice = choices.get(event_id, 1)
+                page.locator(f'[data-choice="{event_id}-C{choice:02}"]').click()
+                expect(image).to_have_attribute("src", source)
+                if saved(page)["career"] != "STUDENT":
+                    button(page, "就活編を終える").click()
+                    break
+                button(page, "次へ").click()
+            assert saved(page)["screen"] == "ending"
+        finally:
+            page.close()
+    assert seen == {f"ST{index:03}" for index in range(1, 11)}, seen
+    print("OK 全10イベントと各選択結果で専用画像")
 
 
 def check_all_choices(browser, url):
