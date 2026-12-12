@@ -1,0 +1,296 @@
+// Synced from the project Drive sheet “14. Phase 3 継続利用と成長戦略の試遊”.
+const GROWTH_DATA = {
+  "settings": {
+    "extraMonths": 4,
+    "seriesAInvestment": 5000,
+    "seriesAPreMoney": 20000,
+    "stableFounderSalary": 12
+  },
+  "events": {
+    "GR001": {
+      "title": "続けて使う理由",
+      "text": "最初のお客さんは支払ってくれた。次の月も使う理由はあるだろうか。資料の「導入済み」の文字と、利用ログの静けさが少し気になる。",
+      "choices": [
+        {
+          "id": "GR001-C01",
+          "label": "翌月も使う顧客に理由を聞く",
+          "result": "毎週繰り返す仕事に使われていた。翌月も使う契約を確認し、どの業務に役立っているか言葉にできた。",
+          "action": "confirm_retention",
+          "personIncome": 12,
+          "personExpense": 0,
+          "companyRevenue": 13,
+          "companyExpense": 6,
+          "fundedRevenue": 160,
+          "fundedExpense": 205,
+          "stat": "skill.sales",
+          "delta": 4,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "GR001-C02",
+          "label": "新規の商談を優先する",
+          "result": "新規の契約は取れた。今月の売上は伸びたが、翌月も使う理由はまだ分からない。",
+          "action": "keep",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 20,
+          "companyExpense": 12,
+          "fundedRevenue": 230,
+          "fundedExpense": 320,
+          "stat": "skill.sales",
+          "delta": 3,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "GR001-C03",
+          "label": "受託を入れて、検証費を抑える",
+          "result": "受託の合間に既存顧客を支えた。生活費の足しはできたが、利用状況を掘り下げる時間は取れなかった。",
+          "action": "keep",
+          "personIncome": 16,
+          "personExpense": 0,
+          "companyRevenue": 8,
+          "companyExpense": 5,
+          "fundedRevenue": 125,
+          "fundedExpense": 148,
+          "stat": "free_time",
+          "delta": -2,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        }
+      ]
+    },
+    "GR002": {
+      "title": "広げるか、足元を固めるか",
+      "text": "翌月も使い続ける顧客が見えてきた。今のうちにチームと販路を広げるか、手の届く範囲で黒字を積み上げるか。",
+      "choices": [
+        {
+          "id": "GR002-C01",
+          "label": "採用と販路の拡大に投資する",
+          "result": "新しい地域から問い合わせが来た。採用と顧客対応の予算も一緒に増えた。",
+          "action": "expand",
+          "personIncome": 12,
+          "personExpense": 0,
+          "companyRevenue": 24,
+          "companyExpense": 27,
+          "fundedRevenue": 260,
+          "fundedExpense": 385,
+          "stat": "skill.management",
+          "delta": 4,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "GR002-C02",
+          "label": "少人数で黒字を積み上げる",
+          "result": "使い続けてくれる顧客に開発を合わせた。受注のペースは穏やかで、今月は役員報酬を出しても法人に資金が残った。",
+          "action": "stabilize",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 26,
+          "companyExpense": 11,
+          "fundedRevenue": 194,
+          "fundedExpense": 150,
+          "stat": "skill.management",
+          "delta": 3,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "GR002-C03",
+          "label": "判断を保留し、受託で生活を支える",
+          "result": "受託で生活費を補い、事業の運営は今の規模にとどめた。大きな判断は来月に持ち越した。",
+          "action": "keep",
+          "personIncome": 16,
+          "personExpense": 0,
+          "companyRevenue": 13,
+          "companyExpense": 8,
+          "fundedRevenue": 164,
+          "fundedExpense": 160,
+          "stat": "free_time",
+          "delta": -2,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        }
+      ]
+    },
+    "GR003": {
+      "title": "受注の先に、人が足りない",
+      "text": "営業の資料では、契約が増える矢印はいつも右上を向いていた。問い合わせも同じ方向に伸びている。今のチームでどこまで引き受ける？",
+      "choices": [
+        {
+          "id": "GR003-C01",
+          "label": "シリーズAを受けて顧客対応のチームを組む",
+          "result": "増資分が法人口座に入った。創業者の持分は薄まり、顧客対応を採用計画の中心に置くことになった。",
+          "action": "series_a",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "fundedRevenue": 300,
+          "fundedExpense": 480,
+          "stat": "skill.management",
+          "delta": 4,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "GR003-C02",
+          "label": "追加採用を急がず、対応を整理する",
+          "result": "まず問い合わせを整理し、よくある問題は製品で解決した。販路の拡大は続けるが、採用を増やす順番が見えてきた。",
+          "action": "keep",
+          "personIncome": 12,
+          "personExpense": 0,
+          "companyRevenue": 31,
+          "companyExpense": 19,
+          "fundedRevenue": 385,
+          "fundedExpense": 318,
+          "stat": "skill.product",
+          "delta": 4,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "GR003-C03",
+          "label": "新規の受注を絞り、運営を整える",
+          "result": "これ以上の受注を一度止めた。今の顧客を支える運営に切り替え、余裕のある働き方を取り戻した。",
+          "action": "stabilize",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 27,
+          "companyExpense": 12,
+          "fundedRevenue": 205,
+          "fundedExpense": 158,
+          "stat": "health",
+          "delta": 4,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "GR003-C04",
+          "label": "シード調達を相談する",
+          "result": "出資を得て、増え始めた顧客に対応できる資金を確保した。増資に伴い、創業者の持分は薄まった。",
+          "action": "fund",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 18,
+          "companyExpense": 14,
+          "fundedRevenue": 18,
+          "fundedExpense": 14,
+          "stat": "skill.management",
+          "delta": 3,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        }
+      ]
+    },
+    "GR004": {
+      "title": "大口一社に寄せる？",
+      "text": "大口顧客から、専用機能を条件に契約したいと言われた。注文書は厚い。いまの顧客から聞いた改善の要望も、同じくらい積み上がっている。",
+      "choices": [
+        {
+          "id": "GR004-C01",
+          "label": "専用機能を受け入れ、大口契約を結ぶ",
+          "result": "今月の売上は伸びた。専用機能の問い合わせが増え、対応できるチームを整える必要が出てきた。",
+          "action": "expand",
+          "personIncome": 12,
+          "personExpense": 0,
+          "companyRevenue": 47,
+          "companyExpense": 26,
+          "fundedRevenue": 495,
+          "fundedExpense": 377,
+          "stat": "skill.sales",
+          "delta": 4,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "GR004-C02",
+          "label": "既存の顧客を広く支える",
+          "result": "専用開発より共通の改善を優先した。小さな契約が積み上がり、一社の判断で予定が大きく動きにくくなった。",
+          "action": "stabilize",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 29,
+          "companyExpense": 14,
+          "fundedRevenue": 236,
+          "fundedExpense": 168,
+          "stat": "skill.product",
+          "delta": 4,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        }
+      ]
+    },
+    "WK004": {
+      "title": "小さなチームを任される",
+      "text": "上司が「裁量が増える」と資料を置いた。最後のページには、今より増える会議の一覧がある。任される仕事と、自分が使える時間をどう考える？",
+      "choices": [
+        {
+          "id": "WK004-C01",
+          "label": "チームのリードを引き受ける",
+          "result": "新しい役割の準備に時間を使い、一時金を受け取った。来月のカレンダーは早速埋まり始めた。",
+          "action": "keep",
+          "personIncome": 12,
+          "personExpense": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
+          "stat": "skill.management",
+          "delta": 5,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "WK004-C02",
+          "label": "今の担当を続け、副業の有料検証を試す",
+          "result": "引き受ける仕事の範囲を守り、終業後に小さな有料の試験導入を行った。将来の独立を考える材料ができた。",
+          "action": "pilot",
+          "personIncome": 4,
+          "personExpense": 2,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
+          "stat": "skill.sales",
+          "delta": 4,
+          "sideBusiness": true,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "WK004-C03",
+          "label": "今の担当を続け、生活の時間を確保する",
+          "result": "今抱えている仕事を整理し、久しぶりに仕事の連絡を切って夕食を食べた。",
+          "action": "keep",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
+          "stat": "health",
+          "delta": 5,
+          "sideBusiness": false,
+          "capital": 0,
+          "customerBonus": 0
+        }
+      ]
+    }
+  }
+};

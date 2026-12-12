@@ -29,6 +29,24 @@ function phase2HasCustomer(s) {
   );
 }
 
+function phase2EventById(id) {
+  return GROWTH_DATA.events[id] ?? PHASE2_DATA.events[id];
+}
+
+function growthEventId(s) {
+  if (s.phase2.history.length < PHASE2_DATA.settings.trialMonths) return null;
+  if (!s.company) {
+    return s.phase2.route === 'employee' && !s.phase2.history.some(entry => entry.eventId === 'WK004') ? 'WK004' : null;
+  }
+  const previous = s.phase2.history.at(-1)?.eventId;
+  if (!s.company.retentionConfirmed) {
+    return (phase2HasCustomer(s) || s.company.monthlyRevenue > 0) && previous !== 'GR001' ? 'GR001' : null;
+  }
+  if (s.company.stage === 'GROWTH' && previous !== 'GR003') return 'GR003';
+  if (s.company.stage === 'STABLE' && previous !== 'GR004') return 'GR004';
+  return 'GR002';
+}
+
 function phase2Event(s) {
   const months = s.phase2.history.length;
   const route = s.phase2.route;
@@ -36,20 +54,28 @@ function phase2Event(s) {
   if (s.company) {
     const needsCash = s.stats.cash < 0 || s.company.cash <= phase2Burn(s.company);
     if (needsCash) id = 'CO002';
-    else if (s.company.seedFunded) id = 'CO003';
-    else id = months < 3 ? 'FD003' : 'CO001';
+    else id = growthEventId(s) ?? (s.company.seedFunded ? 'CO003' : months < 3 ? 'FD003' : 'CO001');
   } else if (route === 'between' || (route === 'founder' && s.stats.cash < 0)) {
     id = 'RC001';
   } else if (route === 'employee') {
-    id = months === 0 ? 'WK001' : months < 3 ? 'WK002' : 'WK003';
+    id = growthEventId(s) ?? (months === 0 ? 'WK001' : months < 3 ? 'WK002' : 'WK003');
   } else {
     id = months === 0 ? 'FD001' : months < 3 ? 'FD002' : 'FD004';
   }
-  return { id, ...PHASE2_DATA.events[id] };
+  const event = phase2EventById(id);
+  if (!GROWTH_DATA.events[id] || !s.company) return { id, ...event };
+  const seeded = Boolean(s.company.seedFunded);
+  const choices = event.choices.filter(choice =>
+    (choice.action !== 'series_a' || (seeded && !s.company.seriesAFunded)) &&
+    (choice.action !== 'fund' || !seeded)
+  );
+  return { id, ...event, choices: seeded ? choices.map(choice => ({
+    ...choice, companyRevenue: choice.fundedRevenue, companyExpense: choice.fundedExpense,
+  })) : choices };
 }
 
 function recordedPhase2Choice(entry) {
-  const choice = PHASE2_DATA.events[entry.eventId].choices.find(item => item.id === entry.choiceId);
+  const choice = phase2EventById(entry.eventId).choices.find(item => item.id === entry.choiceId);
   if (entry.choiceId === 'FD001-C03' && entry.personal.income < entry.personal.livingCost) {
     return { ...choice, result: STARTING_PROFILES.partialLivingResult };
   }
@@ -64,7 +90,9 @@ function investorChoiceById(id) {
 function phase2Milestone(entry) {
   if (!entry) return '';
   if (entry.company?.closing) return '事業をたたむ';
+  if (entry.company?.round === 'series_a') return 'シリーズA調達が決まった';
   if (entry.company?.raised) return '外部調達が決まった';
+  if (entry.choiceId === 'GR001-C01') return '継続利用を確認した';
   if (['FD002-C01', 'FD004-C03'].includes(entry.choiceId)) return '法人を設立した';
   const careerMilestones = {
     independent: '会社員から独立へ',
@@ -86,27 +114,37 @@ function phase2Round(amount) {
   return Math.round(amount * 100) / 100;
 }
 
+function phase2CompanyStage(s, choice) {
+  const stages = { confirm_retention: 'PMF_SEARCH', expand: 'GROWTH', stabilize: 'STABLE' };
+  return stages[choice.action] ?? s.company?.stage ?? 'EARLY';
+}
+
 function phase2CompanyStatement(s, choice, customerBonus) {
   if (!s.company && !choice.capital) return null;
   const { investment, preMoney, founderSalary } = PHASE2_DATA.settings;
+  const { seriesAInvestment, seriesAPreMoney, stableFounderSalary } = GROWTH_DATA.settings;
   const before = s.company?.cash ?? 0;
   const ownershipBefore = s.company?.ownershipPct ?? 100;
-  const raised = choice.action === 'fund' ? investment : 0;
+  const seriesA = choice.action === 'series_a';
+  const raised = seriesA ? seriesAInvestment : choice.action === 'fund' ? investment : 0;
+  const valuation = seriesA ? seriesAPreMoney : preMoney;
   const closing = choice.action === 'close';
   const revenue = choice.companyRevenue + customerBonus;
   const expense = choice.companyExpense;
   const operatingCash = phase2Round(before + choice.capital + raised + revenue - expense);
-  const founderPay = !closing && (raised || s.company?.seedFunded)
-    ? Math.min(founderSalary, Math.max(0, operatingCash))
-    : 0;
+  const stablePay = phase2CompanyStage(s, choice) === 'STABLE'
+    ? Math.min(stableFounderSalary, Math.max(0, revenue - expense)) : 0;
+  const payLimit = raised || s.company?.seedFunded ? founderSalary : stablePay;
+  const founderPay = closing ? 0 : Math.min(payLimit, Math.max(0, operatingCash));
   const cash = phase2Round(operatingCash - founderPay);
   const debtPaid = closing ? Math.min(Math.max(0, cash), s.company.debt ?? 0) : 0;
   const payout = closing ? phase2Round(Math.max(0, cash - debtPaid)) : 0;
   const founderPayout = phase2Round(payout * ownershipBefore / 100);
   return {
     before, capital: choice.capital, raised, revenue, expense, founderPay, closing, payout, debtPaid, founderPayout,
+    ...(seriesA ? { round: 'series_a' } : {}),
     after: phase2Round(cash - debtPaid - payout), ownershipBefore,
-    ownershipAfter: raised ? phase2Round(ownershipBefore * preMoney / (preMoney + raised)) : ownershipBefore,
+    ownershipAfter: raised ? phase2Round(ownershipBefore * valuation / (valuation + raised)) : ownershipBefore,
   };
 }
 
@@ -131,6 +169,9 @@ function phase2Statement(s, choice) {
     reason = 'この法人ではシード調達済みです';
   } else if (choice.action === 'fund' && !phase2HasCustomer(s) && !(s.company?.monthlyRevenue > 0)) {
     reason = '有料の試験導入か、法人での販売実績が必要です';
+  } else if (choice.action === 'series_a' && (!s.company?.seedFunded || !s.company.retentionConfirmed ||
+    s.company.stage !== 'GROWTH' || s.company.seriesAFunded)) {
+    reason = 'シード調達を済ませ、顧客の継続利用を確認して拡大に進むと選べます';
   } else if ((choice.personExpense || choice.capital || choice.action === 'independent') && after < 0) {
     reason = '個人資金が足りません';
   } else if (company && company.after < 0) {
@@ -178,12 +219,15 @@ function choosePhase2(s, id, investorChoiceId) {
       s.company = null;
     } else {
       s.company = {
-        ...(s.company ?? { stage: 'EARLY', debt: 0 }),
+        ...(s.company ?? { debt: 0 }),
+        stage: phase2CompanyStage(s, choice),
         cash: company.after,
         monthlyRevenue: company.revenue,
         monthlyExpense: company.expense + company.founderPay,
         ownershipPct: company.ownershipAfter,
-        seedFunded: Boolean(s.company?.seedFunded || company.raised),
+        seedFunded: Boolean(s.company?.seedFunded || choice.action === 'fund'),
+        ...(choice.action === 'confirm_retention' ? { retentionConfirmed: true } : {}),
+        ...(choice.action === 'series_a' ? { seriesAFunded: true } : {}),
       };
       if (company.revenue > 0) s.phase2.hasCustomer = true;
     }
@@ -205,7 +249,7 @@ function choosePhase2(s, id, investorChoiceId) {
 
 function phase2Finished(s) {
   const { trialMonths } = PHASE2_DATA.settings;
-  return s.phase2.history.length >= trialMonths && s.phase2.route !== 'between';
+  return s.phase2.history.length >= trialMonths + GROWTH_DATA.settings.extraMonths && s.phase2.route !== 'between';
 }
 
 function startsInvestorMeeting(s, choice) {

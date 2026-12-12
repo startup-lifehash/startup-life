@@ -30,7 +30,10 @@ function phase2Accounts(s) {
 function phase2Route(s) {
   if (s.phase2.route === 'between') return '次の働き方を検討中';
   if (s.phase2.route === 'founder') {
-    if (s.company) return '創業・設立済み';
+    if (s.company) {
+      const stages = { PMF_SEARCH: '創業・継続利用を確認', GROWTH: '創業・拡大中', STABLE: '創業・安定運営' };
+      return stages[s.company.stage] ?? '創業・設立済み';
+    }
     return s.studentStatus === '休学' ? '休学・事業検証' : '創業・事業検証';
   }
   return `${s.employer || '会社員'}${s.flags.side_business ? '・副業あり' : ''}`;
@@ -68,8 +71,8 @@ function phase2EventView(s, hasRecap) {
   }).join('');
   const notes = `${!deal && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
-    ${deal ? `<p class="milestone-context">${redirected ? esc(negotiation.result)
-      : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード調達に進めます。'}<br>シード調達の条件　
+    ${deal ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? esc(negotiation.result)
+      : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード調達に進めます。'}<br>${deal.round === 'series_a' ? 'シリーズA' : 'シード調達'}の条件　
       ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}`;
   return illustratedPhase2Event(event, options, { hasRecap, notes });
 }
