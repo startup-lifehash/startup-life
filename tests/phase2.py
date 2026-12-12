@@ -50,6 +50,10 @@ def enter_work(page, ending, route):
     return begin
 
 
+def elapsed_work(state):
+    return sum(entry.get("elapsedMonths", 1) for entry in state["phase2"]["history"])
+
+
 def month(page, choice_id):
     before = saved(page)
     event_id = choice_id.split("-")[0]
@@ -59,23 +63,27 @@ def month(page, choice_id):
     for label in page.locator("[data-phase2-choice]").all_text_contents():
         assert "万円" not in label and "法人残高" not in label
     page.locator(f'[data-phase2-choice="{choice_id}"]').click()
+    acted = saved(page)
+    elapsed = acted["phase2"]["history"][-1]["elapsedMonths"]
     milestone = choice_id in {
         "FD002-C01", "FD004-C03", "WK003-C03", "CO001-C03", "CO002-C03",
         "CO001-C04", "CO002-C04", "CO003-C03", "RC001-C01", "RC001-C02",
+        "GR001-C01", "GR003-C01", "GR003-C04",
     }
     expect(page.locator(".milestone-banner.is-revealing")).to_have_count(int(milestone))
     if milestone:
         after = reload_and_check(page, "phase2-result")
         expect(page.locator(".milestone-banner h2")).to_be_visible()
     else:
-        screen = "phase2-complete" if len(before["phase2"]["history"]) >= 5 else "phase2-event"
+        screen = "phase2-complete" if elapsed_work(acted) >= 36 else "phase2-event"
         after = reload_and_check(page, screen)
         expect(page.locator(".brief-result")).to_be_visible()
-        expect(button(page, "翌月へ")).to_have_count(0)
+        expect(button(page, "先へ進む")).to_have_count(0)
         expect(button(page, "ここまでの歩みを見る")).to_have_count(0)
     entries = after["phase2"]["history"]
     assert len(entries) == len(before["phase2"]["history"]) + 1
-    assert after["months"] == before["months"] + 1
+    assert 1 <= elapsed <= 6
+    assert after["months"] == before["months"] + elapsed
     assert after["history"] == before["history"]
     entry = entries[-1]
     assert entry["choiceId"] == choice_id
@@ -135,8 +143,9 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
         expect(recap.get_by_role("heading", name="個人の収支")).to_be_visible()
         if screenshots and not side_business and salary == 26:
             page.screenshot(path=screenshots / "phase2-390-work.png", full_page=True)
-        month(page, "WK002-C01")
-        month(page, "WK002-C01")
+        second = month(page, "WK002-C01")
+        assert second["elapsedMonths"] == 3 and second["personal"]["salary"] == salary * 3
+        expect(page.locator(".brief-result")).to_contain_text("3カ月後")
         if not side_business:
             expect(page.locator('[data-phase2-choice="WK003-C03"]')).to_be_disabled()
         month(page, "WK003-C02")
@@ -144,12 +153,22 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
         if salary == 23:
             assert month(page, "WK003-C03")["personal"]["salary"] == 0
             assert saved(page)["phase2"]["route"] == "founder"
-            button(page, "翌月へ").click()
-            assert month(page, "FD004-C01")["personal"]["income"] == 8
+            button(page, "先へ進む").click()
+            project = month(page, "FD004-C01")
+            assert project["personal"]["income"] == 8 * project["elapsedMonths"]
         else:
             month(page, "WK003-C01")
             month(page, "WK003-C01")
-        assert len(reload_and_check(page, "phase2-complete")["phase2"]["history"]) == 6
+        if not side_business and salary == 26:
+            expect(page.get_by_role("heading", name="小さなチームを任される")).to_be_visible()
+            expect(page.locator(".career-header")).to_contain_text("23歳・勤務2年目")
+            pilot = month(page, "WK004-C02")
+            assert pilot["elapsedMonths"] == 6 and pilot["personal"]["income"] == 4
+            assert saved(page)["flags"]["side_business"]
+            while saved(page)["screen"] != "phase2-complete":
+                month(page, "WK003-C01")
+            assert elapsed_work(reload_and_check(page, "phase2-complete")) == 36
+            expect(page.locator(".phase2-summary")).to_contain_text("3年")
         print(f"OK 勤務: {employer}{'・副業' if side_business else ''}")
     finally:
         page.close()
@@ -170,7 +189,7 @@ def founder(browser, url, *, leave, screenshots):
         if leave:
             second = month(page, "FD002-C03")
             assert second["company"] is None
-            assert second["personal"]["after"] - second["personal"]["before"] == -3
+            assert second["personal"]["after"] - second["personal"]["before"] == -3 * second["elapsedMonths"]
             month(page, "FD002-C03")
         else:
             second = month(page, "FD002-C01")
@@ -181,9 +200,10 @@ def founder(browser, url, *, leave, screenshots):
             expect(page.get_by_role("heading", name="法人の収支")).to_be_visible()
             if screenshots:
                 page.screenshot(path=screenshots / "phase2-390-incorporation.png", full_page=True)
-            button(page, "翌月へ").click()
+            button(page, "先へ進む").click()
             third = month(page, "FD003-C01")
-            assert third["personal"]["income"] == 0 and third["company"]["after"] == 11
+            assert third["personal"]["income"] == 0
+            assert third["company"]["after"] == 8 + 3 * third["elapsedMonths"]
         if leave:
             for _ in range(3):
                 month(page, "FD004-C02")
@@ -195,18 +215,18 @@ def founder(browser, url, *, leave, screenshots):
             assert funding["company"]["ownershipBefore"] == 100
             assert funding["company"]["ownershipAfter"] == 80
             assert funding["personal"]["income"] == 0
-            assert funding["personal"]["founderPay"] == 30
+            assert funding["personal"]["founderPay"] == 30 * funding["elapsedMonths"]
             expect(page.get_by_text("創業者持分 100% → 80%", exact=False)).to_be_visible()
             expect(page.locator(".experience-panel")).to_contain_text("外部の出資者から資金を調達した")
             if screenshots:
                 page.screenshot(path=screenshots / "phase2-390-funding.png", full_page=True)
-            button(page, "翌月へ").click()
+            button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="シード資金を、どこに張る？")).to_be_visible()
             expansion = month(page, "CO003-C01")
-            assert expansion["company"]["expense"] == 430
+            assert expansion["company"]["expense"] == 430 * expansion["elapsedMonths"]
             assert expansion["company"]["raised"] == 0
             assert saved(page)["company"]["ownershipPct"] == 80
-        assert len(reload_and_check(page, "phase2-complete")["phase2"]["history"]) == 6
+        assert elapsed_work(reload_and_check(page, "phase2-event")) >= 6
         print(f"OK 事業検証: {'休学して検証継続' if leave else '設立前後の収支'}")
     finally:
         page.close()
@@ -236,8 +256,8 @@ def cash_limit_and_old_save(browser, url, legacy_html):
         before = saved(page)
         assert before["company"] is None
         expect(page.locator('[data-phase2-choice="FD002-C01"]')).to_contain_text("個人資金が足りません")
-        month(page, "FD002-C03")
-        assert saved(page)["stats"]["cash"] == before["stats"]["cash"] + (0 if legacy_html else 8)
+        contract = month(page, "FD002-C03")
+        assert saved(page)["stats"]["cash"] == before["stats"]["cash"] + (0 if legacy_html else 8 * contract["elapsedMonths"])
         print("OK 資金不足では出資を選べない。旧版の就活結果からも開始可能")
     finally:
         page.close()
@@ -251,15 +271,14 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
         month(page, "FD001-C03")
         expect(page.locator(".brief-result")).to_contain_text("生活費の一部に充てた")
         month(page, "FD002-C01")
-        button(page, "翌月へ").click()
+        button(page, "先へ進む").click()
         month(page, "FD003-C01")
         if restart:
-            for _ in range(2):
+            while page.locator('[data-phase2-choice="CO001-C01"]').count():
                 month(page, "CO001-C01")
             before = saved(page)
-            assert len(before["phase2"]["history"]) == 5
             company = before["company"]
-            assert company["cash"] <= company["monthlyExpense"] - company["monthlyRevenue"]
+            assert before["stats"]["cash"] < 0 or company["cash"] <= company["monthlyExpense"] - company["monthlyRevenue"]
             expect(page.get_by_text("次の支払いが迫る")).to_be_visible()
             expect(page.locator(".cash-runway")).to_contain_text("法人資金はあと約")
             if screenshots:
@@ -267,7 +286,7 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
             closure = month(page, "CO002-C04")
         else:
             month(page, "CO001-C03")
-            button(page, "翌月へ").click()
+            button(page, "先へ進む").click()
             closure = month(page, "CO003-C03")
             assert closure["company"]["ownershipBefore"] == 80
         assert closure["company"]["founderPayout"] == round(
@@ -277,33 +296,46 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
         expect(page.locator(".milestone-banner--setback h2")).to_have_text("事業をたたむ")
         if screenshots and restart:
             page.screenshot(path=screenshots / "phase2-390-closure.png", full_page=True)
-        button(page, "翌月へ").click()
+        button(page, "先へ進む").click()
         expect(page.get_by_text("次の足場を作る")).to_be_visible()
         if screenshots and restart:
             page.screenshot(path=screenshots / "phase2-recovery.png", full_page=True)
         month(page, "RC001-C02" if restart else "RC001-C01")
         assert saved(page)["career"] == ("FOUNDER" if restart else "EMPLOYEE")
-        button(page, "ここまでの歩みを見る").click()
-        finished = reload_and_check(page, "phase2-complete")
-        expect(page.get_by_role("heading", name="ここまでの歩み")).to_be_visible()
-        assert len(finished["phase2"]["history"]) == (7 if restart else 6)
-        expect(page.get_by_text("撤退した事業")).to_be_visible()
+        button(page, "先へ進む").click()
+        resumed = reload_and_check(page, "phase2-event")
+        assert resumed["phase2"]["history"][-1]["choiceId"] == ("RC001-C02" if restart else "RC001-C01")
+        assert any(entry["company"] and entry["company"]["closing"] for entry in resumed["phase2"]["history"])
         print(f"OK 清算と{'再起業' if restart else '再就職'}")
     finally:
         page.close()
 
 
-def resume_three_month_save(browser, url):
+def serve_monthly_settings(route):
+    response = route.fetch()
+    route.fulfill(
+        response=response, headers={**response.headers, "cache-control": "no-store"},
+        body=response.text() + "\nGROWTH_DATA.settings.firstYearStepMonths = 1;",
+    )
+
+
+def resume_monthly_save(browser, url, months):
     page = browser.new_page()
     try:
         ending = recruiting_ending(page, url, 42, {})
         enter_work(page, ending, "employee")
-        for choice in ("WK001-C01", "WK002-C01", "WK002-C01"):
+        page.route("**/src/growth-data.js?*", serve_monthly_settings)
+        for choice in ("WK001-C01", "WK002-C01", *("WK003-C01",) * (months - 2)):
             month(page, choice)
-        page.evaluate("""() => { state.screen = 'phase2-result'; save(); }""")
+        page.unroute("**/src/growth-data.js?*")
+        page.evaluate("""() => {
+            state.phase2.history.forEach(entry => delete entry.elapsedMonths);
+            state.screen = 'phase2-result';
+            save();
+        }""")
         legacy_result = reload_and_check(page, "phase2-result")
-        expect(page.get_by_role("heading", name="月末の結果")).to_be_visible()
-        button(page, "翌月へ").click()
+        expect(page.get_by_role("heading", name="選択の結果")).to_be_visible()
+        button(page, "先へ進む").click()
         assert saved(page)["phase2"] == legacy_result["phase2"]
         page.evaluate("""() => {
             state.screen = 'phase2-complete';
@@ -311,13 +343,14 @@ def resume_three_month_save(browser, url):
             save();
         }""")
         before = reload_and_check(page, "phase2-complete")
+        expect(page.locator(".phase2-summary")).to_contain_text(f"{months}カ月")
         button(page, "続きを遊ぶ").click()
         after = reload_and_check(page, "phase2-event")
         assert after["phase2"] == before["phase2"]
         assert after["stats"] == before["stats"]
         assert after["months"] == before["months"]
-        month(page, "WK003-C01")
-        print("OK 旧3カ月完了画面から、同じ残高で4カ月目へ進む")
+        assert month(page, "WK003-C01")["elapsedMonths"] == 3
+        print(f"OK 旧{months}カ月完了画面から、同じ残高で再開")
     finally:
         page.close()
 
@@ -330,11 +363,12 @@ def seed_readiness(browser, url):
         enter_work(page, ending, "founder")
         for choice in ("FD001-C03", "FD002-C03", "FD002-C01"):
             month(page, choice)
-        button(page, "翌月へ").click()
+        button(page, "先へ進む").click()
         offer = page.locator('[data-phase2-choice="CO001-C03"]')
         expect(offer).to_be_disabled()
         expect(offer).to_contain_text("販売実績")
         month(page, "CO001-C02")
+        month(page, "GR001-C03")
         expect(offer).to_be_enabled()
         expect(page.locator(".milestone-context")).to_contain_text("販売実績ができたので、シード調達に進めます")
         expect(page.locator(".experience-panel")).to_contain_text("顧客から代金を受け取った")
@@ -361,7 +395,7 @@ def investor_routes(browser, url, screenshots):
             enter_work(page, ending, "founder")
             month(page, "FD001-C03")
             month(page, "FD002-C01")
-            button(page, "翌月へ").click()
+            button(page, "先へ進む").click()
             month(page, "FD003-C01")
             offer = page.locator('[data-phase2-choice="CO001-C03"]')
             expect(offer).to_be_enabled()
@@ -398,8 +432,8 @@ def investor_routes(browser, url, screenshots):
                     assert month(page, "CO001-C03")["company"]["raised"] == 2000
                 else:
                     after = reload_and_check(page, "phase2-result")
-                    assert after["months"] == before["months"] + 1
                     entry = after["phase2"]["history"][-1]
+                    assert after["months"] == before["months"] + entry["elapsedMonths"]
                     assert entry["company"]["raised"] == 2000 and entry["company"]["ownershipAfter"] == 80
                     assert entry["investorChoiceId"] == choice_id
         finally:
@@ -453,6 +487,73 @@ def work_art_fallback(browser, url):
         page.close()
 
 
+def growth_routes(browser, url, screenshots):
+    for seeded in (True, False):
+        page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
+        try:
+            plan = {"ST001": 3, "ST009": 3, "ST010": 2}
+            ending = recruiting_ending(page, url, 2 if seeded else 513, plan)
+            enter_work(page, ending, "founder")
+            month(page, "FD001-C03")
+            month(page, "FD002-C01")
+            button(page, "先へ進む").click()
+            pilot = month(page, "FD003-C01")
+            if seeded:
+                assert pilot["elapsedMonths"] == 2
+                month(page, "CO001-C03")
+                button(page, "先へ進む").click()
+                month(page, "CO003-C02")
+            else:
+                month(page, "CO001-C02")
+            expect(page.get_by_role("heading", name="続けて使う理由")).to_be_visible()
+            assert not saved(page)["company"].get("retentionConfirmed")
+            if screenshots and seeded:
+                page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
+                page.screenshot(path=screenshots / "390-retention.png", full_page=True)
+            month(page, "GR001-C01")
+            assert saved(page)["company"]["retentionConfirmed"]
+            expect(page.locator(".milestone-banner h2")).to_have_text("継続利用を確認した")
+            button(page, "先へ進む").click()
+            expect(page.get_by_role("heading", name="広げるか、足元を固めるか")).to_be_visible()
+            if seeded:
+                assert month(page, "GR002-C01")["elapsedMonths"] == 6
+                assert saved(page)["company"]["stage"] == "GROWTH"
+                expect(page.locator(".career-header")).to_contain_text("23歳・創業2年目")
+                expect(page.locator(".milestone-context")).to_contain_text("5,000万円")
+                expect(page.locator(".milestone-context")).to_contain_text("80% → 64%")
+                if screenshots:
+                    page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
+                    page.screenshot(path=screenshots / "390-series-a.png", full_page=True)
+                investment = month(page, "GR003-C01")
+                assert investment["company"]["round"] == "series_a"
+                assert investment["company"]["raised"] == 5000
+                assert investment["elapsedMonths"] == 6
+                assert investment["company"]["ownershipAfter"] == 64
+                assert investment["personal"]["income"] == 0
+                assert saved(page)["company"]["seriesAFunded"]
+                button(page, "先へ進む").click()
+                expect(page.locator(".career-header")).to_contain_text("24歳・創業3年目")
+                month(page, "GR002-C01")
+                expect(page.locator('[data-phase2-choice="GR003-C01"]')).to_have_count(0)
+                month(page, "GR003-C02")
+            else:
+                stable = month(page, "GR002-C02")
+                assert saved(page)["company"]["stage"] == "STABLE"
+                assert stable["company"]["ownershipAfter"] == 100
+                assert stable["personal"]["founderPay"] == 12 * stable["elapsedMonths"]
+                assert stable["company"]["after"] > stable["company"]["before"]
+                while saved(page)["screen"] != "phase2-complete":
+                    choice = "GR004-C02" if page.locator('[data-phase2-choice="GR004-C02"]').count() else "GR002-C02"
+                    assert month(page, choice)["company"]["raised"] == 0
+            finished = reload_and_check(page, "phase2-complete")
+            assert elapsed_work(finished) == 36
+            assert finished["company"]["ownershipPct"] == (64 if seeded else 100)
+            expect(page.get_by_role("heading", name="ここまでの歩み")).to_be_visible()
+        finally:
+            page.close()
+    print("OK 継続利用からシリーズAと自己資本での安定経営へ。両ルートで3年間の試遊完了")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium")
@@ -472,10 +573,12 @@ if __name__ == "__main__":
             cash_limit_and_old_save(browser, url, args.legacy_html)
             withdrawal_and_recovery(browser, url, restart=False, screenshots=args.screenshots)
             withdrawal_and_recovery(browser, url, restart=True, screenshots=args.screenshots)
-            resume_three_month_save(browser, url)
+            for months in (3, 6, 10):
+                resume_monthly_save(browser, url, months)
             seed_readiness(browser, url)
             investor_routes(browser, url, args.screenshots)
             starting_background_routes(browser, url)
             work_art_fallback(browser, url)
+            growth_routes(browser, url, args.screenshots)
         finally:
             browser.close()
