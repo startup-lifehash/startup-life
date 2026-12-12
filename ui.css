@@ -194,29 +194,24 @@ button.primary {
 }
 .panel { padding: 14px; }
 .profile-card h2 { font-size: 1.46rem; }
-.avatar-picker { min-width: 0; margin: 10px 0 0; padding: 0; border: 0; }
-.avatar-picker legend { padding: 0; font-size: .85rem; font-weight: 800; }
-.avatar-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.avatar-options label { position: relative; }
-.avatar-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.avatar-options label > span {
-  display: flex;
+.profile-intro {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 60px;
-  padding: 3px;
-  border: 2px solid var(--line);
-  border-radius: 3px;
-  background: var(--paper);
-  font-size: .84rem;
-  font-weight: 800;
-  cursor: pointer;
+  gap: 10px;
+  margin-top: 10px;
 }
-.avatar-options img { display: block; width: 48px; height: 48px; image-rendering: pixelated; }
-.avatar-options input:checked + span { border-color: var(--ink); background: #ffdf93; }
-.avatar-options input:focus-visible + span { outline: 3px solid #633a84; outline-offset: 2px; }
-.profile-bio { margin-top: 9px; font-size: .92rem; }
+.profile-intro img {
+  width: 68px;
+  height: 68px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #eadce5;
+  image-rendering: pixelated;
+}
+.profile-bio { font-size: .88rem; }
+.profile-context { margin-top: 12px; padding-inline-start: 9px; border-left: 3px solid var(--purple); font-size: .87rem; }
+.profile-context strong { display: block; margin-bottom: 2px; }
 .personal-finances {
   display: grid;
   grid-auto-flow: column;

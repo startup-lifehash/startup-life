@@ -50,6 +50,9 @@ function phase2Event(s) {
 
 function recordedPhase2Choice(entry) {
   const choice = PHASE2_DATA.events[entry.eventId].choices.find(item => item.id === entry.choiceId);
+  if (entry.choiceId === 'FD001-C03' && entry.personal.income < entry.personal.livingCost) {
+    return { ...choice, result: STARTING_PROFILES.partialLivingResult };
+  }
   const investorChoice = investorChoiceById(entry.investorChoiceId);
   return investorChoice ? { ...choice, label: investorChoice.label, result: `${investorChoice.result} ${choice.result}` } : choice;
 }
@@ -111,7 +114,7 @@ function phase2Statement(s, choice) {
   const customerBonus = phase2HasCustomer(s) ? choice.customerBonus : 0;
   const company = phase2CompanyStatement(s, choice, s.company ? customerBonus : 0);
   const salary = phase2Salary(s, choice.action);
-  const livingCost = PHASE2_DATA.settings.livingCost;
+  const livingCost = startingBackground(s)?.livingCost ?? PHASE2_DATA.settings.livingCost;
   const income = choice.personIncome + (company ? 0 : customerBonus);
   const founderPay = company?.founderPay ?? 0;
   const distribution = company?.founderPayout ?? 0;
