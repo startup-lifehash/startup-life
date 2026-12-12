@@ -96,11 +96,17 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
             option = page.locator(f'[data-choice="{event}-C{choice:02}"]')
             option.click()
             after = saved(page)
-            assert after["screen"] == "result"
             assert len(after["history"]) == len(before["history"]) + 1
             assert 0 <= before["months"] <= after["months"] <= 9
-            assert after["months"] - before["months"] == after["result"]["elapsed"]
-            outcomes[event] = after["result"]["outcome"]
+            result = after["history"][-1]
+            assert result["event"] == event and result["month"] == before["months"]
+            outcomes[event] = result["outcome"]
+            if after["screen"] == "event":
+                assert after["pending"] != event
+                expect(page.locator(".brief-result")).to_contain_text(result["text"])
+                continue
+            assert after["screen"] == "result"
+            assert after["months"] - before["months"] == result["elapsed"]
             if event == "ST001":
                 assert after["months"] == 1
                 assert after["stats"] != before["stats"]
@@ -110,7 +116,7 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
                 page.locator(".history summary").click()
                 expect(page.locator(".history .log")).to_be_visible()
             if event == "ST005" and choice in (1, 2):
-                assert after["result"]["elapsed"] == min(3, 9 - before["months"])
+                assert result["elapsed"] == min(3, 9 - before["months"])
             if after["career"] != "STUDENT":
                 page.get_by_role("button", name="就活編を終える").click()
                 break

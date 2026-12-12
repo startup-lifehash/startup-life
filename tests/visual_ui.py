@@ -67,10 +67,12 @@ def check_screens(browser, url, width, directory):
         expect(event_image).to_have_attribute("src", f'assets/events/{saved(page)["pending"]}.png')
         for _ in range(9):
             options.first.click()
-            if saved(page)["career"] != "STUDENT":
+            after = saved(page)
+            if after["career"] != "STUDENT":
                 button(page, "就活編を終える").click()
                 break
-            button(page, "次へ").click()
+            if after["screen"] == "result":
+                button(page, "次へ").click()
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
         expect(page.locator(".result-summary dd")).to_have_count(4)
         page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth > 0")
@@ -164,10 +166,33 @@ def check_event_artwork(browser, url, directory):
                 if event_id not in seen:
                     screenshot(page, directory, 390, event_id)
                 seen.add(event_id)
+                if event_id == "ST008":
+                    expect(page.locator(".milestone-context")).to_contain_text("役割と株式")
+                    screenshot(page, directory, 390, "milestone-cofounder")
+                if event_id == "ST010":
+                    expect(page.locator(".milestone-context")).to_contain_text("有料の試験導入")
+                    screenshot(page, directory, 390, "milestone-paid-pilot")
+                if event_id == "ST009":
+                    expect(page.locator(".milestone-context")).to_have_count(0)
                 choice = choices.get(event_id, 1)
                 page.locator(f'[data-choice="{event_id}-C{choice:02}"]').click()
+                after = saved(page)
+                if event_id == "ST002":
+                    assert after["screen"] == "event" and after["pending"] != event_id
+                    brief = page.locator(".brief-result")
+                    expect(brief).to_contain_text("名刺交換が止まらない。")
+                    expect(brief).to_contain_text("1カ月経過")
+                    expect(brief).to_contain_text("人脈 +8")
+                    expect(button(page, "次へ")).to_have_count(0)
+                    page.reload()
+                    assert saved(page) == after
+                    expect(brief).to_be_visible()
+                    screenshot(page, directory, 390, "brief-result")
+                if after["screen"] == "event":
+                    expect(page.locator(".brief-result")).to_contain_text(after["history"][-1]["text"])
+                    continue
                 expect(image).to_have_count(0)
-                if saved(page)["career"] != "STUDENT":
+                if after["career"] != "STUDENT":
                     button(page, "就活編を終える").click()
                     break
                 button(page, "次へ").click()
@@ -175,7 +200,7 @@ def check_event_artwork(browser, url, directory):
         finally:
             page.close()
     assert seen == {f"ST{index:03}" for index in range(1, 11)}, seen
-    print("OK 全10イベントで専用画像、選択結果では場面絵を再表示しない")
+    print("OK 全10イベントの画像、短い結果の保存復元、節目での過去の選択")
 
 
 def check_all_choices(browser, url):
@@ -193,9 +218,12 @@ def check_all_choices(browser, url):
             }""", event_id)
             page.locator(f'[data-choice="{choice_id}"]').click()
             after = saved(page)
-            assert after["screen"] == "result"
-            assert after["result"]["event"] == event_id
-            assert after["result"]["outcome"].startswith(choice_id + "-")
+            assert len(after["history"]) == 1
+            brief = event_id == "ST002" or choice_id in ("ST004-C03", "ST005-C03")
+            assert after["screen"] == ("event" if brief else "result")
+            entry = after["history"][-1]
+            assert entry["event"] == event_id
+            assert entry["outcome"].startswith(choice_id + "-")
         print("OK 全10イベント・31選択肢をクリック")
     finally:
         page.close()
@@ -210,7 +238,8 @@ def check_startup_direction(browser, url):
         button(page, "就活を始める").click()
         button(page, "学生起業に向けて事業を検証する").click()
         for _ in range(10):
-            button(page, "次へ").click()
+            if saved(page)["screen"] == "result":
+                button(page, "次へ").click()
             if saved(page)["pending"] == "ST009":
                 break
             page.locator("[data-choice]").first.click()

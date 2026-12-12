@@ -317,6 +317,31 @@ button.primary {
 }
 .event p { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .event-text { font-size: .93rem; }
+.milestone-context {
+  padding: 7px 9px;
+  border-left: 3px solid var(--purple);
+  background: #eadce5;
+  color: #453456;
+  font-size: .82rem;
+}
+.brief-result {
+  margin-bottom: 10px;
+  padding: 7px 10px;
+  border: 1px solid #ad96b8;
+  border-radius: 3px;
+  background: #493b5f;
+  font-size: .78rem;
+}
+.brief-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 7px;
+  color: var(--muted);
+}
+.brief-result .changes { margin-top: 4px; }
+.brief-result .changes:empty { display: none; }
+.brief-result .chip { padding: 1px 5px; }
 .options { display: grid; gap: 8px; margin-top: 11px; }
 .career-alternatives { margin-top: 10px; border-top: 1px solid var(--line); }
 .career-alternatives summary { color: #5a4663; }

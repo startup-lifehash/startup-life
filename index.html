@@ -48,6 +48,11 @@ const openingStrengths = [
     result: '顧客候補に見せる試作品のたたき台も作れた。',
   },
 ];
+const briefOutcomes = new Set([
+  'ST002-C01-O01', 'ST002-C02-O01', 'ST002-C03-O01',
+  'ST004-C03-O01', 'ST005-C03-O01',
+]);
+const milestoneEvents = new Set(['ST008', 'ST009', 'ST010']);
 
 function openingStrength(s) {
   return openingStrengths.reduce((best, current) =>
@@ -87,6 +92,12 @@ function warn(t){const n=document.getElementById('notice');n.textContent=t;n.cla
 function save(){try{if(state)localStorage.setItem(KEY,JSON.stringify(state));else localStorage.removeItem(KEY)}catch(e){warn('このブラウザでは保存できません。ページを閉じると進行状況が失われる場合があります。')}}
 function load(){try{let x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&x.version===VERSION&&['profile','event','result','ending'].includes(x.screen)&&x.stats&&Array.isArray(x.history)?x:null}catch{return null}}
 function advance(fn){fn();save();render()}
+
+function resolveChoice(s, id) {
+  choose(s, id);
+  if (s.career === 'STUDENT' && briefOutcomes.has(s.result?.outcome)) nextEvent(s);
+}
+
 // Presentation state stays separate from the saved game.
 let atTitle = false;
 const toolbar = document.querySelector('.toolbar');
@@ -248,22 +259,46 @@ function hud(s) {
   </div>`;
 }
 
-function eventResult(s, continuingStartup) {
-  const { choice, text, changes, elapsed, outcome } = s.result;
-  const chips = changes.map(c => {
+function changeChips(changes) {
+  return changes.map(c => {
     const direction = typeof c.value === 'number' ? Math.sign(c.value) : 0;
     return `<span class="chip ${direction < 0 ? 'negative' : direction > 0 ? 'positive' : ''}">
       ${esc(c.name)} ${direction > 0 ? '+' : ''}${esc(c.value)}${c.money ? '万円' : ''}
     </span>`;
   }).join('');
+}
+
+function briefResult(entry) {
+  const title = eventMap.get(entry.event).title;
+  return `<section class="brief-result" aria-label="前の選択の結果" id="brief-result">
+    <div class="brief-header"><b>${esc(title)}の結果</b>
+      <span>${entry.elapsed ? `${entry.elapsed}カ月経過` : '時間経過なし'}</span></div>
+    <p>${esc(entry.text)}</p>
+    <div class="changes">${changeChips(entry.changes)}</div>
+  </section>`;
+}
+
+function milestoneContext(s, eventId) {
+  if (eventId === 'ST008') {
+    if (s.flags.cofounder_agreed) return '以前、役割と株式の考え方を話し合った相手だ。今度は卒業後にどう関わるかを決める。';
+    if (s.flags.cofounder_unaligned) return '勢いでCEOとCTOを名乗った相手だ。卒業後の分担はまだ決めていない。';
+  }
+  if ((eventId === 'ST009' || eventId === 'ST010') && s.flags.paid_pilot) {
+    return 'あのとき始めた有料の試験導入も、卒業後にどう続けるか考える時期だ。';
+  }
+  return '';
+}
+
+function eventResult(s, continuingStartup) {
+  const { choice, text, changes, elapsed, outcome } = s.result;
   return `<p class="meta">選択：${esc(choiceLabel(outcome?.split('-O')[0], choice, continuingStartup))}</p>
     <p class="event-text">${esc(text)}</p>
-    <div class="changes">${chips || '<span class="chip">進路・経験を更新</span>'}</div>
+    <div class="changes">${changeChips(changes) || '<span class="chip">進路・経験を更新</span>'}</div>
     <p class="meta">${elapsed ? `${elapsed}カ月経過` : '時間経過なし'}</p>
     <div class="options">${btn(s.career === 'STUDENT' ? '次へ' : '就活編を終える', 'primary')}</div>`;
 }
 
-function eventOptions(e, continuingStartup, strength) {
+function eventOptions(e, continuingStartup, strength, context) {
   const choices = choicesFor(e.event_id);
   const buttons = (items, start = 0) => items.map((c, i) => {
     const bonus = c.choice_id === strength?.choiceId;
@@ -278,17 +313,18 @@ function eventOptions(e, continuingStartup, strength) {
       <em aria-hidden="true">›</em>
     </button>`;
   }).join('');
+  const contextNote = context ? `<p class="milestone-context">${esc(context)}</p>` : '';
   if (continuingStartup) {
     const employment = choices.filter(c => ['ST009-C01', 'ST009-C02'].includes(c.choice_id));
     const startup = choices.filter(c => !employment.includes(c));
-    return `<p class="event-text">卒業が近づいた。在学中に始めた事業の検証を、ここからどう続ける？</p>
+    return `<p class="event-text">卒業が近づいた。在学中に始めた事業の検証を、ここからどう続ける？</p>${contextNote}
       <div class="options">${buttons(startup)}</div>
       <details class="career-alternatives">
         <summary>方針を変えて就職を考える</summary>
         <div class="options">${buttons(employment, startup.length)}</div>
       </details>`;
   }
-  return `<p class="event-text">${esc(e.description)}</p><div class="options">${buttons(choices)}</div>`;
+  return `<p class="event-text">${esc(e.description)}</p>${contextNote}<div class="options">${buttons(choices)}</div>`;
 }
 
 function renderEvent(s) {
@@ -296,16 +332,20 @@ function renderEvent(s) {
   const e = eventMap.get(result ? s.result.event : s.pending);
   const continuingStartup = e.event_id === 'ST009' && pursuingStartup(s);
   const strength = !result && e.event_id === 'ST001' ? openingStrength(s) : null;
+  const previous = s.history.at(-1);
+  const showBrief = !result && briefOutcomes.has(previous?.outcome);
+  const label = result ? '選択の結果' : milestoneEvents.has(e.event_id) ? '進路の節目' : 'イベント';
   app.innerHTML = `${hud(s)}
     <div class="chapter"><span>21歳・就活編</span><span>${s.history.length}回の選択</span></div>
     <div class="progress" role="progressbar" aria-label="就活の経過" aria-valuemin="0" aria-valuemax="9" aria-valuenow="${s.months}"><i style="width:${s.months / 9 * 100}%"></i></div>
+    ${showBrief ? briefResult(previous) : ''}
     <div class="layout">
       <section class="panel event${result ? ' event--result' : ''}">
         ${result ? '' : scene('event', artwork.events[e.event_id])}
         <div class="event-content">
-          <div class="event-label">${result ? '選択の結果' : 'イベント'}</div>
-          <h2 tabindex="-1">${esc(continuingStartup ? '事業の続け方' : e.title)}</h2>
-          ${result ? eventResult(s, continuingStartup) : eventOptions(e, continuingStartup, strength)}
+          <div class="event-label">${label}</div>
+          <h2 tabindex="-1"${showBrief ? ' aria-describedby="brief-result"' : ''}>${esc(continuingStartup ? '事業の続け方' : e.title)}</h2>
+          ${result ? eventResult(s, continuingStartup) : eventOptions(e, continuingStartup, strength, milestoneContext(s, e.event_id))}
         </div>
       </section>
       ${stats(s)}
@@ -314,7 +354,7 @@ function renderEvent(s) {
     app.querySelector('.event button').onclick = () => showScreen(() => advance(() => nextEvent(s)));
   } else {
     for (const button of app.querySelectorAll('[data-choice]')) {
-      button.onclick = () => showScreen(() => advance(() => choose(s, button.dataset.choice)));
+      button.onclick = () => showScreen(() => advance(() => resolveChoice(s, button.dataset.choice)));
     }
   }
 }
