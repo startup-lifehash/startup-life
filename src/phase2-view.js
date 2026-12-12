@@ -1,5 +1,11 @@
 function phase2Money(amount) {
-  return esc(amount) + '万円';
+  return amount.toLocaleString('ja-JP', { maximumFractionDigits: 2 }) + '万円';
+}
+
+function phase2Balance(amount) {
+  if (Math.abs(amount) < 1000) return phase2Money(amount);
+  const rounded = Math.round(amount / 100) * 100;
+  return (rounded === amount ? '' : '約') + phase2Money(rounded);
 }
 
 function phase2Delta(amount) {
@@ -11,8 +17,8 @@ function phase2Rows(rows) {
 }
 
 function phase2Accounts(s) {
-  const accounts = [['個人の現預金', phase2Money(s.stats.cash)]];
-  if (s.company) accounts.push(['法人の現預金', phase2Money(s.company.cash)]);
+  const accounts = [['個人の現預金', phase2Balance(s.stats.cash)]];
+  if (s.company) accounts.push(['法人の現預金', phase2Balance(s.company.cash)]);
   const runway = s.company ? phase2Runway(s.company) : null;
   return `<dl class="phase2-accounts">${phase2Rows(accounts)}</dl>
     ${s.company ? `<p class="cash-runway">
@@ -32,20 +38,21 @@ function phase2Route(s) {
 
 function phase2EventView(s) {
   const event = phase2Event(s);
+  let deal = null;
   const options = event.choices.map(choice => {
-    const { personal, company, reason } = phase2Statement(s, choice);
-    const costs = [`月末の個人収支 ${phase2Delta(phase2Round(personal.after - personal.before))}`];
-    if (company && !company.closing) costs.push(`法人残高 ${phase2Money(company.after)}`);
-    if (company?.raised) costs.push(`持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%`);
+    const { company, reason } = phase2Statement(s, choice);
+    if (company?.raised && !reason) deal = company;
     return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled' : ''}>
-      <span>${esc(choice.label)}</span><small>${reason ? esc(reason) : costs.join('・')}</small>
+      <span>${esc(choice.label)}</span>${reason ? `<small>${esc(reason)}</small>` : ''}
     </button>`;
   }).join('');
   return `<section class="panel phase2-panel">
     <h2 tabindex="-1">${esc(event.title)}</h2>
     <p>${esc(event.text)}</p>
-    ${['WK003', 'FD004', 'CO001', 'CO002'].includes(event.id) && phase2HasCustomer(s)
-      ? '<p class="milestone-context">以前の有料試験導入が、継続の発注や紹介につながっています。</p>' : ''}
+    ${['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
+      ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
+    ${deal ? `<p class="milestone-context">シード調達の条件　
+      ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     <div class="options">${options}</div>
   </section>`;
 }
@@ -55,6 +62,7 @@ function phase2Ledger(entry) {
   const rows = [
     ['月初の現預金', phase2Money(personal.before)],
     ...(personal.salary ? [['給与', phase2Delta(personal.salary)]] : []),
+    ...(personal.founderPay ? [['法人からの役員報酬', phase2Delta(personal.founderPay)]] : []),
     ...(personal.income ? [['個人で得た売上・報酬', phase2Delta(personal.income)]] : []),
     ...(personal.distribution ? [['清算時の創業者への分配', phase2Delta(personal.distribution)]] : []),
     ['生活費', phase2Delta(-personal.livingCost)],
@@ -68,15 +76,20 @@ function phase2Ledger(entry) {
     ...(company.raised ? [['外部の出資', phase2Delta(company.raised)]] : []),
     ['月商', phase2Money(company.revenue)],
     ['事業費', phase2Delta(-company.expense)],
+    ...(company.founderPay ? [['創業者への役員報酬', phase2Delta(-company.founderPay)]] : []),
     ...(company.debtPaid ? [['法人の債務の返済', phase2Delta(-company.debtPaid)]] : []),
     ...(company.payout ? [['株主への分配', phase2Delta(-company.payout)]] : []),
     ['月末の法人現預金', phase2Money(company.after)],
   ] : [];
-  return `<div class="phase2-ledgers">
-    <div><h3>個人の収支</h3><dl>${phase2Rows(rows)}</dl></div>
-    ${company ? `<div><h3>法人の収支</h3><dl>${phase2Rows(companyRows)}</dl></div>` : ''}
-  </div>
-  ${company?.raised ? `<p class="meta">創業者持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%</p>` : ''}
+  return `${company?.raised ? `<p class="milestone-context">${phase2Money(company.raised)}を法人で調達　
+    創業者持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%</p>` : ''}
+  <details class="phase2-detail">
+    <summary>収支の内訳</summary>
+    <div class="phase2-ledgers">
+      <div><h3>個人の収支</h3><dl>${phase2Rows(rows)}</dl></div>
+      ${company ? `<div><h3>法人の収支</h3><dl>${phase2Rows(companyRows)}</dl></div>` : ''}
+    </div>
+  </details>
   ${change.delta ? `<p class="meta">${esc(labels[change.field])} ${change.delta > 0 ? '+' : ''}${esc(change.delta)}</p>` : ''}`;
 }
 
@@ -101,7 +114,7 @@ function phase2CompleteView(s) {
   const rows = [
     ['経過', `${completed}カ月`],
     ['個人現預金の変化', phase2Delta(phase2Round(s.stats.cash - first.personal.before))],
-    ...(s.company ? [['法人の現預金', phase2Money(s.company.cash)], ['創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
+    ...(s.company ? [['法人の現預金', phase2Balance(s.company.cash)], ['創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
     ...(closures ? [['撤退した事業', `${closures}社`]] : []),
   ];
   return `<section class="panel phase2-panel">
