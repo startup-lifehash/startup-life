@@ -194,6 +194,28 @@ button.primary {
 }
 .panel { padding: 14px; }
 .profile-card h2 { font-size: 1.46rem; }
+.avatar-picker { min-width: 0; margin: 10px 0 0; padding: 0; border: 0; }
+.avatar-picker legend { padding: 0; font-size: .85rem; font-weight: 800; }
+.avatar-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.avatar-options label { position: relative; }
+.avatar-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.avatar-options label > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 60px;
+  padding: 3px;
+  border: 2px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper);
+  font-size: .84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.avatar-options img { display: block; width: 48px; height: 48px; image-rendering: pixelated; }
+.avatar-options input:checked + span { border-color: var(--ink); background: #ffdf93; }
+.avatar-options input:focus-visible + span { outline: 3px solid #633a84; outline-offset: 2px; }
 .profile-bio { margin-top: 9px; font-size: .92rem; }
 .personal-finances {
   display: grid;
@@ -433,6 +455,13 @@ details[open] { padding-bottom: 11px; }
 .ending { overflow: hidden; }
 .ending-scene { aspect-ratio: 240 / 110; border-bottom: 2px solid var(--ink); }
 .ending-scene::before { background: linear-gradient(transparent 80%, #d9bdba 80%), #eadac8; }
+.scene .scene-portrait {
+  inset: auto auto 2px 4px;
+  width: min(28%, 116px);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(2px 2px 0 var(--ink));
+}
 .ending .milestone-banner { min-height: 110px; }
 .ending-body { padding: 11px 13px 15px; }
 .ending-body .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -473,6 +502,8 @@ details[open] { padding-bottom: 11px; }
   font-size: .76rem;
 }
 .phase2-panel p { margin-top: 6px; }
+.illustrated-event { padding: 0; overflow: hidden; }
+.phase2-event-content { padding: 11px 14px 14px; }
 .phase2-milestone { overflow: hidden; }
 .phase2-milestone .milestone-banner { margin: -14px -14px 9px; }
 .phase2-choice { text-align: left; }

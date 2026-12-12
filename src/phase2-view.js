@@ -38,12 +38,19 @@ function phase2Route(s) {
 
 function phase2EventView(s, hasRecap) {
   const event = phase2Event(s);
+  const negotiation = investorChoiceById(s.phase2.investorMeeting?.choiceId);
+  const redirected = negotiation?.decision === 'redirect';
   let deal = null;
   const options = event.choices.map(choice => {
     const { company, reason } = phase2Statement(s, choice);
     if (company?.raised && !reason) deal = company;
+    let label = choice.label;
+    if (choice.action === 'fund' && !reason) {
+      if (startsInvestorMeeting(s, choice)) label = '投資家と面談する';
+      else if (redirected) label = '別の投資家からシード調達を受ける';
+    }
     return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled' : ''}>
-      <span>${esc(choice.label)}</span>${reason ? `<small>${esc(reason)}</small>` : ''}
+      <span>${esc(label)}</span>${reason ? `<small>${esc(reason)}</small>` : ''}
     </button>`;
   }).join('');
   return `<section class="panel phase2-panel">
@@ -51,9 +58,22 @@ function phase2EventView(s, hasRecap) {
     <p>${esc(event.text)}</p>
     ${!deal && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
-    ${deal ? `<p class="milestone-context">販売実績ができたので、シード調達に進めます。<br>シード調達の条件　
+    ${deal ? `<p class="milestone-context">${redirected ? esc(negotiation.result)
+      : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード調達に進めます。'}<br>シード調達の条件　
       ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     <div class="options">${options}</div>
+  </section>`;
+}
+
+function investorMeetingView() {
+  const event = CHARACTER_EVENTS.investor;
+  return `<section class="panel phase2-panel illustrated-event">
+    ${scene('event', event.art, { fallback: pointOfViewFallback })}
+    <div class="phase2-event-content">
+      <h2 tabindex="-1">${esc(event.title)}</h2>
+      <p>${esc(event.text)}</p>
+      <div class="options">${event.choices.map(choice => `<button type="button" class="phase2-choice" data-investor-choice="${esc(choice.id)}">${esc(choice.label)}</button>`).join('')}</div>
+    </div>
   </section>`;
 }
 
@@ -129,16 +149,22 @@ function phase2CompleteView(s, hasRecap) {
 function renderPhase2(s) {
   const eventScreen = s.screen === 'phase2-event';
   const resultScreen = s.screen === 'phase2-result';
+  const investorMeeting = eventScreen && pendingInvestorMeeting(s);
   const previous = s.phase2.history.at(-1);
-  const showRecap = !resultScreen && previous && !phase2Milestone(previous);
+  const showRecap = !resultScreen && !investorMeeting && previous && !phase2Milestone(previous);
   app.innerHTML = `<div class="career-header"><span>${esc(phase2Route(s))}</span>
     <span>${date(s.months + Number(eventScreen))}</span></div>
     ${phase2Accounts(s)}
     ${showRecap ? briefResult(eventScreen ? '前月の結果' : '最終月の結果',
       date(previous.month), recordedPhase2Choice(previous).result, phase2Ledger(previous)) : ''}
-    ${eventScreen ? phase2EventView(s, showRecap) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s, showRecap)}
+    ${investorMeeting ? investorMeetingView()
+      : eventScreen ? phase2EventView(s, showRecap) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s, showRecap)}
     ${experiencePanel(experiences(s))}${history(s)}`;
-  if (eventScreen) {
+  if (investorMeeting) {
+    for (const button of app.querySelectorAll('[data-investor-choice]')) {
+      button.onclick = () => showScreen(() => advance(() => finishInvestorMeeting(s, button.dataset.investorChoice)), true);
+    }
+  } else if (eventScreen) {
     for (const button of app.querySelectorAll('[data-phase2-choice]')) {
       button.onclick = () => showScreen(() => advance(() => resolvePhase2Choice(s, button.dataset.phase2Choice)), true);
     }

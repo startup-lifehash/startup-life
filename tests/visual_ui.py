@@ -155,6 +155,49 @@ def check_character_profile(browser, url):
     print("OK 人物カードの引き直しと奨学金表示、初回イベントの3選択肢、再読込")
 
 
+def check_avatar_art(browser, url, directory):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    try:
+        page.add_init_script("crypto.getRandomValues = x => { x[0] = 2; return x; };")
+        page.goto(url)
+        button(page, "はじめる").click()
+        original = saved(page)
+        woman = page.get_by_role("radio", name="女性", exact=True)
+        page.locator(".avatar-options label").filter(has_text="女性").click()
+        expect(woman).to_be_checked()
+        assert saved(page) == {**original, "avatar": "woman"}
+        button(page, "引き直す").click()
+        page.reload()
+        expect(woman).to_be_checked()
+        expect(page.locator(".avatar-options img")).to_have_count(2)
+        page.wait_for_function("Array.from(document.querySelectorAll('.avatar-options img')).every(i => i.naturalWidth > 0)")
+        check_layout(page)
+        screenshot(page, directory, 390, "avatar-selection")
+
+        button(page, "タイトル").click()
+        expect(page.locator(".hero-scene img")).to_have_attribute("src", "assets/title/dusk-woman.png")
+        button(page, "つづきから").click()
+        button(page, "この人物で始める").click()
+        image = page.locator(".event-scene img")
+        expect(image).to_have_attribute("src", "assets/events/first-person/ST001.png")
+        page.locator('[data-choice="ST001-C03"]').click()
+        expect(image).to_have_attribute("src", "assets/events/ST011.png")
+        page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
+        screenshot(page, directory, 390, "founder-mentor")
+        page.locator('[data-choice="ST011-C01"]').click()
+        assert saved(page)["pending"] == "ST007"
+        expect(image).to_have_attribute("src", "assets/events/first-person/ST007.png")
+        expect(page.locator(".milestone-context")).to_contain_text("先輩創業者が紹介")
+        for index in range(1, 11):
+            event = f"ST{index:03}"
+            page.evaluate("""event => { state.screen = 'event'; state.pending = event; render(); }""", event)
+            expect(image).to_have_attribute("src", f"assets/events/first-person/{event}.png")
+            page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
+        print("OK 主人公の切り替え・再開・引き直し、女性主人公の全イベント絵と先輩の紹介")
+    finally:
+        page.close()
+
+
 def check_event_artwork(browser, url, directory):
     seen = set()
     for seed, choices in ((1, {"ST001": 3, "ST009": 3}), (3, {"ST001": 3, "ST006": 2})):
@@ -225,7 +268,7 @@ def check_all_choices(browser, url):
     try:
         page.goto(url)
         choices = page.evaluate("DATA.Choices.map(c => [c.event_id, c.choice_id])")
-        assert len(choices) == 31
+        assert len(choices) == 34
         for event_id, choice_id in choices:
             page.evaluate("""eventId => {
                 state = profile(123);
@@ -243,7 +286,7 @@ def check_all_choices(browser, url):
             entry = after["history"][-1]
             assert entry["event"] == event_id
             assert entry["outcome"].startswith(choice_id + "-")
-        print("OK 全10イベント・31選択肢をクリック")
+        print("OK 在学中の全11イベント・34選択肢をクリック")
     finally:
         page.close()
 
@@ -343,6 +386,7 @@ if __name__ == "__main__":
             for width in (320, 390, 480, 1280):
                 check_screens(browser, url, width, args.screenshots)
             check_character_profile(browser, url)
+            check_avatar_art(browser, url, args.screenshots)
             check_event_artwork(browser, url, args.screenshots)
             check_all_choices(browser, url)
             check_startup_direction(browser, url)

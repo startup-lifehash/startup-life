@@ -25,6 +25,8 @@ python tests/phase1.py --url https://startup-lifehash.github.io/startup-life/
 
 選択画面では判断に必要な条件と、調達のような節目の条件を表示します。月末の収支は「収支の内訳」から確認できます。イベントとゲーム内の数値の正本はプロジェクトのDriveフォルダにある「11. Phase 2 シード調達と事業拡大」です。`src/phase2-data.js` はその実行用スナップショットです。
 
+主人公は最初のプロフィールで選べます。先輩創業者の紹介と投資面談の追加イベントは、Driveの「12. 主人公選択・先輩創業者と投資家のイベント」が正本です。`src/character-events.js` はその実行用スナップショットです。
+
 `python tests/phase2.py` で、卒業前後の進路からの引き継ぎ、資金と持株の取引、撤退後の進路、月末の再開を検証できます。
 
 UI の画面幅、画像欠落、全選択肢を確認するには `python tests/visual_ui.py` を実行してください。個別イラストの制作・登録手順は [素材リスト](docs/artwork.md) にあります。

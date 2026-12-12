@@ -49,7 +49,13 @@ function phase2Event(s) {
 }
 
 function recordedPhase2Choice(entry) {
-  return PHASE2_DATA.events[entry.eventId].choices.find(choice => choice.id === entry.choiceId);
+  const choice = PHASE2_DATA.events[entry.eventId].choices.find(item => item.id === entry.choiceId);
+  const investorChoice = investorChoiceById(entry.investorChoiceId);
+  return investorChoice ? { ...choice, label: investorChoice.label, result: `${investorChoice.result} ${choice.result}` } : choice;
+}
+
+function investorChoiceById(id) {
+  return CHARACTER_EVENTS.investor.choices.find(choice => choice.id === id);
 }
 
 function phase2Milestone(entry) {
@@ -152,7 +158,7 @@ function phase2ApplyCareer(s, choice) {
   }
 }
 
-function choosePhase2(s, id) {
+function choosePhase2(s, id, investorChoiceId) {
   if (s.screen !== 'phase2-event' || phase2Finished(s)) return;
   const event = phase2Event(s);
   const choice = event.choices.find(item => item.id === id);
@@ -185,6 +191,7 @@ function choosePhase2(s, id) {
   s.phase2.history.push({
     eventId: event.id,
     choiceId: id,
+    ...(investorChoiceId ? { investorChoiceId } : {}),
     month: s.months,
     personal,
     company,
@@ -198,9 +205,31 @@ function phase2Finished(s) {
   return s.phase2.history.length >= trialMonths && s.phase2.route !== 'between';
 }
 
+function startsInvestorMeeting(s, choice) {
+  return choice?.action === 'fund' && avatarId(s) === 'woman' && !s.flags.mentor_investor && !s.phase2.investorMeeting;
+}
+
+function pendingInvestorMeeting(s) {
+  return s.phase2.investorMeeting && !s.phase2.investorMeeting.choiceId;
+}
+
 function resolvePhase2Choice(s, id) {
+  if (s.screen !== 'phase2-event' || pendingInvestorMeeting(s)) return;
+  const choice = phase2Event(s).choices.find(item => item.id === id);
+  if (startsInvestorMeeting(s, choice) && !phase2Statement(s, choice).reason) {
+    s.phase2.investorMeeting = { fundingChoiceId: id, month: s.months + 1 };
+    return;
+  }
   choosePhase2(s, id);
   if (s.screen === 'phase2-result' && !phase2Milestone(s.phase2.history.at(-1))) nextPhase2(s);
+}
+
+function finishInvestorMeeting(s, id) {
+  if (s.screen !== 'phase2-event' || !pendingInvestorMeeting(s)) return;
+  const choice = investorChoiceById(id);
+  if (!choice) return;
+  s.phase2.investorMeeting.choiceId = id;
+  if (choice.decision === 'fund') choosePhase2(s, s.phase2.investorMeeting.fundingChoiceId, id);
 }
 
 function nextPhase2(s) {

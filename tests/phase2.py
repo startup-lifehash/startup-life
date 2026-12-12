@@ -13,10 +13,12 @@ def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
 
 
-def recruiting_ending(page, url, seed, choices):
+def recruiting_ending(page, url, seed, choices, *, woman=False):
     page.add_init_script(f"crypto.getRandomValues = x => {{ x[0] = {seed}; return x; }};")
     page.goto(url)
     button(page, "はじめる").click()
+    if woman:
+        page.locator(".avatar-options label").filter(has_text="女性").click()
     page.get_by_role("button", name=re.compile(r"^(?:就活を始める|この人物で始める)$")).click()
     for _ in range(10):
         event = saved(page)["pending"]
@@ -333,6 +335,70 @@ def seed_readiness(browser, url):
         page.close()
 
 
+def investor_routes(browser, url, screenshots):
+    for mentor_choice in (1, 2):
+        page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
+        try:
+            plan = {"ST001": 3, "ST011": mentor_choice, "ST006": 3, "ST009": 3, "ST010": 2}
+            ending = recruiting_ending(page, url, 2, plan, woman=True)
+            assert ending["avatar"] == "woman" and ending["career"] == "FOUNDER"
+            events = [entry["event"] for entry in ending["history"]]
+            assert events[:2] == ["ST001", "ST011"] and events.count("ST011") == 1
+            assert ending["history"][1]["elapsed"] == 0
+            if mentor_choice == 1:
+                assert events[2] == "ST007" and ending["flags"]["mentor_customer"]
+            else:
+                assert ending["flags"]["mentor_investor"]
+            expect(page.locator(".scene-portrait")).to_have_attribute("src", "assets/characters/player-woman.png")
+            enter_work(page, ending, "founder")
+            month(page, "FD001-C03")
+            month(page, "FD002-C01")
+            button(page, "翌月へ").click()
+            month(page, "FD003-C01")
+            offer = page.locator('[data-phase2-choice="CO001-C03"]')
+            expect(offer).to_be_enabled()
+            if mentor_choice == 2:
+                expect(page.locator(".milestone-context")).to_contain_text("先輩が紹介してくれた投資家")
+                assert month(page, "CO001-C03")["company"]["raised"] == 2000
+                assert "investorMeeting" not in saved(page)["phase2"]
+                continue
+
+            before = saved(page)
+            expect(offer).to_have_text("投資家と面談する")
+            offer.click()
+            meeting = reload_and_check(page, "phase2-event")
+            assert meeting["months"] == before["months"] and meeting["company"] == before["company"]
+            assert meeting["phase2"]["history"] == before["phase2"]["history"]
+            expect(page.get_by_role("heading", name="投資面談の帰り際")).to_be_visible()
+            expect(page.locator(".illustrated-event img")).to_have_attribute("src", "assets/events/CO004.png")
+            page.wait_for_function("document.querySelector('.illustrated-event img').naturalWidth > 0")
+            if screenshots:
+                page.screenshot(path=screenshots / "390-investor-meeting.png", full_page=True)
+
+            for index in (1, 2, 3):
+                if index > 1:
+                    page.evaluate("saveState => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(saveState))", meeting)
+                    page.reload()
+                choice_id = f"CO004-C0{index}"
+                page.locator(f'[data-investor-choice="{choice_id}"]').click()
+                if index == 3:
+                    after = reload_and_check(page, "phase2-event")
+                    assert after["months"] == before["months"] and after["company"] == before["company"]
+                    assert after["phase2"]["history"] == before["phase2"]["history"]
+                    expect(offer).to_have_text("別の投資家からシード調達を受ける")
+                    expect(page.locator(".history .log").last).to_contain_text("交渉を切り上げ")
+                    assert month(page, "CO001-C03")["company"]["raised"] == 2000
+                else:
+                    after = reload_and_check(page, "phase2-result")
+                    assert after["months"] == before["months"] + 1
+                    entry = after["phase2"]["history"][-1]
+                    assert entry["company"]["raised"] == 2000 and entry["company"]["ownershipAfter"] == 80
+                    assert entry["investorChoiceId"] == choice_id
+        finally:
+            page.close()
+    print("OK 女性主人公の先輩紹介、投資面談3分岐、別の投資家からの調達、保存再開")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium")
@@ -354,5 +420,6 @@ if __name__ == "__main__":
             withdrawal_and_recovery(browser, url, restart=True, screenshots=args.screenshots)
             resume_three_month_save(browser, url)
             seed_readiness(browser, url)
+            investor_routes(browser, url, args.screenshots)
         finally:
             browser.close()
