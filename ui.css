@@ -478,6 +478,15 @@ details[open] { padding-bottom: 11px; }
 }
 .phase2-accounts dt { font-size: .77rem; }
 .phase2-accounts dd { font-size: 1.03rem; font-weight: 800; }
+.cash-runway {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  justify-content: space-between;
+  margin: -3px 1px 10px;
+  color: var(--muted);
+  font-size: .76rem;
+}
 .phase2-panel p { margin-top: 6px; }
 .phase2-choice { text-align: left; }
 .phase2-choice small { display: block; color: #5a416e; font-size: .76rem; }
