@@ -53,6 +53,7 @@ def check_screens(browser, url, width, directory):
         expect(options).to_have_count(3)
         expect(page.locator(".hud-cell")).to_have_count(2)
         expect(page.locator(".experience-panel")).to_have_count(0)
+        expect(page.locator("[role='progressbar']")).to_have_count(0)
         assert len(set(options.evaluate_all(
             "buttons => buttons.map(button => getComputedStyle(button).backgroundColor)"
         ))) == 1
@@ -75,17 +76,19 @@ def check_screens(browser, url, width, directory):
             options.first.click()
             after = saved(page)
             if after["career"] != "STUDENT":
+                assert after["screen"] == "ending"
                 banner = page.locator(".milestone-banner.is-revealing")
                 expect(banner.locator("h2")).to_be_focused()
                 effect = banner.evaluate("element => getComputedStyle(element, '::after').animationName")
                 assert effect == ("none" if width == 320 else "milestone-sweep")
                 check_layout(page)
                 screenshot(page, directory, width, "career-milestone")
-                button(page, "就活編を終える").click()
                 break
             if after["screen"] == "result":
                 button(page, "次へ").click()
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
+        expect(button(page, "初出勤へ")).to_be_visible()
+        expect(page.locator("#app")).not_to_contain_text(re.compile(r"就活編|第[0-9]+章"))
         expect(page.locator(".personal-finances dd")).to_have_text([f'{saved(page)["stats"]["cash"]}万円'])
         page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth > 0")
         check_layout(page)
@@ -207,7 +210,7 @@ def check_event_artwork(browser, url, directory):
                     continue
                 expect(image).to_have_count(0)
                 if after["career"] != "STUDENT":
-                    button(page, "就活編を終える").click()
+                    assert after["screen"] == "ending"
                     break
                 button(page, "次へ").click()
             assert saved(page)["screen"] == "ending"
@@ -234,7 +237,8 @@ def check_all_choices(browser, url):
             after = saved(page)
             assert len(after["history"]) == 1
             milestone = event_id in ("ST008", "ST009", "ST010") or choice_id == "ST007-C01"
-            assert after["screen"] == ("result" if milestone else "event")
+            screen = "ending" if after["career"] != "STUDENT" else "result" if milestone else "event"
+            assert after["screen"] == screen
             expect(page.locator(".milestone-banner.is-revealing")).to_have_count(int(milestone))
             entry = after["history"][-1]
             assert entry["event"] == event_id
@@ -269,8 +273,9 @@ def check_startup_direction(browser, url):
         page.get_by_text("方針を変えて就職を考える", exact=True).click()
         employment.click()
         assert saved(page)["career"] == "EMPLOYEE"
-        button(page, "就活編を終える").click()
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
+        button(page, "初出勤へ").click()
+        expect(page.get_by_role("heading", name="初出勤、最初の一カ月")).to_be_visible()
         print("OK 起業を選ぶと事業の続け方を提示し、明示的に方針変更できる")
     finally:
         page.close()

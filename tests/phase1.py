@@ -111,12 +111,14 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
                 assert after["pending"] != event
                 expect(page.locator(".brief-result")).to_contain_text(result["text"])
                 continue
-            assert after["screen"] == "result"
             assert after["months"] - before["months"] == result["elapsed"]
             expect(page.locator(".milestone-banner h2")).to_be_visible()
             if after["career"] != "STUDENT":
-                page.get_by_role("button", name="就活編を終える").click()
+                assert after["screen"] == "ending"
+                action = "事業検証へ" if after["career"] == "FOUNDER" else "初出勤へ"
+                expect(page.get_by_role("button", name=action)).to_be_visible()
                 break
+            assert after["screen"] == "result"
             page.get_by_role("button", name="次へ", exact=True).click()
 
         title = page.get_by_role("heading", name=ending, exact=True)

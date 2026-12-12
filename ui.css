@@ -169,7 +169,6 @@ button.primary {
   text-align: center;
   text-wrap: pretty;
 }
-.hero-copy .meta { color: var(--muted); margin-top: 4px; }
 .hero-actions {
   display: grid;
   gap: 11px;
@@ -217,6 +216,7 @@ button.primary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+  margin-bottom: 10px;
   font-variant-numeric: tabular-nums;
 }
 .hud-cell {
@@ -250,7 +250,7 @@ button.primary {
   color: #a56829;
   clip-path: polygon(16% 0, 84% 0, 84% 15%, 100% 15%, 100% 85%, 84% 85%, 84% 100%, 16% 100%, 16% 85%, 0 85%, 0 15%, 16% 15%, 16% 34%, 84% 34%, 84% 55%, 16% 55%, 16% 70%, 84% 70%, 84% 84%, 16% 84%);
 }
-.chapter {
+.career-header {
   display: flex;
   justify-content: space-between;
   gap: 6px;
@@ -259,8 +259,6 @@ button.primary {
   font-size: .72rem;
   font-weight: 700;
 }
-.progress { height: 4px; margin-bottom: 10px; background: #716087; }
-.progress i { display: block; height: 100%; background: var(--sunset); }
 
 .event {
   padding: 0;
@@ -435,30 +433,10 @@ details[open] { padding-bottom: 11px; }
 .ending { overflow: hidden; }
 .ending-scene { aspect-ratio: 240 / 110; border-bottom: 2px solid var(--ink); }
 .ending-scene::before { background: linear-gradient(transparent 80%, #d9bdba 80%), #eadac8; }
-.ending-caption {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  width: max-content;
-  translate: -50% 0;
-  padding: 3px 14px;
-  color: var(--ink);
-  background: var(--accent);
-  box-shadow: 0 2px 0 #715469;
-  border: 2px solid var(--ink);
-  font-size: .77rem;
-  font-weight: 900;
-}
+.ending .milestone-banner { min-height: 110px; }
 .ending-body { padding: 11px 13px 15px; }
-.ending h2 {
-  padding: 8px 9px;
-  border: 2px solid var(--ink);
-  border-radius: 3px;
-  color: var(--paper);
-  background: #524263;
-  font-size: clamp(1.12rem, 5vw, 1.42rem);
-  text-align: center;
-}
+.ending-body .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ending-body .primary { grid-column: 1 / -1; }
 .ending-description { margin-top: 8px; font-size: .9rem; text-align: center; }
 .ending .meta { margin-top: 8px; text-align: center; }
 .warn {

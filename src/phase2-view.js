@@ -101,56 +101,43 @@ function phase2ResultView(s) {
     <p class="meta">${esc(choice.label)}</p>
     <p>${esc(choice.result)}</p>
     ${phase2Ledger(entry)}
-    <div class="actions">${btn(phase2StopReason(s) ? '第2章の結果を見る' : '翌月へ', 'primary')}</div>
+    <div class="actions">${btn(phase2Finished(s) ? 'ここまでの歩みを見る' : '翌月へ', 'primary')}</div>
   </section>`;
 }
 
 function phase2CompleteView(s, hasRecap) {
   const first = s.phase2.history[0];
   const completed = s.phase2.history.length;
-  const reason = phase2StopReason(s);
+  const finished = phase2Finished(s);
   const closures = s.phase2.history.filter(entry => entry.company?.closing).length;
   const rows = [
-    ['経過', `${completed}カ月`],
-    ['個人現預金の変化', phase2Delta(phase2Round(s.stats.cash - first.personal.before))],
+    ['仕事・事業を始めてから', `${completed}カ月`],
+    ['その間の手元資金の変化', phase2Delta(phase2Round(s.stats.cash - first.personal.before))],
     ...(s.company ? [['法人の現預金', phase2Balance(s.company.cash)], ['創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
     ...(closures ? [['撤退した事業', `${closures}社`]] : []),
   ];
   return `<section class="panel phase2-panel">
-    <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>第2章のまとめ</h2>
-    <p>${esc(reason || `ここまで${completed}カ月。続きから勤務・経営編を進められます。`)}</p>
+    <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>ここまでの歩み</h2>
     <dl class="phase2-summary">${phase2Rows(rows)}</dl>
     <div class="actions">
-      ${reason ? '' : btn('第2章を続ける', 'primary')}
-      ${btn('もう一度プレイ', reason ? 'primary' : '')}
+      ${finished ? '' : btn('続きを遊ぶ', 'primary')}
+      ${btn('もう一度プレイ', finished ? 'primary' : '')}
     </div>
   </section>`;
-}
-
-function phase2History(s) {
-  if (!s.phase2.history.length) return '';
-  const entries = s.phase2.history.map(entry => {
-    const event = PHASE2_DATA.events[entry.eventId];
-    const choice = recordedPhase2Choice(entry);
-    return `<div class="log"><small>${date(entry.month)}｜${esc(event.title)}</small>
-      <b>${esc(choice.label)}</b>${esc(choice.result)}</div>`;
-  }).join('');
-  return `<details class="panel details history"><summary>第2章の選択（${s.phase2.history.length}件）</summary>${entries}</details>`;
 }
 
 function renderPhase2(s) {
   const eventScreen = s.screen === 'phase2-event';
   const resultScreen = s.screen === 'phase2-result';
-  const month = s.phase2.history.length + Number(eventScreen);
   const previous = s.phase2.history.at(-1);
   const showRecap = !resultScreen && previous && !phase2Milestone(previous);
-  app.innerHTML = `<div class="chapter"><span>第2章｜${esc(phase2Route(s))}</span>
-    <span>${date(s.months + Number(eventScreen))}・${month}カ月目</span></div>
+  app.innerHTML = `<div class="career-header"><span>${esc(phase2Route(s))}</span>
+    <span>${date(s.months + Number(eventScreen))}</span></div>
     ${phase2Accounts(s)}
     ${showRecap ? briefResult(eventScreen ? '前月の結果' : '最終月の結果',
       date(previous.month), recordedPhase2Choice(previous).result, phase2Ledger(previous)) : ''}
     ${eventScreen ? phase2EventView(s, showRecap) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s, showRecap)}
-    ${experiencePanel(experiences(s))}${phase2History(s)}${history(s)}`;
+    ${experiencePanel(experiences(s))}${history(s)}`;
   if (eventScreen) {
     for (const button of app.querySelectorAll('[data-phase2-choice]')) {
       button.onclick = () => showScreen(() => advance(() => resolvePhase2Choice(s, button.dataset.phase2Choice)), true);
@@ -159,7 +146,7 @@ function renderPhase2(s) {
     app.querySelector('.phase2-panel button').onclick = () => showScreen(() => advance(() => nextPhase2(s)));
   } else {
     for (const button of app.querySelectorAll('.phase2-panel button')) {
-      button.onclick = button.textContent === '第2章を続ける'
+      button.onclick = button.textContent === '続きを遊ぶ'
         ? () => showScreen(() => advance(() => nextPhase2(s)))
         : () => showScreen(() => advance(() => state = profile(newSeed())));
     }

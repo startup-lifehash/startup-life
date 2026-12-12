@@ -1,5 +1,5 @@
 function startPhase2(s) {
-  if (s.screen !== 'ending' || s.phase2 || !['EMPLOYEE', 'FOUNDER'].includes(s.career)) return;
+  if (!['ending', 'result'].includes(s.screen) || s.phase2 || !['EMPLOYEE', 'FOUNDER'].includes(s.career)) return;
   s.phase2 = {
     route: s.career === 'EMPLOYEE' ? 'employee' : 'founder',
     history: [],
@@ -153,7 +153,7 @@ function phase2ApplyCareer(s, choice) {
 }
 
 function choosePhase2(s, id) {
-  if (s.screen !== 'phase2-event' || phase2StopReason(s)) return;
+  if (s.screen !== 'phase2-event' || phase2Finished(s)) return;
   const event = phase2Event(s);
   const choice = event.choices.find(item => item.id === id);
   if (!choice) return;
@@ -193,10 +193,9 @@ function choosePhase2(s, id) {
   s.screen = 'phase2-result';
 }
 
-function phase2StopReason(s) {
+function phase2Finished(s) {
   const { trialMonths } = PHASE2_DATA.settings;
-  if (s.phase2.history.length < trialMonths || s.phase2.route === 'between') return '';
-  return `${s.phase2.history.length}カ月の勤務・経営編を終えました。`;
+  return s.phase2.history.length >= trialMonths && s.phase2.route !== 'between';
 }
 
 function resolvePhase2Choice(s, id) {
@@ -205,6 +204,6 @@ function resolvePhase2Choice(s, id) {
 }
 
 function nextPhase2(s) {
-  if (s.screen === 'phase2-result') s.screen = phase2StopReason(s) ? 'phase2-complete' : 'phase2-event';
-  else if (s.screen === 'phase2-complete' && !phase2StopReason(s)) s.screen = 'phase2-event';
+  if (s.screen === 'phase2-result') s.screen = phase2Finished(s) ? 'phase2-complete' : 'phase2-event';
+  else if (s.screen === 'phase2-complete' && !phase2Finished(s)) s.screen = 'phase2-event';
 }
