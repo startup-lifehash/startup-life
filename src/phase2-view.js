@@ -32,6 +32,7 @@ function phase2Route(s) {
   if (s.phase2.route === 'founder') {
     if (s.company) {
       const stages = { PMF_SEARCH: '創業・継続利用を確認', GROWTH: '創業・拡大中', STABLE: '創業・安定運営' };
+      if (s.company.hasSuccessor) return s.company.listed ? '上場企業・経営に助言' : '事業を承継・経営に助言';
       if (s.company.listed) return s.company.stage === 'STABLE' ? '上場企業・安定運営' : '上場企業・経営中';
       return stages[s.company.stage] ?? '創業・設立済み';
     }
@@ -41,10 +42,10 @@ function phase2Route(s) {
 }
 
 function phase2CareerTime(s) {
-  const age = GROWTH_DATA.settings.graduationAge + Math.floor((s.months - PHASE2_DATA.settings.graduationMonth) / 12);
+  const age = Math.floor(phase2AgeMonths(s) / 12);
   const year = Math.floor((s.months - phase2CareerStartMonth(s)) / 12) + 1;
   const label = { employee: '勤務', founder: '創業' }[s.phase2.route];
-  return label && s.screen !== 'phase2-complete' ? `${age}歳・${label}${year}年目` : `${age}歳`;
+  return label && s.screen !== 'phase2-complete' && !phase2Finished(s) ? `${age}歳・${label}${year}年目` : `${age}歳`;
 }
 
 function phase2Duration(months) {
@@ -152,19 +153,20 @@ function phase2ResultView(s) {
   const entry = s.phase2.history.at(-1);
   const choice = recordedPhase2Choice(entry);
   const milestone = phase2Milestone(entry);
+  const elapsedMonths = entry.elapsedMonths ?? 1;
   return `<section class="panel phase2-panel${milestone ? ' phase2-milestone' : ''}">
     ${milestone ? milestoneBanner(milestone, entry.company?.closing) : '<h2 tabindex="-1">選択の結果</h2>'}
-    <p class="meta">${phase2Duration(entry.elapsedMonths ?? 1)}経過・${esc(choice.label)}</p>
+    <p class="meta">${elapsedMonths ? phase2Duration(elapsedMonths) + '経過・' : ''}${esc(choice.label)}</p>
     <p>${esc(choice.result)}</p>
-    ${phase2Ledger(entry)}
+    ${elapsedMonths ? phase2Ledger(entry) : ''}
     <div class="actions">${btn(phase2Finished(s) ? 'ここまでの歩みを見る' : '先へ進む', 'primary')}</div>
   </section>`;
 }
 
 function phase2CompleteView(s, hasRecap) {
+  if (phase2Finished(s)) return retirementView(s);
   const first = s.phase2.history[0];
   const completed = phase2ElapsedMonths(s);
-  const finished = phase2Finished(s);
   const closures = s.phase2.history.filter(entry => entry.company?.closing).length;
   const sales = s.phase2.history.filter(entry => entry.company?.sale).length;
   const listings = s.phase2.history.filter(entry => entry.company?.round === 'ipo').length;
@@ -183,8 +185,49 @@ function phase2CompleteView(s, hasRecap) {
     <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>ここまでの歩み</h2>
     <dl class="phase2-summary">${phase2Rows(rows)}</dl>
     <div class="actions">
-      ${finished ? '' : btn('続きを遊ぶ', 'primary')}
-      ${btn('もう一度プレイ', finished ? 'primary' : '')}
+      ${btn('続きを遊ぶ', 'primary')}
+      ${btn('もう一度プレイ', '')}
+    </div>
+  </section>`;
+}
+
+function retirementView(s) {
+  const history = s.phase2.history;
+  const incorporated = history.filter(entry => ['FD002-C01', 'FD004-C03'].includes(entry.choiceId)).length;
+  const listings = history.filter(entry => entry.company?.round === 'ipo').length;
+  const sales = history.filter(entry => entry.company?.sale).length;
+  const closures = history.filter(entry => entry.company?.closing).length;
+  const successor = history.some(entry => entry.choiceId === 'LC105-C01');
+  const lifeChoices = history.filter(entry => ['LF001', 'LF002', 'LC104', 'LC106'].includes(entry.eventId));
+  const careerRows = [
+    ['最後の仕事', esc(phase2Route(s))],
+    ['仕事・事業を始めてから', phase2Duration(phase2ElapsedMonths(s))],
+    ...(incorporated ? [['設立した法人', `${incorporated}社`]] : []),
+    ...(listings ? [['上場した事業', `${listings}社`]] : []),
+    ...(sales ? [['売却した事業', `${sales}社`]] : []),
+    ...(closures ? [['撤退した事業', `${closures}社`]] : []),
+    ...(successor ? [['会社の引き継ぎ', '後継者に経営を任せた']] : []),
+    ...(s.company ? [['引退時の創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
+  ];
+  const lifeRows = [
+    ['個人の純資産', phase2LargeMoney(phase2Round(s.stats.cash - (s.stats.debt ?? 0)))],
+    ['心身の健康', `${esc(s.stats.health)} / 100`],
+    ['幸福度', `${esc(s.stats.happiness)} / 100`],
+    ['大切な人との関係', `${esc(s.stats.relationships)} / 100`],
+    ['自由な時間', `${esc(s.stats.free_time)} / 100`],
+  ];
+  return `<section class="panel phase2-panel illustrated-event retirement-panel">
+    ${scene('event', 'assets/events/RT001.png', { fallback: pointOfViewFallback })}
+    <div class="phase2-event-content">
+      <h2 tabindex="-1">人生の振り返り</h2>
+      <p class="meta">${Math.floor(phase2AgeMonths(s) / 12)}歳で引退</p>
+      <h3>仕事と事業</h3>
+      <dl class="phase2-summary">${phase2Rows(careerRows)}</dl>
+      <h3>暮らしと資産</h3>
+      <dl class="phase2-summary">${phase2Rows(lifeRows)}</dl>
+      ${lifeChoices.length ? `<h3>暮らしで選んだこと</h3>
+        <ul>${lifeChoices.map(entry => `<li>${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
+      <div class="actions">${btn('もう一度プレイ', 'primary')}</div>
     </div>
   </section>`;
 }
@@ -195,7 +238,7 @@ function renderPhase2(s) {
   const investorMeeting = eventScreen && pendingInvestorMeeting(s);
   const previous = s.phase2.history.at(-1);
   const showRecap = !resultScreen && !investorMeeting && previous && !phase2Milestone(previous);
-  app.innerHTML = `<div class="career-header"><span>${esc(phase2Route(s))}</span>
+  app.innerHTML = `<div class="career-header"><span>${phase2Finished(s) ? '引退' : esc(phase2Route(s))}</span>
     <span>${phase2CareerTime(s)}</span></div>
     ${phase2Accounts(s)}
     ${showRecap ? briefResult(eventScreen ? `${phase2Duration(previous.elapsedMonths ?? 1)}後` : '最後の選択の結果',
