@@ -196,6 +196,14 @@ button.primary {
 .panel { padding: 14px; }
 .profile-card h2 { font-size: 1.46rem; }
 .profile-card p { margin-top: 4px; font-size: .9rem; }
+.profile-strength {
+  margin-top: 11px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--purple);
+  background: #eadce5;
+}
+.profile-strength strong { display: block; }
+.profile-strength p { margin-top: 1px; font-size: .8rem; }
 .profile {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -330,6 +338,12 @@ button.primary {
   text-align: center;
 }
 .option em { color: #685278; font-size: 1.15rem; font-style: normal; }
+.option-strength {
+  display: block;
+  margin-top: 3px;
+  color: #5a416e;
+  font-size: .73rem;
+}
 .changes { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 .chip {
   padding: 3px 7px;

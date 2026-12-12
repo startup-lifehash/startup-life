@@ -24,6 +24,51 @@ const DATA=JSON.parse(document.getElementById('game-data').textContent);
 const VERSION=1, KEY='startup-life-phase1-v1';
 const labels={'cash':'現預金','debt':'奨学金残高','skill.sales':'営業力','skill.product':'技術・プロダクト','skill.management':'経営・財務','network':'人脈','reputation':'知名度','free_time':'自由時間','health':'健康','happiness':'幸福度','relationships':'大切な人との関係','company.stage':'事業段階'};
 const fields=['skill.sales','skill.product','skill.management','network','reputation','free_time','health','happiness','relationships'];
+const OPENING_STRENGTH_BONUS = 4;
+const openingStrengths = [
+  {
+    field: 'network',
+    title: '人脈が広い',
+    choiceId: 'ST001-C01',
+    path: '大手・外資の選考',
+    result: '先輩から選考の流れを聞き、相談できる相手も増えた。',
+  },
+  {
+    field: 'skill.sales',
+    title: '営業が得意',
+    choiceId: 'ST001-C02',
+    path: 'スタートアップの選考',
+    result: '応募先とのやり取りで、自分の強みを短く伝えるコツをつかんだ。',
+  },
+  {
+    field: 'skill.product',
+    title: '技術が得意',
+    choiceId: 'ST001-C03',
+    path: '学生起業に向けた事業検証',
+    result: '顧客候補に見せる試作品のたたき台も作れた。',
+  },
+];
+
+function openingStrength(s) {
+  return openingStrengths.reduce((best, current) =>
+    s.stats[current.field] > s.stats[best.field] ? current : best
+  );
+}
+
+function effectsWithOpeningBonus(outcomeId, strength) {
+  const effects = DATA.Effects.filter(effect => effect.outcome_id === outcomeId);
+  if (!strength) return effects;
+  const existing = effects.findIndex(effect =>
+    effect.target_field === strength.field && effect.operation === 'add'
+  );
+  if (existing >= 0) {
+    const effect = effects[existing];
+    effects[existing] = { ...effect, value: effect.value + OPENING_STRENGTH_BONUS };
+  } else {
+    effects.push({ target_field: strength.field, operation: 'add', value: OPENING_STRENGTH_BONUS });
+  }
+  return effects;
+}
 const eventMap=new Map(DATA.Events.map(e=>[e.event_id,e]));
 const clone=x=>JSON.parse(JSON.stringify(x));
 function random(s){s.rng=(Math.imul(1664525,s.rng)+1013904223)>>>0;return s.rng/4294967296}
@@ -33,7 +78,7 @@ function profile(seed){let s={version:VERSION,seed:seed>>>0,rng:seed>>>0,screen:
 function eligible(s,e){if(s.career!==e.career_conditions||s.history.some(h=>h.event===e.event_id))return false;const f=s.flags;switch(e.other_conditions){case null:case '':return true;case 'flag.startup_interest=true':return !!f.startup_interest;case 'flag.cofounder_agreed=true OR flag.cofounder_unaligned=true':return !!(f.cofounder_agreed||f.cofounder_unaligned);case 'student_months>=9':return s.months>=9;case 'flag.paid_pilot=true AND (flag.job_large=true OR flag.job_startup=true)':return !!(f.paid_pilot&&(f.job_large||f.job_startup));default:throw Error('未対応条件: '+e.other_conditions)}}
 function nextEvent(s){if(s.career!=='STUDENT'){s.screen='ending';s.pending=null;return}let list=DATA.Events.filter(e=>eligible(s,e));if(!list.length){s.months=Math.max(s.months,9);list=DATA.Events.filter(e=>eligible(s,e))}if(!list.length)throw Error('進路イベントが存在しません');let p=Math.max(...list.map(e=>e.priority));s.pending=weighted(s,list.filter(e=>e.priority===p),'weight').event_id;s.screen='event';s.result=null}
 function choicesFor(id){return DATA.Choices.filter(c=>c.event_id===id).sort((a,b)=>a.display_order-b.display_order)}
-function choose(s,id){if(s.screen!=='event')return;let c=choicesFor(s.pending).find(x=>x.choice_id===id);if(!c)throw Error('不正な選択');const o=weighted(s,DATA.Outcomes.filter(x=>x.choice_id===id),'base_weight');const changes=[];for(const ef of DATA.Effects.filter(x=>x.outcome_id===o.outcome_id)){let k=ef.target_field;if(k==='company.stage'){s.company={stage:ef.value};changes.push({name:labels[k],value:'事業検証'});continue}if(!(k in s.stats))throw Error('不明な指標 '+k);let old=s.stats[k],value=ef.operation==='add'?old+ef.value:ef.value;if(fields.includes(k))value=Math.max(0,Math.min(100,value));s.stats[k]=value;if(value!==old)changes.push({name:labels[k],value:value-old,money:k==='cash'})}for(const flag of (o.set_flags||'').split(',').filter(Boolean))s.flags[flag]=true;for(const flag of (o.clear_flags||'').split(',').filter(Boolean))delete s.flags[flag];if(s.flags.solo_validation||s.flags.startup_paused){delete s.flags.cofounder_agreed;delete s.flags.cofounder_unaligned}let start=s.months;s.months=Math.min(9,s.months+o.elapsed_months);if(o.career_transition){s.career=o.career_transition;s.studentStatus=s.flags.student_leave?'休学':'卒業予定';if(s.career==='EMPLOYEE')s.employer=s.flags.employer_large?'大手・外資系企業':s.flags.employer_startup?'スタートアップ':s.flags.job_large&&s.flags.job_startup?'就職先未確定':s.flags.job_large?'大手・外資系企業':'スタートアップ';if(s.career==='FOUNDER'&&!s.company)s.company={stage:'IDEA'}}s.result={event:s.pending,choice:c.label,text:o.result_text,changes,elapsed:s.months-start,outcome:o.outcome_id,month:start};s.history.push(clone(s.result));s.screen='result';s.pending=null}
+function choose(s,id){if(s.screen!=='event')return;let c=choicesFor(s.pending).find(x=>x.choice_id===id);if(!c)throw Error('不正な選択');const o=weighted(s,DATA.Outcomes.filter(x=>x.choice_id===id),'base_weight');const strength=s.pending==='ST001'?openingStrength(s):null;const bonus=strength?.choiceId===id?strength:null;const changes=[];for(const ef of effectsWithOpeningBonus(o.outcome_id,bonus)){let k=ef.target_field;if(k==='company.stage'){s.company={stage:ef.value};changes.push({name:labels[k],value:'事業検証'});continue}if(!(k in s.stats))throw Error('不明な指標 '+k);let old=s.stats[k],value=ef.operation==='add'?old+ef.value:ef.value;if(fields.includes(k))value=Math.max(0,Math.min(100,value));s.stats[k]=value;if(value!==old)changes.push({name:labels[k],value:value-old,money:k==='cash'})}for(const flag of (o.set_flags||'').split(',').filter(Boolean))s.flags[flag]=true;for(const flag of (o.clear_flags||'').split(',').filter(Boolean))delete s.flags[flag];if(s.flags.solo_validation||s.flags.startup_paused){delete s.flags.cofounder_agreed;delete s.flags.cofounder_unaligned}let start=s.months;s.months=Math.min(9,s.months+o.elapsed_months);if(o.career_transition){s.career=o.career_transition;s.studentStatus=s.flags.student_leave?'休学':'卒業予定';if(s.career==='EMPLOYEE')s.employer=s.flags.employer_large?'大手・外資系企業':s.flags.employer_startup?'スタートアップ':s.flags.job_large&&s.flags.job_startup?'就職先未確定':s.flags.job_large?'大手・外資系企業':'スタートアップ';if(s.career==='FOUNDER'&&!s.company)s.company={stage:'IDEA'}}s.result={event:s.pending,choice:c.label,text:bonus?o.result_text+'\n'+bonus.result:o.result_text,changes,elapsed:s.months-start,outcome:o.outcome_id,month:start};s.history.push(clone(s.result));s.screen='result';s.pending=null}
 function validate(){for(const [name,key] of [['Events','event_id'],['Choices','choice_id'],['Outcomes','outcome_id'],['Effects','effect_id']]){const ids=DATA[name].map(r=>r[key]);if(new Set(ids).size!==ids.length)throw Error('ID重複 '+name)}for(const e of DATA.Events)if(!choicesFor(e.event_id).length)throw Error('選択なし');for(const c of DATA.Choices)if(!eventMap.has(c.event_id)||!DATA.Outcomes.some(o=>o.choice_id===c.choice_id))throw Error('参照エラー');for(const o of DATA.Outcomes)if(!DATA.Choices.some(c=>c.choice_id===o.choice_id)||o.base_weight<=0||o.elapsed_months<0)throw Error('結果エラー');for(const e of DATA.Effects)if(!DATA.Outcomes.some(o=>o.outcome_id===e.outcome_id)||!(e.target_field in labels)||!['add','set'].includes(e.operation))throw Error('効果エラー')}
 function date(m){let n=5+m;return `${2027+Math.floor(n/12)}年${n%12+1}月`}
 function newSeed(){return typeof crypto!=='undefined'&&crypto.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]:(Date.now()>>>0)}
@@ -173,6 +218,7 @@ function renderTitle() {
 }
 
 function renderProfile(s) {
+  const strength = openingStrength(s);
   const values = [
     ['年齢', '21歳'], ['大学', s.school], ['専攻', s.major], ['居住地', s.home],
     ['家庭環境', s.family], ['現預金', s.stats.cash + '万円'],
@@ -180,7 +226,11 @@ function renderProfile(s) {
   ];
   app.innerHTML = `<section class="panel profile-card">
     <h2 tabindex="-1">あなたのプロフィール</h2>
-    <p>スタート地点は同じでも、条件は人それぞれ。</p>
+    <div class="profile-strength">
+      <span class="meta">今回の強み</span>
+      <strong>${esc(strength.title)}</strong>
+      <p>最初に${esc(strength.path)}を選ぶと、${esc(labels[strength.field])}が追加で +${OPENING_STRENGTH_BONUS}。</p>
+    </div>
     <dl class="profile">${values.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
     <div class="actions">${btn('再抽選')}${btn('就活を始める', 'primary')}</div>
   </section>`;
@@ -213,14 +263,21 @@ function eventResult(s, continuingStartup) {
     <div class="options">${btn(s.career === 'STUDENT' ? '次へ' : '就活編を終える', 'primary')}</div>`;
 }
 
-function eventOptions(e, continuingStartup) {
+function eventOptions(e, continuingStartup, strength) {
   const choices = choicesFor(e.event_id);
-  const buttons = (items, start = 0) => items.map((c, i) =>
-    `<button class="option" type="button" data-choice="${esc(c.choice_id)}">
+  const buttons = (items, start = 0) => items.map((c, i) => {
+    const bonus = c.choice_id === strength?.choiceId;
+    const labelId = `choice-label-${esc(c.choice_id)}`;
+    return `<button class="option" type="button" data-choice="${esc(c.choice_id)}"
+      aria-labelledby="${labelId}"${bonus ? ' aria-describedby="opening-strength-effect"' : ''}>
       <b aria-hidden="true">${String(start + i + 1).padStart(2, '0')}</b>
-      <span>${esc(choiceLabel(c.choice_id, c.label, continuingStartup))}</span><em aria-hidden="true">›</em>
-    </button>`
-  ).join('');
+      <span>
+        <span id="${labelId}">${esc(choiceLabel(c.choice_id, c.label, continuingStartup))}</span>
+        ${bonus ? `<small class="option-strength" id="opening-strength-effect">強みが活きる · ${esc(labels[strength.field])}が追加で +${OPENING_STRENGTH_BONUS}</small>` : ''}
+      </span>
+      <em aria-hidden="true">›</em>
+    </button>`;
+  }).join('');
   if (continuingStartup) {
     const employment = choices.filter(c => ['ST009-C01', 'ST009-C02'].includes(c.choice_id));
     const startup = choices.filter(c => !employment.includes(c));
@@ -238,6 +295,7 @@ function renderEvent(s) {
   const result = s.screen === 'result';
   const e = eventMap.get(result ? s.result.event : s.pending);
   const continuingStartup = e.event_id === 'ST009' && pursuingStartup(s);
+  const strength = !result && e.event_id === 'ST001' ? openingStrength(s) : null;
   app.innerHTML = `${hud(s)}
     <div class="chapter"><span>21歳・就活編</span><span>${s.history.length}回の選択</span></div>
     <div class="progress" role="progressbar" aria-label="就活の経過" aria-valuemin="0" aria-valuemax="9" aria-valuenow="${s.months}"><i style="width:${s.months / 9 * 100}%"></i></div>
@@ -247,7 +305,7 @@ function renderEvent(s) {
         <div class="event-content">
           <div class="event-label">${result ? '選択の結果' : 'イベント'}</div>
           <h2 tabindex="-1">${esc(continuingStartup ? '事業の続け方' : e.title)}</h2>
-          ${result ? eventResult(s, continuingStartup) : eventOptions(e, continuingStartup)}
+          ${result ? eventResult(s, continuingStartup) : eventOptions(e, continuingStartup, strength)}
         </div>
       </section>
       ${stats(s)}

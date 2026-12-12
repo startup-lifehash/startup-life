@@ -82,6 +82,67 @@ def check_screens(browser, url, width, directory):
         context.close()
 
 
+def check_opening_strength(browser, url, directory):
+    profiles = (
+        (1, "技術が得意", "skill.product", "ST001-C03", 9, "試作品のたたき台"),
+        (2, "人脈が広い", "network", "ST001-C01", 4, "先輩から選考の流れ"),
+        (3, "営業が得意", "skill.sales", "ST001-C02", 4, "自分の強みを短く伝える"),
+        (2, "人脈が広い", "network", "ST001-C03", 0, ""),
+    )
+    for seed, title, field, choice_id, gain, result_text in profiles:
+        first_seed = 2 if seed == 1 else 1
+        page = browser.new_page(
+            viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+        )
+        try:
+            page.add_init_script(f"""
+                const rolls = [{first_seed}, {seed}];
+                crypto.getRandomValues = x => {{ x[0] = rolls.shift(); return x; }};
+            """)
+            page.goto(url)
+            button(page, "はじめる").click()
+            label = page.locator(".profile-strength strong")
+            assert label.inner_text() != title
+            button(page, "再抽選").click()
+            expect(label).to_have_text(title)
+            assert saved(page)["seed"] == seed
+            if seed == 1:
+                screenshot(page, directory, 390, "strength-profile")
+            button(page, "就活を始める").click()
+            before = saved(page)
+            page.reload()
+            assert saved(page) == before
+            expect(page.locator(".option")).to_have_count(3)
+            expect(page.locator(".option-strength")).to_have_count(1)
+            option = page.locator(f'[data-choice="{choice_id}"]')
+            if result_text:
+                expect(option.locator(".option-strength")).to_contain_text("+4")
+            else:
+                expect(option.locator(".option-strength")).to_have_count(0)
+            if seed == 1:
+                check_layout(page)
+                screenshot(page, directory, 390, "strength-choice")
+            option.click()
+            after = saved(page)
+            assert after["stats"][field] == before["stats"][field] + gain
+            assert len(after["history"]) == 1
+            if result_text:
+                expect(page.get_by_text(result_text, exact=False).first).to_be_visible()
+                assert result_text in after["result"]["text"]
+            else:
+                assert after["stats"]["skill.product"] == before["stats"]["skill.product"] + 5
+                assert after["result"]["text"] == "まず顧客候補に話を聞くことにした。"
+            if seed == 1:
+                screenshot(page, directory, 390, "strength-result")
+            page.reload()
+            assert saved(page) == after
+            button(page, "次へ").click()
+            expect(page.locator(".option-strength")).to_have_count(0)
+        finally:
+            page.close()
+    print("OK 3種類の強み、再抽選、強みを使う・使わない選択、再読込")
+
+
 def check_event_artwork(browser, url, directory):
     seen = set()
     for seed, choices in ((1, {"ST001": 3, "ST009": 3}), (3, {"ST001": 3, "ST006": 2})):
@@ -232,6 +293,7 @@ if __name__ == "__main__":
         try:
             for width in (320, 390, 480, 1280):
                 check_screens(browser, url, width, args.screenshots)
+            check_opening_strength(browser, url, args.screenshots)
             check_event_artwork(browser, url, args.screenshots)
             check_all_choices(browser, url)
             check_startup_direction(browser, url)
