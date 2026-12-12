@@ -70,21 +70,25 @@ def month(page, choice_id):
         "CO001-C04", "CO002-C04", "CO003-C03", "RC001-C01", "RC001-C02",
         "GR001-C01", "GR003-C01", "GR003-C04",
         "EX001-C01", "EX002-C01", "EX002-C02", "WK005-C01", "WK005-C02",
-        "IP002-C01",
+        "IP002-C01", "LC105-C01", "RT001-C01",
     }
     expect(page.locator(".milestone-banner.is-revealing")).to_have_count(int(milestone))
     if milestone:
         after = reload_and_check(page, "phase2-result")
         expect(page.locator(".milestone-banner h2")).to_be_visible()
     else:
-        screen = "phase2-complete" if elapsed_work(acted) >= 120 else "phase2-event"
-        after = reload_and_check(page, screen)
+        after = reload_and_check(page, "phase2-event")
         expect(page.locator(".brief-result")).to_be_visible()
         expect(button(page, "先へ進む")).to_have_count(0)
         expect(button(page, "ここまでの歩みを見る")).to_have_count(0)
     entries = after["phase2"]["history"]
     assert len(entries) == len(before["phase2"]["history"]) + 1
-    assert 1 <= elapsed <= (24 if event_id == "LF001" else 12)
+    if choice_id == "RT001-C01":
+        assert elapsed == 0 and after["stats"]["cash"] == before["stats"]["cash"]
+        assert after["company"] == before["company"]
+    else:
+        max_elapsed = 120 if event_id.startswith(("LC", "RT")) else 24 if event_id == "LF001" else 12
+        assert 1 <= elapsed <= max_elapsed
     assert after["months"] == before["months"] + elapsed
     assert after["history"] == before["history"]
     entry = entries[-1]
@@ -192,11 +196,25 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             life = month(page, "LF001-C02")
             assert life["elapsedMonths"] == 24 and life["personal"]["salary"] == 30 * 24
             assert life["change"]["field"] == "relationships" and life["change"]["delta"] == 8
-            while saved(page)["screen"] != "phase2-complete":
+            while elapsed_work(saved(page)) < 120:
                 assert month(page, "WK003-C01")["personal"]["salary"] == 30 * 12
-            assert elapsed_work(reload_and_check(page, "phase2-complete")) == 120
+            page.evaluate("() => { state.screen = 'phase2-complete'; save(); }")
+            old = reload_and_check(page, "phase2-complete")
+            assert elapsed_work(old) == 120
             expect(page.locator(".phase2-summary")).to_contain_text("10年")
             expect(page.locator(".phase2-summary")).to_contain_text("引き継ぎを頼んで、約束した日に会う")
+            button(page, "続きを遊ぶ").click()
+            assert reload_and_check(page, "phase2-event") == {**old, "screen": "phase2-event"}
+            assert month(page, "LC102-C01")["elapsedMonths"] == 96
+            assert month(page, "LC104-C01")["elapsedMonths"] == 120
+            assert month(page, "LC106-C02")["elapsedMonths"] == 120
+            early = saved(page)
+            finish_retirement(page, 60)
+            page.evaluate("s => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(s))", early)
+            page.reload()
+            assert month(page, "RT001-C02")["elapsedMonths"] == 60
+            expect(page.locator('[data-phase2-choice="RT001-C02"]')).to_have_count(0)
+            finish_retirement(page, 65)
             page.evaluate("s => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(s))", career_decision)
             page.reload()
             transfer = month(page, "WK005-C02")
@@ -520,6 +538,36 @@ def work_art_fallback(browser, url):
         page.close()
 
 
+def finish_retirement(page, age):
+    expect(page.locator(".career-header")).to_contain_text(f"{age}歳")
+    month(page, "RT001-C01")
+    expect(page.locator(".milestone-banner")).to_contain_text("引退した")
+    button(page, "ここまでの歩みを見る").click()
+    finished = reload_and_check(page, "phase2-complete")
+    assert finished["career"] == "RETIRED"
+    expect(page.get_by_role("heading", name="人生の振り返り")).to_be_visible()
+    expect(page.locator(".retirement-panel")).to_contain_text(f"{age}歳で引退")
+    expect(page.locator(".retirement-panel")).to_contain_text("個人の純資産")
+    expect(page.locator(".retirement-panel")).to_contain_text("大切な人との関係")
+    expect(button(page, "続きを遊ぶ")).to_have_count(0)
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    return finished
+
+
+def founder_retirement(page):
+    assert month(page, "LC101-C01")["elapsedMonths"] == 96
+    assert month(page, "LC104-C01")["elapsedMonths"] == 120
+    before = saved(page)["company"]
+    succession = month(page, "LC105-C01")
+    assert succession["elapsedMonths"] == 120
+    assert succession["personal"]["founderPay"] == 18 * 120
+    assert succession["company"]["ownershipAfter"] == before["ownershipPct"]
+    assert succession["company"]["raised"] == 0 and "sale" not in succession["company"]
+    assert saved(page)["company"]["hasSuccessor"]
+    button(page, "先へ進む").click()
+    return finish_retirement(page, 60)
+
+
 def listing_route(page, acquisition_offer, screenshots):
     page.evaluate("s => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(s))", acquisition_offer)
     page.reload()
@@ -555,14 +603,16 @@ def listing_route(page, acquisition_offer, screenshots):
     expect(page.locator(".career-header")).to_contain_text("上場企業・経営中")
     month(page, "IP003-C02")
     assert month(page, "LF002-C02")["change"]["delta"] > 0
-    while saved(page)["screen"] != "phase2-complete":
+    while elapsed_work(saved(page)) < 120:
         choice = "GR003-C02" if page.locator('[data-phase2-choice="GR003-C02"]').count() else "GR002-C01"
         month(page, choice)
-    finished = reload_and_check(page, "phase2-complete")
-    assert elapsed_work(finished) == 120
+    assert elapsed_work(reload_and_check(page, "phase2-event")) == 120
+    finished = founder_retirement(page)
     assert sum(entry["company"].get("round") == "ipo" for entry in finished["phase2"]["history"] if entry["company"]) == 1
-    expect(page.locator(".phase2-summary")).to_contain_text("上場した事業")
-    expect(page.locator(".phase2-summary")).to_contain_text("急ぎの基準を決めて、休日を取り戻す")
+    expect(page.locator(".retirement-panel")).to_contain_text("上場した事業")
+    expect(page.locator(".retirement-panel")).to_contain_text("急ぎの基準を決めて、休日を取り戻す")
+    if screenshots:
+        page.screenshot(path=screenshots / "390-retirement.png", full_page=True)
 
 
 def growth_routes(browser, url, screenshots):
@@ -644,10 +694,12 @@ def growth_routes(browser, url, screenshots):
                 assert month(page, "GR004-C02")["elapsedMonths"] == 12
                 expect(page.locator('[data-phase2-choice="IP001-C01"]')).to_have_count(0)
                 month(page, "LF002-C02")
-                while saved(page)["screen"] != "phase2-complete":
+                while elapsed_work(saved(page)) < 120:
                     choice = "GR004-C02" if page.locator('[data-phase2-choice="GR004-C02"]').count() else "GR002-C02"
                     month(page, choice)
-                expect(page.locator(".phase2-summary")).to_contain_text("10年")
+                finished = founder_retirement(page)
+                assert finished["company"]["ownershipPct"] == 100
+                expect(page.locator(".retirement-panel")).to_contain_text("後継者に経営を任せた")
                 continue
             acquisition_offer = saved(page)
             sale = month(page, "EX001-C01")
@@ -674,10 +726,18 @@ def growth_routes(browser, url, screenshots):
             assert saved(page)["career"] == "FOUNDER" and saved(page)["company"] is None
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="小さな売上を育てる")).to_be_visible()
+            while elapsed_work(saved(page)) < 120:
+                choice = "LF002-C02" if page.locator('[data-phase2-choice="LF002-C02"]').count() else "FD004-C02"
+                month(page, choice)
+            assert month(page, "LC103-C01")["elapsedMonths"] == 96
+            month(page, "LC104-C01")
+            month(page, "LC106-C01")
+            finish_retirement(page, 60)
+            expect(page.locator(".retirement-panel")).to_contain_text("売却した事業")
             listing_route(page, acquisition_offer, screenshots)
         finally:
             page.close()
-    print("OK 旧3年・6年完了セーブ、売却と再起業、上場・見送り・決算説明会、10年の振り返り")
+    print("OK 売却後の再起業、上場後と自己資本経営での承継、引退・人生の振り返り")
 
 
 if __name__ == "__main__":
