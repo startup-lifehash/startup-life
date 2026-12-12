@@ -50,6 +50,8 @@ def check_screens(browser, url, width, directory):
         button(page, "この人物で始める").click()
         options = page.locator("[data-choice]")
         expect(options).to_have_count(3)
+        expect(page.locator(".hud-cell")).to_have_count(2)
+        expect(page.locator(".experience-panel")).to_have_count(0)
         assert len(set(options.evaluate_all(
             "buttons => buttons.map(button => getComputedStyle(button).backgroundColor)"
         ))) == 1
@@ -78,7 +80,7 @@ def check_screens(browser, url, width, directory):
             if after["screen"] == "result":
                 button(page, "次へ").click()
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
-        expect(page.locator(".result-summary dd")).to_have_count(4)
+        expect(page.locator(".personal-finances dd")).to_have_text([f'{saved(page)["stats"]["cash"]}万円'])
         page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth > 0")
         check_layout(page)
         screenshot(page, directory, width, "ending")
@@ -107,21 +109,19 @@ def check_character_profile(browser, url):
             button(page, "はじめる").click()
             bio = page.locator(".profile-bio")
             expect(bio).to_contain_text("実家の家計に余裕は少ない。")
+            first_profile = saved(page)
+            assert first_profile["stats"]["debt"] > 0
+            expect(page.locator(".personal-finances dd")).to_have_text([
+                f'{first_profile["stats"]["cash"]}万円', f'{first_profile["stats"]["debt"]}万円',
+            ])
             button(page, "引き直す").click()
             profile = saved(page)
             assert profile["seed"] == seed
             expect(bio).to_contain_text(f'{profile["home"]}で暮らす21歳。')
             expect(bio).to_contain_text(f'{profile["school"]}で{profile["major"]}を専攻している。')
             expect(bio).to_contain_text("実家の家計には余裕がある。")
-            expect(page.locator(".profile-finances dd")).to_have_text(
-                [f'{profile["stats"]["cash"]}万円', f'{profile["stats"]["debt"]}万円'],
-            )
-            details = page.locator(".profile-details")
-            expect(details.locator(".statline").first).to_be_hidden()
-            details.locator("summary").click()
-            expect(details.get_by_text("営業力", exact=True)).to_be_visible()
-            expect(details.get_by_text("技術・プロダクト", exact=True)).to_be_visible()
-            expect(details.get_by_text("人脈", exact=True)).to_be_visible()
+            expect(page.locator(".personal-finances dd")).to_have_text([f'{profile["stats"]["cash"]}万円'])
+            expect(page.get_by_text("ステータス詳細", exact=True)).to_have_count(0)
 
             button(page, "この人物で始める").click()
             before = saved(page)
@@ -137,11 +137,12 @@ def check_character_profile(browser, url):
             assert len(after["history"]) == 1
             assert after["result"]["text"] == result_text
             expect(page.locator(".event-text")).to_have_text(result_text)
+            expect(page.locator(".chip")).to_have_count(0)
             page.reload()
             assert saved(page) == after
         finally:
             page.close()
-    print("OK 人物カードの引き直し、詳細の表示、初回イベントの3選択肢、再読込")
+    print("OK 人物カードの引き直しと奨学金表示、初回イベントの3選択肢、再読込")
 
 
 def check_event_artwork(browser, url, directory):
@@ -167,21 +168,27 @@ def check_event_artwork(browser, url, directory):
                 seen.add(event_id)
                 if event_id == "ST008":
                     expect(page.locator(".milestone-context")).to_contain_text("役割と株式")
+                    expect(page.locator(".experience-panel")).to_contain_text("共同創業者候補と役割・株式を話し合った")
                     screenshot(page, directory, 390, "milestone-cofounder")
                 if event_id == "ST010":
                     expect(page.locator(".milestone-context")).to_contain_text("有料の試験導入")
+                    expect(page.locator(".experience-panel")).to_contain_text("顧客から代金を受け取った")
                     screenshot(page, directory, 390, "milestone-paid-pilot")
                 if event_id == "ST009":
                     expect(page.locator(".milestone-context")).to_have_count(0)
                 choice = choices.get(event_id, 1)
                 page.locator(f'[data-choice="{event_id}-C{choice:02}"]').click()
                 after = saved(page)
+                if event_id == "ST005" and choice == 1:
+                    expect(page.locator(".experience-panel")).to_contain_text("スタートアップでインターンを経験した")
+                if event_id == "ST007" and choice == 1:
+                    expect(page.locator(".chip")).to_have_text("手元資金 +3万円")
                 if event_id == "ST002":
                     assert after["screen"] == "event" and after["pending"] != event_id
                     brief = page.locator(".brief-result")
                     expect(brief).to_contain_text("名刺交換が止まらない。")
                     expect(brief).to_contain_text("1カ月経過")
-                    expect(brief).to_contain_text("人脈 +8")
+                    expect(brief.locator(".chip")).to_have_count(0)
                     expect(button(page, "次へ")).to_have_count(0)
                     page.reload()
                     assert saved(page) == after

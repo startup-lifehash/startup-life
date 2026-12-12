@@ -81,9 +81,7 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
         assert reload_and_check(page, "event")["pending"] == "ST001"
         if mobile:
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
-            event_box = page.locator(".event").bounding_box()
-            stats_box = page.locator("aside").bounding_box()
-            assert stats_box["y"] >= event_box["y"] + event_box["height"]
+            expect(page.get_by_text("ステータス詳細", exact=True)).to_have_count(0)
 
         outcomes = {}
         seen = set()
@@ -128,7 +126,8 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
         expect(title).to_be_visible()
         page.get_by_role("button", name="結果をコピー").click()
         expect(page.get_by_role("button", name="コピーしました")).to_be_visible()
-        assert ending in page.evaluate("navigator.clipboard.readText()")
+        copied = page.evaluate("navigator.clipboard.readText()")
+        assert ending in copied and "手元資金" in copied and "幸福度" not in copied
         page.get_by_role("button", name="もう一度プレイ").click()
         expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
         page.once("dialog", lambda dialog: dialog.dismiss())

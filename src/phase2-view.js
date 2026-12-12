@@ -49,16 +49,16 @@ function phase2EventView(s) {
   return `<section class="panel phase2-panel">
     <h2 tabindex="-1">${esc(event.title)}</h2>
     <p>${esc(event.text)}</p>
-    ${['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
+    ${!deal && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
-    ${deal ? `<p class="milestone-context">シード調達の条件　
+    ${deal ? `<p class="milestone-context">販売実績ができたので、シード調達に進めます。<br>シード調達の条件　
       ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     <div class="options">${options}</div>
   </section>`;
 }
 
 function phase2Ledger(entry) {
-  const { personal, company, change } = entry;
+  const { personal, company } = entry;
   const rows = [
     ['月初の現預金', phase2Money(personal.before)],
     ...(personal.salary ? [['給与', phase2Delta(personal.salary)]] : []),
@@ -89,8 +89,7 @@ function phase2Ledger(entry) {
       <div><h3>個人の収支</h3><dl>${phase2Rows(rows)}</dl></div>
       ${company ? `<div><h3>法人の収支</h3><dl>${phase2Rows(companyRows)}</dl></div>` : ''}
     </div>
-  </details>
-  ${change.delta ? `<p class="meta">${esc(labels[change.field])} ${change.delta > 0 ? '+' : ''}${esc(change.delta)}</p>` : ''}`;
+  </details>`;
 }
 
 function phase2ResultView(s) {
@@ -147,7 +146,7 @@ function renderPhase2(s) {
     <span>${date(s.months + Number(eventScreen))}・${month}カ月目</span></div>
     ${phase2Accounts(s)}
     ${eventScreen ? phase2EventView(s) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s)}
-    <div class="layout">${stats(s)}</div>${phase2History(s)}${history(s)}`;
+    ${experiencePanel(experiences(s))}${phase2History(s)}${history(s)}`;
   if (eventScreen) {
     for (const button of app.querySelectorAll('[data-phase2-choice]')) {
       button.onclick = () => showScreen(() => advance(() => choosePhase2(s, button.dataset.phase2Choice)));

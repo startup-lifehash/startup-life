@@ -176,6 +176,7 @@ def founder(browser, url, *, leave, screenshots):
             assert funding["personal"]["income"] == 0
             assert funding["personal"]["founderPay"] == 30
             expect(page.get_by_text("創業者持分 100% → 80%", exact=False)).to_be_visible()
+            expect(page.locator(".experience-panel")).to_contain_text("外部の出資者から資金を調達した")
             if screenshots:
                 page.screenshot(path=screenshots / "phase2-390-funding.png", full_page=True)
             button(page, "翌月へ").click()
@@ -210,6 +211,7 @@ def cash_limit_and_old_save(browser, url, legacy_html):
         expect(page.locator('[data-phase2-choice="FD002-C01"]')).to_be_disabled()
         before = saved(page)
         assert before["stats"]["cash"] == 0 and before["company"] is None
+        expect(page.locator('[data-phase2-choice="FD002-C01"]')).to_contain_text("個人資金が足りません")
         month(page, "FD002-C03")
         assert saved(page)["stats"]["cash"] == 0
         print("OK 資金不足では出資を選べない。旧版の就活結果からも開始可能")
@@ -302,6 +304,8 @@ def seed_readiness(browser, url):
         month(page, "CO001-C02")
         button(page, "翌月へ").click()
         expect(offer).to_be_enabled()
+        expect(page.locator(".milestone-context")).to_contain_text("販売実績ができたので、シード調達に進めます")
+        expect(page.locator(".experience-panel")).to_contain_text("顧客から代金を受け取った")
         print("OK 販売実績を作るとシード調達が解放される")
     finally:
         page.close()
