@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生 | 就活編</title>
-  <link rel="stylesheet" href="ui.css">
-  <script src="src/phase2-data.js"></script>
-  <script src="src/phase2.js"></script>
-  <script src="src/phase2-view.js"></script>
+  <link rel="stylesheet" href="ui.css?v=phase2-six-months">
+  <script src="src/phase2-data.js?v=phase2-six-months"></script>
+  <script src="src/phase2.js?v=phase2-six-months"></script>
+  <script src="src/phase2-view.js?v=phase2-six-months"></script>
 </head>
 <body>
 <div class="wrap">
@@ -99,7 +99,7 @@ function load() {
     if (s?.version !== VERSION || !s.stats || !Array.isArray(s.history)) return null;
     if (['profile', 'event', 'result', 'ending'].includes(s.screen)) return s;
     if (['phase2-event', 'phase2-result', 'phase2-complete'].includes(s.screen)
-      && ['employee', 'founder'].includes(s.phase2?.route)
+      && ['employee', 'founder', 'between'].includes(s.phase2?.route)
       && Array.isArray(s.phase2.history)) return s;
   } catch {
     return null;
@@ -403,7 +403,7 @@ function renderEnding(s) {
         ${summary.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}
       </dl>
       <p class="meta">${date(s.months)}｜${s.history.length}回の意思決定</p>
-      <div class="actions">${btn('第2章へ進む（試遊）', 'primary')}${btn('もう一度プレイ')}${btn('結果をコピー')}</div>
+      <div class="actions">${btn('第2章へ進む', 'primary')}${btn('もう一度プレイ')}${btn('結果をコピー')}</div>
     </div>
   </section><div class="layout">${stats(s)}</div>${history(s)}`;
   const [nextChapter, replay, copy] = app.querySelectorAll('.ending button');

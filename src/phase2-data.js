@@ -1,13 +1,14 @@
-// 試遊用イベントと仮数値のスナップショット
-// 正本はプロジェクトのDriveフォルダにある「09. Phase 2 試遊データ（ドラフト）」
+// Phase 2のイベントと調整用の数値。Driveの「10. Phase 2 勤務・経営編 イベントと収支」から同期。
 const PHASE2_DATA = {
   "settings": {
-    "trialMonths": 3,
+    "trialMonths": 6,
     "livingCost": 12,
     "largeSalary": 26,
     "startupSalary": 23,
     "defaultSalary": 23,
-    "graduationMonth": 9
+    "graduationMonth": 9,
+    "investment": 20,
+    "preMoney": 80
   },
   "events": {
     "WK001": {
@@ -25,7 +26,9 @@ const PHASE2_DATA = {
           "companyExpense": 0,
           "stat": "skill.product",
           "delta": 3,
-          "sideBusiness": false
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
         },
         {
           "id": "WK001-C02",
@@ -38,7 +41,9 @@ const PHASE2_DATA = {
           "companyExpense": 0,
           "stat": "network",
           "delta": 5,
-          "sideBusiness": false
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
         }
       ]
     },
@@ -57,7 +62,9 @@ const PHASE2_DATA = {
           "companyExpense": 0,
           "stat": "skill.management",
           "delta": 4,
-          "sideBusiness": false
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
         },
         {
           "id": "WK002-C02",
@@ -70,7 +77,9 @@ const PHASE2_DATA = {
           "companyExpense": 0,
           "stat": "skill.product",
           "delta": 5,
-          "sideBusiness": true
+          "sideBusiness": true,
+          "action": "keep",
+          "customerBonus": 0
         }
       ]
     },
@@ -89,7 +98,9 @@ const PHASE2_DATA = {
           "companyExpense": 0,
           "stat": "skill.sales",
           "delta": 4,
-          "sideBusiness": false
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
         },
         {
           "id": "FD001-C02",
@@ -102,7 +113,9 @@ const PHASE2_DATA = {
           "companyExpense": 0,
           "stat": "skill.sales",
           "delta": 5,
-          "sideBusiness": false
+          "sideBusiness": false,
+          "action": "pilot",
+          "customerBonus": 0
         },
         {
           "id": "FD001-C03",
@@ -115,7 +128,9 @@ const PHASE2_DATA = {
           "companyExpense": 0,
           "stat": "skill.product",
           "delta": 2,
-          "sideBusiness": false
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
         }
       ]
     },
@@ -134,7 +149,9 @@ const PHASE2_DATA = {
           "companyExpense": 2,
           "stat": "skill.management",
           "delta": 4,
-          "sideBusiness": false
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
         },
         {
           "id": "FD002-C02",
@@ -147,7 +164,9 @@ const PHASE2_DATA = {
           "companyExpense": 0,
           "stat": "skill.product",
           "delta": 3,
-          "sideBusiness": false
+          "sideBusiness": false,
+          "action": "pilot",
+          "customerBonus": 0
         },
         {
           "id": "FD002-C03",
@@ -160,7 +179,9 @@ const PHASE2_DATA = {
           "companyExpense": 0,
           "stat": "skill.product",
           "delta": 2,
-          "sideBusiness": false
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
         }
       ]
     },
@@ -179,7 +200,9 @@ const PHASE2_DATA = {
           "companyExpense": 3,
           "stat": "skill.sales",
           "delta": 5,
-          "sideBusiness": false
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
         },
         {
           "id": "FD003-C02",
@@ -192,7 +215,279 @@ const PHASE2_DATA = {
           "companyExpense": 1,
           "stat": "skill.product",
           "delta": 3,
-          "sideBusiness": false
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
+        }
+      ]
+    },
+    "WK003": {
+      "title": "給料日の夜、独立を考える",
+      "text": "給与が入るたびに、続けられる安心と、自由に使える時間の少なさが同時に見えてくる。次の一カ月は何に使う？",
+      "choices": [
+        {
+          "id": "WK003-C01",
+          "label": "勤務を続けて蓄えを増やす",
+          "result": "給料を受け取り、仕事の進め方にも余裕が出た。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "skill.management",
+          "delta": 3,
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
+        },
+        {
+          "id": "WK003-C02",
+          "label": "副業で有料の試験導入を試す",
+          "result": "業務時間外に少額の受注を得た。次の月に持ち越せる顧客の手がかりができた。",
+          "personIncome": 5,
+          "personExpense": 2,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "skill.sales",
+          "delta": 4,
+          "sideBusiness": true,
+          "action": "pilot",
+          "customerBonus": 0
+        },
+        {
+          "id": "WK003-C03",
+          "label": "退職して、副業の検証に集中する",
+          "result": "給与が途切れる月に入った。検証していた事業の手がかりを持って独立した。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "skill.product",
+          "delta": 3,
+          "sideBusiness": false,
+          "action": "independent",
+          "customerBonus": 0
+        }
+      ]
+    },
+    "FD004": {
+      "title": "小さな売上を育てる",
+      "text": "試作品を使う人が少しずつ見えてきた。生活費を確保しながら検証を続けるか、法人にして取引を広げるか。",
+      "choices": [
+        {
+          "id": "FD004-C01",
+          "label": "個人で試験導入を増やす",
+          "result": "少額の依頼を個人で引き受けた。紹介できる実績を一つ増やした。",
+          "personIncome": 6,
+          "personExpense": 1,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "skill.sales",
+          "delta": 4,
+          "sideBusiness": false,
+          "action": "pilot",
+          "customerBonus": 2
+        },
+        {
+          "id": "FD004-C02",
+          "label": "短期の受託で生活費と予備資金を補う",
+          "result": "事業の開発時間を使って受託を終え、当面の生活費と少しの予備資金を確保した。",
+          "personIncome": 16,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "free_time",
+          "delta": -3,
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
+        },
+        {
+          "id": "FD004-C03",
+          "label": "自己資金を出して法人を設立する",
+          "result": "個人資金の一部を法人口座に移し、最初の事業費をそこから払った。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 10,
+          "companyRevenue": 0,
+          "companyExpense": 2,
+          "stat": "skill.management",
+          "delta": 4,
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 0
+        }
+      ]
+    },
+    "CO001": {
+      "title": "今月、どこにお金を使う？",
+      "text": "顧客を増やすには費用が先に出る。先に現金を守ったり、外部の出資者を迎えたりする道もある。",
+      "choices": [
+        {
+          "id": "CO001-C01",
+          "label": "先に広告費を使って顧客を増やす",
+          "result": "見込み顧客は増えた。売上より先に広告費の支払いが来た。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 4,
+          "companyExpense": 10,
+          "stat": "skill.sales",
+          "delta": 6,
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 2
+        },
+        {
+          "id": "CO001-C02",
+          "label": "既存顧客に絞り、個人では受託をする",
+          "result": "会社の費用を抑え、自分の生活費は別の仕事でまかなった。自由時間は減った。",
+          "personIncome": 12,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 3,
+          "companyExpense": 1,
+          "stat": "free_time",
+          "delta": -4,
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 2
+        },
+        {
+          "id": "CO001-C03",
+          "label": "株式を発行して外部の出資を受ける",
+          "result": "出資金は法人口座に入った。新しく株主を迎えるため、創業者の持株比率が下がった。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 3,
+          "companyExpense": 6,
+          "stat": "skill.management",
+          "delta": 4,
+          "sideBusiness": false,
+          "action": "fund",
+          "customerBonus": 2
+        },
+        {
+          "id": "CO001-C04",
+          "label": "支払いを清算して事業をたたむ",
+          "result": "今月の営業を止め、残った資金を持株比率に応じて分けた。次の働き方を考える。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "health",
+          "delta": 4,
+          "sideBusiness": false,
+          "action": "close",
+          "customerBonus": 0
+        }
+      ]
+    },
+    "CO002": {
+      "title": "次の支払いが迫る",
+      "text": "今のペースでは、生活費か法人の支払いに余裕がない。支出を絞る、資金を入れる、事業を閉じる。来月まで判断を延ばせない。",
+      "choices": [
+        {
+          "id": "CO002-C01",
+          "label": "費用を削り、個人では受託を増やす",
+          "result": "広告を止め、今いる顧客への対応に絞った。個人の生活費は外の仕事で立て直した。",
+          "personIncome": 18,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 3,
+          "companyExpense": 1,
+          "stat": "free_time",
+          "delta": -6,
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 2
+        },
+        {
+          "id": "CO002-C02",
+          "label": "個人のお金を10万円追加で入れる",
+          "result": "自分の生活費に回せる現預金は減ったが、会社は支払いを続けられる状態になった。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 10,
+          "companyRevenue": 3,
+          "companyExpense": 6,
+          "stat": "skill.management",
+          "delta": 3,
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 2
+        },
+        {
+          "id": "CO002-C03",
+          "label": "株式を発行して外部の出資を受ける",
+          "result": "外部からの出資でひと息ついた。新しい株主と会社の将来を話すことになった。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 3,
+          "companyExpense": 6,
+          "stat": "skill.management",
+          "delta": 4,
+          "sideBusiness": false,
+          "action": "fund",
+          "customerBonus": 2
+        },
+        {
+          "id": "CO002-C04",
+          "label": "支払いを清算して事業をたたむ",
+          "result": "法人の支払いを終え、残っていた資金を株主に分けた。次の収入源を探すことにした。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "health",
+          "delta": 4,
+          "sideBusiness": false,
+          "action": "close",
+          "customerBonus": 0
+        }
+      ]
+    },
+    "RC001": {
+      "title": "次の足場を作る",
+      "text": "収入を立て直せる仕事を探すか、小さな受託を得ながらもう一度事業を試すか。これまでの経験は次の選択にも使える。",
+      "choices": [
+        {
+          "id": "RC001-C01",
+          "label": "再就職して毎月の収入を立て直す",
+          "result": "別の職場で勤務を始めた。経験を持ち込み、安定した収入を確保した。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "skill.management",
+          "delta": 3,
+          "sideBusiness": false,
+          "action": "reemploy",
+          "customerBonus": 0
+        },
+        {
+          "id": "RC001-C02",
+          "label": "受託をしながら小さく再起業する",
+          "result": "個人で受託を引き受け、生活費を確保しながら新しい事業の検証を始めた。",
+          "personIncome": 18,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "skill.product",
+          "delta": 3,
+          "sideBusiness": false,
+          "action": "restart",
+          "customerBonus": 0
         }
       ]
     }
