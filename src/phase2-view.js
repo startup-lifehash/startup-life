@@ -39,6 +39,19 @@ function phase2Route(s) {
   return `${s.employer || '会社員'}${s.flags.side_business ? '・副業あり' : ''}`;
 }
 
+function phase2CareerTime(s) {
+  const age = GROWTH_DATA.settings.graduationAge + Math.floor((s.months - PHASE2_DATA.settings.graduationMonth) / 12);
+  const lastChange = s.phase2.history.findLast(entry => phase2CareerChange(recordedPhase2Choice(entry)));
+  const year = Math.floor((s.months - (lastChange?.month ?? phase2StartMonth(s))) / 12) + 1;
+  const label = { employee: '勤務', founder: '創業' }[s.phase2.route];
+  return label && s.screen !== 'phase2-complete' ? `${age}歳・${label}${year}年目` : `${age}歳`;
+}
+
+function phase2Duration(months) {
+  const years = Math.floor(months / 12);
+  return `${years ? years + '年' : ''}${months % 12 || !years ? (months % 12) + 'カ月' : ''}`;
+}
+
 function illustratedPhase2Event(event, options, { hasRecap = false, notes = '' } = {}) {
   const artwork = event.art ?? `assets/events/${event.id}.png`;
   return `<section class="panel phase2-panel illustrated-event">
@@ -86,7 +99,7 @@ function investorMeetingView() {
 function phase2Ledger(entry) {
   const { personal, company } = entry;
   const rows = [
-    ['月初の現預金', phase2Money(personal.before)],
+    ['期間のはじめの現預金', phase2Money(personal.before)],
     ...(personal.salary ? [['給与', phase2Delta(personal.salary)]] : []),
     ...(personal.founderPay ? [['法人からの役員報酬', phase2Delta(personal.founderPay)]] : []),
     ...(personal.income ? [['個人で得た売上・報酬', phase2Delta(personal.income)]] : []),
@@ -94,23 +107,24 @@ function phase2Ledger(entry) {
     ['生活費', phase2Delta(-personal.livingCost)],
     ...(personal.expense ? [['個人で負担した検証費', phase2Delta(-personal.expense)]] : []),
     ...(personal.capital ? [['法人への出資', phase2Delta(-personal.capital)]] : []),
-    ['月末の個人現預金', phase2Money(personal.after)],
+    ['期間の終わりの現預金', phase2Money(personal.after)],
   ];
   const companyRows = company ? [
-    ['月初の現預金', phase2Money(company.before)],
+    ['期間のはじめの現預金', phase2Money(company.before)],
     ...(company.capital ? [['個人からの出資', phase2Delta(company.capital)]] : []),
     ...(company.raised ? [['外部の出資', phase2Delta(company.raised)]] : []),
-    ['月商', phase2Money(company.revenue)],
+    ['売上', phase2Money(company.revenue)],
     ['事業費', phase2Delta(-company.expense)],
     ...(company.founderPay ? [['創業者への役員報酬', phase2Delta(-company.founderPay)]] : []),
     ...(company.debtPaid ? [['法人の債務の返済', phase2Delta(-company.debtPaid)]] : []),
     ...(company.payout ? [['株主への分配', phase2Delta(-company.payout)]] : []),
-    ['月末の法人現預金', phase2Money(company.after)],
+    ['期間の終わりの現預金', phase2Money(company.after)],
   ] : [];
   return `${company?.raised ? `<p class="milestone-context">${phase2Money(company.raised)}を法人で調達　
     創業者持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%</p>` : ''}
   <details class="phase2-detail">
     <summary>収支の内訳</summary>
+    <p class="meta">${phase2Duration(entry.elapsedMonths ?? 1)}分の収支</p>
     <div class="phase2-ledgers">
       <div><h3>個人の収支</h3><dl>${phase2Rows(rows)}</dl></div>
       ${company ? `<div><h3>法人の収支</h3><dl>${phase2Rows(companyRows)}</dl></div>` : ''}
@@ -123,21 +137,21 @@ function phase2ResultView(s) {
   const choice = recordedPhase2Choice(entry);
   const milestone = phase2Milestone(entry);
   return `<section class="panel phase2-panel${milestone ? ' phase2-milestone' : ''}">
-    ${milestone ? milestoneBanner(milestone, entry.company?.closing) : '<h2 tabindex="-1">月末の結果</h2>'}
-    <p class="meta">${esc(choice.label)}</p>
+    ${milestone ? milestoneBanner(milestone, entry.company?.closing) : '<h2 tabindex="-1">選択の結果</h2>'}
+    <p class="meta">${phase2Duration(entry.elapsedMonths ?? 1)}経過・${esc(choice.label)}</p>
     <p>${esc(choice.result)}</p>
     ${phase2Ledger(entry)}
-    <div class="actions">${btn(phase2Finished(s) ? 'ここまでの歩みを見る' : '翌月へ', 'primary')}</div>
+    <div class="actions">${btn(phase2Finished(s) ? 'ここまでの歩みを見る' : '先へ進む', 'primary')}</div>
   </section>`;
 }
 
 function phase2CompleteView(s, hasRecap) {
   const first = s.phase2.history[0];
-  const completed = s.phase2.history.length;
+  const completed = phase2ElapsedMonths(s);
   const finished = phase2Finished(s);
   const closures = s.phase2.history.filter(entry => entry.company?.closing).length;
   const rows = [
-    ['仕事・事業を始めてから', `${completed}カ月`],
+    ['仕事・事業を始めてから', phase2Duration(completed)],
     ['その間の手元資金の変化', phase2Delta(phase2Round(s.stats.cash - first.personal.before))],
     ...(s.company ? [['法人の現預金', phase2Balance(s.company.cash)], ['創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
     ...(closures ? [['撤退した事業', `${closures}社`]] : []),
@@ -159,9 +173,9 @@ function renderPhase2(s) {
   const previous = s.phase2.history.at(-1);
   const showRecap = !resultScreen && !investorMeeting && previous && !phase2Milestone(previous);
   app.innerHTML = `<div class="career-header"><span>${esc(phase2Route(s))}</span>
-    <span>${date(s.months + Number(eventScreen))}</span></div>
+    <span>${phase2CareerTime(s)}</span></div>
     ${phase2Accounts(s)}
-    ${showRecap ? briefResult(eventScreen ? '前月の結果' : '最終月の結果',
+    ${showRecap ? briefResult(eventScreen ? `${phase2Duration(previous.elapsedMonths ?? 1)}後` : '最後の選択の結果',
       date(previous.month), recordedPhase2Choice(previous).result, phase2Ledger(previous)) : ''}
     ${investorMeeting ? investorMeetingView()
       : eventScreen ? phase2EventView(s, showRecap) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s, showRecap)}

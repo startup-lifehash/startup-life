@@ -8,10 +8,10 @@
   <link rel="stylesheet" href="ui.css?v=starting-backgrounds">
   <script src="src/starting-profiles.js?v=starting-backgrounds"></script>
   <script src="src/character-events.js?v=character-events"></script>
-  <script src="src/phase2-data.js?v=phase2-seed"></script>
-  <script src="src/growth-data.js?v=growth-playtest"></script>
-  <script src="src/phase2.js?v=growth-playtest"></script>
-  <script src="src/phase2-view.js?v=growth-playtest"></script>
+  <script src="src/phase2-data.js?v=career-years"></script>
+  <script src="src/growth-data.js?v=career-years"></script>
+  <script src="src/phase2.js?v=career-years"></script>
+  <script src="src/phase2-view.js?v=career-years"></script>
 </head>
 <body>
 <div class="wrap">
@@ -214,12 +214,12 @@ function history(s) {
   }));
   const meeting = s.phase2?.investorMeeting;
   const negotiation = investorChoiceById(meeting?.choiceId);
-  if (negotiation?.decision === 'redirect') {
-    choices.push({ month: meeting.month, title: CHARACTER_EVENTS.investor.title, label: negotiation.label, result: negotiation.result });
-  }
   for (const entry of s.phase2?.history ?? []) {
     const choice = recordedPhase2Choice(entry);
     choices.push({ month: entry.month, title: phase2EventById(entry.eventId).title, label: choice.label, result: choice.result });
+  }
+  if (negotiation?.decision === 'redirect') {
+    choices.push({ month: meeting.month, title: CHARACTER_EVENTS.investor.title, label: negotiation.label, result: negotiation.result });
   }
   if (!choices.length) return '';
   choices.sort((first, second) => first.month - second.month);

@@ -33,14 +33,31 @@ function phase2EventById(id) {
   return GROWTH_DATA.events[id] ?? PHASE2_DATA.events[id];
 }
 
+function phase2StartMonth(s) {
+  const first = s.phase2.history[0];
+  return first ? first.month - (first.elapsedMonths ?? 1) : s.months;
+}
+
+function phase2ElapsedMonths(s) {
+  return s.months - phase2StartMonth(s);
+}
+
+function phase2CareerChange(choice) {
+  return ['independent', 'reemploy', 'restart', 'close'].includes(choice.action);
+}
+
 function growthEventId(s) {
-  if (s.phase2.history.length < PHASE2_DATA.settings.trialMonths) return null;
+  const elapsed = phase2ElapsedMonths(s);
   if (!s.company) {
-    return s.phase2.route === 'employee' && !s.phase2.history.some(entry => entry.eventId === 'WK004') ? 'WK004' : null;
+    const lastJobChange = s.phase2.history.findLast(entry => recordedPhase2Choice(entry).action === 'reemploy');
+    const employedSince = lastJobChange?.month ?? phase2StartMonth(s);
+    return s.phase2.route === 'employee' && s.months - employedSince >= GROWTH_DATA.settings.teamLeadMonths &&
+      !s.phase2.history.some(entry => entry.eventId === 'WK004') ? 'WK004' : null;
   }
   const previous = s.phase2.history.at(-1)?.eventId;
   if (!s.company.retentionConfirmed) {
-    return (phase2HasCustomer(s) || s.company.monthlyRevenue > 0) && previous !== 'GR001' ? 'GR001' : null;
+    return elapsed >= GROWTH_DATA.settings.growthUnlockMonths &&
+      (phase2HasCustomer(s) || s.company.monthlyRevenue > 0) && previous !== 'GR001' ? 'GR001' : null;
   }
   if (s.company.stage === 'GROWTH' && previous !== 'GR003') return 'GR003';
   if (s.company.stage === 'STABLE' && previous !== 'GR004') return 'GR004';
@@ -48,19 +65,20 @@ function growthEventId(s) {
 }
 
 function phase2Event(s) {
-  const months = s.phase2.history.length;
+  const decisions = s.phase2.history.length;
   const route = s.phase2.route;
   let id;
   if (s.company) {
     const needsCash = s.stats.cash < 0 || s.company.cash <= phase2Burn(s.company);
     if (needsCash) id = 'CO002';
-    else id = growthEventId(s) ?? (s.company.seedFunded ? 'CO003' : months < 3 ? 'FD003' : 'CO001');
+    else if (s.phase2.history.at(-1)?.company?.raised && !s.company.seriesAFunded && !s.company.retentionConfirmed) id = 'CO003';
+    else id = growthEventId(s) ?? (s.company.seedFunded ? 'CO003' : decisions < 3 ? 'FD003' : 'CO001');
   } else if (route === 'between' || (route === 'founder' && s.stats.cash < 0)) {
     id = 'RC001';
   } else if (route === 'employee') {
-    id = growthEventId(s) ?? (months === 0 ? 'WK001' : months < 3 ? 'WK002' : 'WK003');
+    id = growthEventId(s) ?? (decisions === 0 ? 'WK001' : decisions === 1 ? 'WK002' : 'WK003');
   } else {
-    id = months === 0 ? 'FD001' : months < 3 ? 'FD002' : 'FD004';
+    id = decisions === 0 ? 'FD001' : decisions < 3 ? 'FD002' : 'FD004';
   }
   const event = phase2EventById(id);
   if (!GROWTH_DATA.events[id] || !s.company) return { id, ...event };
@@ -119,7 +137,7 @@ function phase2CompanyStage(s, choice) {
   return stages[choice.action] ?? s.company?.stage ?? 'EARLY';
 }
 
-function phase2CompanyStatement(s, choice, customerBonus) {
+function phase2CompanyStatement(s, choice, customerBonus, months) {
   if (!s.company && !choice.capital) return null;
   const { investment, preMoney, founderSalary } = PHASE2_DATA.settings;
   const { seriesAInvestment, seriesAPreMoney, stableFounderSalary } = GROWTH_DATA.settings;
@@ -129,12 +147,12 @@ function phase2CompanyStatement(s, choice, customerBonus) {
   const raised = seriesA ? seriesAInvestment : choice.action === 'fund' ? investment : 0;
   const valuation = seriesA ? seriesAPreMoney : preMoney;
   const closing = choice.action === 'close';
-  const revenue = choice.companyRevenue + customerBonus;
-  const expense = choice.companyExpense;
+  const revenue = (choice.companyRevenue + customerBonus) * months;
+  const expense = choice.companyExpense * months;
   const operatingCash = phase2Round(before + choice.capital + raised + revenue - expense);
   const stablePay = phase2CompanyStage(s, choice) === 'STABLE'
-    ? Math.min(stableFounderSalary, Math.max(0, revenue - expense)) : 0;
-  const payLimit = raised || s.company?.seedFunded ? founderSalary : stablePay;
+    ? Math.min(stableFounderSalary * months, Math.max(0, revenue - expense)) : 0;
+  const payLimit = raised || s.company?.seedFunded ? founderSalary * months : stablePay;
   const founderPay = closing ? 0 : Math.min(payLimit, Math.max(0, operatingCash));
   const cash = phase2Round(operatingCash - founderPay);
   const debtPaid = closing ? Math.min(Math.max(0, cash), s.company.debt ?? 0) : 0;
@@ -148,20 +166,37 @@ function phase2CompanyStatement(s, choice, customerBonus) {
   };
 }
 
-function phase2Statement(s, choice) {
+function phase2PeriodStatement(s, choice, months) {
   const customerBonus = phase2HasCustomer(s) ? choice.customerBonus : 0;
-  const company = phase2CompanyStatement(s, choice, s.company ? customerBonus : 0);
-  const salary = phase2Salary(s, choice.action);
-  const livingCost = startingBackground(s)?.livingCost ?? PHASE2_DATA.settings.livingCost;
-  const income = choice.personIncome + (company ? 0 : customerBonus);
+  const company = phase2CompanyStatement(s, choice, s.company ? customerBonus : 0, months);
+  const salary = phase2Salary(s, choice.action) * months;
+  const livingCost = (startingBackground(s)?.livingCost ?? PHASE2_DATA.settings.livingCost) * months;
+  // The team lead event offers a one-off bonus or a single pilot project.
+  const incomeMonths = choice.id.startsWith('WK004-') ? 1 : months;
+  const income = (choice.personIncome + (company ? 0 : customerBonus)) * incomeMonths;
+  const expense = choice.personExpense * incomeMonths;
   const founderPay = company?.founderPay ?? 0;
   const distribution = company?.founderPayout ?? 0;
   const after = phase2Round(s.stats.cash + salary + income + founderPay + distribution
-    - livingCost - choice.personExpense - choice.capital);
+    - livingCost - expense - choice.capital);
   const personal = {
     before: s.stats.cash, salary, livingCost, income, founderPay, distribution,
-    expense: choice.personExpense, capital: choice.capital, after,
+    expense, capital: choice.capital, after,
   };
+  return { personal, company, elapsedMonths: months };
+}
+
+function phase2Statement(s, choice) {
+  const { horizonMonths, firstYearStepMonths, laterStepMonths } = GROWTH_DATA.settings;
+  const elapsed = phase2ElapsedMonths(s);
+  const maxMonths = !elapsed || choice.capital || phase2CareerChange(choice) ? 1 :
+    Math.min(elapsed < 12 ? firstYearStepMonths : laterStepMonths, Math.max(1, horizonMonths - elapsed));
+  let statement = phase2PeriodStatement(s, choice, maxMonths);
+  // Surface the next cash decision before a time jump would exhaust either account.
+  while (statement.elapsedMonths > 1 && (statement.personal.after < 0 || statement.company?.after < 0)) {
+    statement = phase2PeriodStatement(s, choice, statement.elapsedMonths - 1);
+  }
+  const { personal, company } = statement;
   let reason = '';
   if (choice.action === 'independent' && !s.flags.side_business && !phase2HasCustomer(s)) {
     reason = '副業または試験導入を経験すると選べます';
@@ -172,12 +207,12 @@ function phase2Statement(s, choice) {
   } else if (choice.action === 'series_a' && (!s.company?.seedFunded || !s.company.retentionConfirmed ||
     s.company.stage !== 'GROWTH' || s.company.seriesAFunded)) {
     reason = 'シード調達を済ませ、顧客の継続利用を確認して拡大に進むと選べます';
-  } else if ((choice.personExpense || choice.capital || choice.action === 'independent') && after < 0) {
+  } else if ((choice.personExpense || choice.capital || choice.action === 'independent') && personal.after < 0) {
     reason = '個人資金が足りません';
   } else if (company && company.after < 0) {
     reason = '法人資金が足りません';
   }
-  return { personal, company, reason };
+  return { ...statement, reason };
 }
 
 function phase2ApplyCareer(s, choice) {
@@ -207,7 +242,7 @@ function choosePhase2(s, id, investorChoiceId) {
   const event = phase2Event(s);
   const choice = event.choices.find(item => item.id === id);
   if (!choice) return;
-  const { personal, company, reason } = phase2Statement(s, choice);
+  const { personal, company, elapsedMonths, reason } = phase2Statement(s, choice);
   if (reason) return;
 
   const previous = s.stats[choice.stat];
@@ -222,8 +257,8 @@ function choosePhase2(s, id, investorChoiceId) {
         ...(s.company ?? { debt: 0 }),
         stage: phase2CompanyStage(s, choice),
         cash: company.after,
-        monthlyRevenue: company.revenue,
-        monthlyExpense: company.expense + company.founderPay,
+        monthlyRevenue: company.revenue / elapsedMonths,
+        monthlyExpense: phase2Round((company.expense + company.founderPay) / elapsedMonths),
         ownershipPct: company.ownershipAfter,
         seedFunded: Boolean(s.company?.seedFunded || choice.action === 'fund'),
         ...(choice.action === 'confirm_retention' ? { retentionConfirmed: true } : {}),
@@ -234,12 +269,13 @@ function choosePhase2(s, id, investorChoiceId) {
   }
   phase2ApplyCareer(s, choice);
 
-  s.months += 1;
+  s.months += elapsedMonths;
   s.phase2.history.push({
     eventId: event.id,
     choiceId: id,
     ...(investorChoiceId ? { investorChoiceId } : {}),
     month: s.months,
+    elapsedMonths,
     personal,
     company,
     change: { field: choice.stat, delta: next - previous },
@@ -248,8 +284,7 @@ function choosePhase2(s, id, investorChoiceId) {
 }
 
 function phase2Finished(s) {
-  const { trialMonths } = PHASE2_DATA.settings;
-  return s.phase2.history.length >= trialMonths + GROWTH_DATA.settings.extraMonths && s.phase2.route !== 'between';
+  return phase2ElapsedMonths(s) >= GROWTH_DATA.settings.horizonMonths && s.phase2.route !== 'between';
 }
 
 function startsInvestorMeeting(s, choice) {
@@ -264,7 +299,7 @@ function resolvePhase2Choice(s, id) {
   if (s.screen !== 'phase2-event' || pendingInvestorMeeting(s)) return;
   const choice = phase2Event(s).choices.find(item => item.id === id);
   if (startsInvestorMeeting(s, choice) && !phase2Statement(s, choice).reason) {
-    s.phase2.investorMeeting = { fundingChoiceId: id, month: s.months + 1 };
+    s.phase2.investorMeeting = { fundingChoiceId: id, month: s.months };
     return;
   }
   choosePhase2(s, id);

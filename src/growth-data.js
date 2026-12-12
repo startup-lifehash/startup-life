@@ -1,20 +1,25 @@
 // Synced from the project Drive sheet “14. Phase 3 継続利用と成長戦略の試遊”.
 const GROWTH_DATA = {
   "settings": {
-    "extraMonths": 4,
+    "horizonMonths": 36,
     "seriesAInvestment": 5000,
     "seriesAPreMoney": 20000,
-    "stableFounderSalary": 12
+    "stableFounderSalary": 12,
+    "firstYearStepMonths": 3,
+    "laterStepMonths": 6,
+    "growthUnlockMonths": 8,
+    "teamLeadMonths": 12,
+    "graduationAge": 22
   },
   "events": {
     "GR001": {
       "title": "続けて使う理由",
-      "text": "最初のお客さんは支払ってくれた。次の月も使う理由はあるだろうか。資料の「導入済み」の文字と、利用ログの静けさが少し気になる。",
+      "text": "最初のお客さんは支払ってくれた。契約を更新してまで使い続ける理由はあるだろうか。資料の「導入済み」の文字と、利用ログの静けさが少し気になる。",
       "choices": [
         {
           "id": "GR001-C01",
-          "label": "翌月も使う顧客に理由を聞く",
-          "result": "毎週繰り返す仕事に使われていた。翌月も使う契約を確認し、どの業務に役立っているか言葉にできた。",
+          "label": "使い続ける顧客に理由を聞く",
+          "result": "毎週繰り返す仕事に使われていた。契約の更新を確認し、どの業務に役立っているか言葉にできた。",
           "action": "confirm_retention",
           "personIncome": 12,
           "personExpense": 0,
@@ -31,7 +36,7 @@ const GROWTH_DATA = {
         {
           "id": "GR001-C02",
           "label": "新規の商談を優先する",
-          "result": "新規の契約は取れた。今月の売上は伸びたが、翌月も使う理由はまだ分からない。",
+          "result": "新規の契約は取れた。売上は伸びたが、使い続ける理由はまだ分からない。",
           "action": "keep",
           "personIncome": 0,
           "personExpense": 0,
@@ -66,7 +71,7 @@ const GROWTH_DATA = {
     },
     "GR002": {
       "title": "広げるか、足元を固めるか",
-      "text": "翌月も使い続ける顧客が見えてきた。今のうちにチームと販路を広げるか、手の届く範囲で黒字を積み上げるか。",
+      "text": "契約を更新して使い続ける顧客が見えてきた。今のうちにチームと販路を広げるか、手の届く範囲で黒字を積み上げるか。",
       "choices": [
         {
           "id": "GR002-C01",
@@ -88,7 +93,7 @@ const GROWTH_DATA = {
         {
           "id": "GR002-C02",
           "label": "少人数で黒字を積み上げる",
-          "result": "使い続けてくれる顧客に開発を合わせた。受注のペースは穏やかで、今月は役員報酬を出しても法人に資金が残った。",
+          "result": "使い続けてくれる顧客に開発を合わせた。受注のペースは穏やかで、役員報酬を出しても法人に資金が残った。",
           "action": "stabilize",
           "personIncome": 0,
           "personExpense": 0,
@@ -105,7 +110,7 @@ const GROWTH_DATA = {
         {
           "id": "GR002-C03",
           "label": "判断を保留し、受託で生活を支える",
-          "result": "受託で生活費を補い、事業の運営は今の規模にとどめた。大きな判断は来月に持ち越した。",
+          "result": "受託で生活費を補い、事業の運営は今の規模にとどめた。大きな判断は先に持ち越した。",
           "action": "keep",
           "personIncome": 16,
           "personExpense": 0,
@@ -202,7 +207,7 @@ const GROWTH_DATA = {
         {
           "id": "GR004-C01",
           "label": "専用機能を受け入れ、大口契約を結ぶ",
-          "result": "今月の売上は伸びた。専用機能の問い合わせが増え、対応できるチームを整える必要が出てきた。",
+          "result": "売上は伸びた。専用機能の問い合わせも増え、対応できるチームを整える必要が出てきた。",
           "action": "expand",
           "personIncome": 12,
           "personExpense": 0,
@@ -242,7 +247,7 @@ const GROWTH_DATA = {
         {
           "id": "WK004-C01",
           "label": "チームのリードを引き受ける",
-          "result": "新しい役割の準備に時間を使い、一時金を受け取った。来月のカレンダーは早速埋まり始めた。",
+          "result": "新しい役割の準備に時間を使い、一時金を受け取った。カレンダーは早速埋まり始めた。",
           "action": "keep",
           "personIncome": 12,
           "personExpense": 0,
