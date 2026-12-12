@@ -195,26 +195,24 @@ button.primary {
 }
 .panel { padding: 14px; }
 .profile-card h2 { font-size: 1.46rem; }
-.profile-card p { margin-top: 4px; font-size: .9rem; }
-.profile-strength {
-  margin-top: 11px;
-  padding: 8px 10px;
-  border-left: 3px solid var(--purple);
-  background: #eadce5;
-}
-.profile-strength strong { display: block; }
-.profile-strength p { margin-top: 1px; font-size: .8rem; }
-.profile {
+.profile-bio { margin-top: 9px; font-size: .92rem; }
+.profile-finances {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 13px;
-  margin-top: 9px;
+  gap: 1px;
+  margin-top: 13px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
 }
-.profile div { padding: 7px 0; border-bottom: 1px solid var(--line); }
-.profile dt { font-size: .75rem; color: #665372; }
-.profile dd { font-size: .9rem; font-weight: 700; }
+.profile-finances div { padding: 8px 10px; background: var(--paper); }
+.profile-finances dt { font-size: .75rem; color: #665372; }
+.profile-finances dd { font-size: 1.17rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .actions { display: grid; gap: 9px; margin-top: 13px; }
 .profile-card .actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.profile-details { margin-top: 13px; border-top: 1px solid var(--line); }
+.profile-details summary:focus-visible { outline-color: #633a84; }
 
 .hud {
   display: grid;
@@ -363,12 +361,6 @@ button.primary {
   text-align: center;
 }
 .option em { color: #685278; font-size: 1.15rem; font-style: normal; }
-.option-strength {
-  display: block;
-  margin-top: 3px;
-  color: #5a416e;
-  font-size: .73rem;
-}
 .changes { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 .chip {
   padding: 3px 7px;

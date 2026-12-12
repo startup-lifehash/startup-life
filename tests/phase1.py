@@ -74,10 +74,10 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
             expect(start).to_be_focused()
             page.keyboard.press("Enter")
         expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
-        page.get_by_role("button", name="再抽選").click()
+        page.get_by_role("button", name="引き直す").click()
         assert saved(page)["seed"] == seed
         reload_and_check(page, "profile")
-        page.get_by_role("button", name="就活を始める").click()
+        page.get_by_role("button", name="この人物で始める").click()
         assert reload_and_check(page, "event")["pending"] == "ST001"
         if mobile:
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
