@@ -52,6 +52,10 @@ def enter_work(page, ending, route):
 
 def month(page, choice_id):
     before = saved(page)
+    event_id = choice_id.split("-")[0]
+    illustration = page.locator(".illustrated-event .event-scene img")
+    expect(illustration).to_have_attribute("src", f"assets/events/{event_id}.png")
+    page.wait_for_function("document.querySelector('.illustrated-event .event-scene img')?.naturalWidth > 0")
     for label in page.locator("[data-phase2-choice]").all_text_contents():
         assert "万円" not in label and "法人残高" not in label
     page.locator(f'[data-phase2-choice="{choice_id}"]').click()
@@ -112,6 +116,9 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
         expect(page.locator(".career-header")).to_contain_text(employer)
         if side_business:
             expect(page.locator(".career-header")).to_contain_text("副業あり")
+        if screenshots and not side_business and salary == 26:
+            page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
+            page.screenshot(path=screenshots / "phase2-390-first-day.png", full_page=True)
         first = month(page, "WK001-C01")
         timeline = page.locator(".history")
         expect(timeline).to_have_count(1)
@@ -429,6 +436,23 @@ def starting_background_routes(browser, url):
     print("OK 3つの生活背景の月額負担、手元資金による法人化の違い、顧客候補への接点")
 
 
+def work_art_fallback(browser, url):
+    page = browser.new_page(viewport={"width": 320, "height": 844}, is_mobile=True)
+    try:
+        page.route("**/assets/events/WK001.png", lambda route: route.abort())
+        ending = recruiting_ending(page, url, 42, {})
+        enter_work(page, ending, "employee")
+        image = page.locator(".illustrated-event .event-scene img")
+        expect(image).to_have_attribute("src", "assets/events/first-person/ST001.png")
+        page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        page.locator('[data-phase2-choice="WK001-C01"]').click()
+        expect(page.locator(".illustrated-event img")).to_have_attribute("src", "assets/events/WK002.png")
+        print("OK 専用画像を読み込めない場合の一人称背景と、次月への進行（320 px）")
+    finally:
+        page.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium")
@@ -452,5 +476,6 @@ if __name__ == "__main__":
             seed_readiness(browser, url)
             investor_routes(browser, url, args.screenshots)
             starting_background_routes(browser, url)
+            work_art_fallback(browser, url)
         finally:
             browser.close()

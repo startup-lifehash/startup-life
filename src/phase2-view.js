@@ -36,6 +36,19 @@ function phase2Route(s) {
   return `${s.employer || '会社員'}${s.flags.side_business ? '・副業あり' : ''}`;
 }
 
+function illustratedPhase2Event(event, options, { hasRecap = false, notes = '' } = {}) {
+  const artwork = event.art ?? `assets/events/${event.id}.png`;
+  return `<section class="panel phase2-panel illustrated-event">
+    ${scene('event', artwork, { fallback: pointOfViewFallback })}
+    <div class="phase2-event-content">
+      <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>${esc(event.title)}</h2>
+      <p>${esc(event.text)}</p>
+      ${notes}
+      <div class="options">${options}</div>
+    </div>
+  </section>`;
+}
+
 function phase2EventView(s, hasRecap) {
   const event = phase2Event(s);
   const negotiation = investorChoiceById(s.phase2.investorMeeting?.choiceId);
@@ -53,28 +66,18 @@ function phase2EventView(s, hasRecap) {
       <span>${esc(label)}</span>${reason ? `<small>${esc(reason)}</small>` : ''}
     </button>`;
   }).join('');
-  return `<section class="panel phase2-panel">
-    <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>${esc(event.title)}</h2>
-    <p>${esc(event.text)}</p>
-    ${!deal && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
+  const notes = `${!deal && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
     ${deal ? `<p class="milestone-context">${redirected ? esc(negotiation.result)
       : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード調達に進めます。'}<br>シード調達の条件　
-      ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
-    <div class="options">${options}</div>
-  </section>`;
+      ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}`;
+  return illustratedPhase2Event(event, options, { hasRecap, notes });
 }
 
 function investorMeetingView() {
   const event = CHARACTER_EVENTS.investor;
-  return `<section class="panel phase2-panel illustrated-event">
-    ${scene('event', event.art, { fallback: pointOfViewFallback })}
-    <div class="phase2-event-content">
-      <h2 tabindex="-1">${esc(event.title)}</h2>
-      <p>${esc(event.text)}</p>
-      <div class="options">${event.choices.map(choice => `<button type="button" class="phase2-choice" data-investor-choice="${esc(choice.id)}">${esc(choice.label)}</button>`).join('')}</div>
-    </div>
-  </section>`;
+  const options = event.choices.map(choice => `<button type="button" class="phase2-choice" data-investor-choice="${esc(choice.id)}">${esc(choice.label)}</button>`).join('');
+  return illustratedPhase2Event(event, options);
 }
 
 function phase2Ledger(entry) {
