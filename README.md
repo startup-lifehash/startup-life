@@ -19,4 +19,10 @@ python tests/phase1.py --url https://startup-lifehash.github.io/startup-life/
 
 インストール済みの Chromium を使用する場合は `--chromium /path/to/chromium` を指定できます。
 
+## 第2章の試遊
+
+就活編の進路結果から「第2章へ進む（試遊）」を選ぶと、勤務または事業検証に進めます。3カ月の試遊用イベントと仮数値の正本はプロジェクトのDriveフォルダにある「09. Phase 2 試遊データ（ドラフト）」です。`src/phase2-data.js` はその実行用スナップショットです。
+
+`python tests/phase2.py` で、就活編の各結果からの引き継ぎ、収支、法人への出資、月末の再開を検証できます。
+
 UI の画面幅、画像欠落、全選択肢を確認するには `python tests/visual_ui.py` を実行してください。個別イラストの制作・登録手順は [素材リスト](docs/artwork.md) にあります。
