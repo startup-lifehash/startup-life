@@ -5,11 +5,11 @@ function phase2Money(amount) {
 function phase2Balance(amount) {
   if (Math.abs(amount) < 1000) return phase2Money(amount);
   const rounded = Math.round(amount / 100) * 100;
-  return (rounded === amount ? '' : '約') + phase2Money(rounded);
+  return (rounded === amount ? '' : '約') + phase2LargeMoney(rounded);
 }
 
 function phase2Delta(amount) {
-  return (amount > 0 ? '+' : '') + phase2Money(amount);
+  return (amount > 0 ? '+' : '') + phase2LargeMoney(amount);
 }
 
 function phase2Rows(rows) {
@@ -36,13 +36,12 @@ function phase2Route(s) {
     }
     return s.studentStatus === '休学' ? '休学・事業検証' : '創業・事業検証';
   }
-  return `${s.employer || '会社員'}${s.flags.side_business ? '・副業あり' : ''}`;
+  return `${s.employer || '会社員'}${s.phase2.leadsDepartment ? '・部門責任者' : ''}${s.flags.side_business ? '・副業あり' : ''}`;
 }
 
 function phase2CareerTime(s) {
   const age = GROWTH_DATA.settings.graduationAge + Math.floor((s.months - PHASE2_DATA.settings.graduationMonth) / 12);
-  const lastChange = s.phase2.history.findLast(entry => phase2CareerChange(recordedPhase2Choice(entry)));
-  const year = Math.floor((s.months - (lastChange?.month ?? phase2StartMonth(s))) / 12) + 1;
+  const year = Math.floor((s.months - phase2CareerStartMonth(s)) / 12) + 1;
   const label = { employee: '勤務', founder: '創業' }[s.phase2.route];
   return label && s.screen !== 'phase2-complete' ? `${age}歳・${label}${year}年目` : `${age}歳`;
 }
@@ -50,6 +49,14 @@ function phase2CareerTime(s) {
 function phase2Duration(months) {
   const years = Math.floor(months / 12);
   return `${years ? years + '年' : ''}${months % 12 || !years ? (months % 12) + 'カ月' : ''}`;
+}
+
+function phase2LargeMoney(amount) {
+  const absolute = Math.abs(amount);
+  if (absolute < 10000) return phase2Money(amount);
+  const units = Math.floor(absolute / 10000);
+  const remainder = phase2Round(absolute % 10000);
+  return `${amount < 0 ? '-' : ''}${units}億${remainder ? phase2Money(remainder) : '円'}`;
 }
 
 function illustratedPhase2Event(event, options, { hasRecap = false, notes = '' } = {}) {
@@ -70,9 +77,11 @@ function phase2EventView(s, hasRecap) {
   const negotiation = investorChoiceById(s.phase2.investorMeeting?.choiceId);
   const redirected = negotiation?.decision === 'redirect';
   let deal = null;
+  let offer = null;
   const options = event.choices.map(choice => {
     const { company, reason } = phase2Statement(s, choice);
     if (company?.raised && !reason) deal = company;
+    if (company?.sale && !reason) offer = company;
     let label = choice.label;
     if (choice.action === 'fund' && !reason) {
       if (startsInvestorMeeting(s, choice)) label = '投資家と面談する';
@@ -86,7 +95,9 @@ function phase2EventView(s, hasRecap) {
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
     ${deal ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? esc(negotiation.result)
       : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード調達に進めます。'}<br>${deal.round === 'series_a' ? 'シリーズA' : 'シード調達'}の条件　
-      ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}`;
+      ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
+    ${offer ? `<p class="milestone-context">全株式の買取額 ${phase2LargeMoney(offer.sale.equityValue)}<br>
+      持分${esc(offer.ownershipBefore)}%の受取額 ${phase2LargeMoney(offer.sale.proceeds)}（税引前）</p>` : ''}`;
   return illustratedPhase2Event(event, options, { hasRecap, notes });
 }
 
@@ -104,6 +115,7 @@ function phase2Ledger(entry) {
     ...(personal.founderPay ? [['法人からの役員報酬', phase2Delta(personal.founderPay)]] : []),
     ...(personal.income ? [['個人で得た売上・報酬', phase2Delta(personal.income)]] : []),
     ...(personal.distribution ? [['清算時の創業者への分配', phase2Delta(personal.distribution)]] : []),
+    ...(personal.saleProceeds ? [['買い手からの株式売却代金', phase2Delta(personal.saleProceeds)]] : []),
     ['生活費', phase2Delta(-personal.livingCost)],
     ...(personal.expense ? [['個人で負担した検証費', phase2Delta(-personal.expense)]] : []),
     ...(personal.capital ? [['法人への出資', phase2Delta(-personal.capital)]] : []),
@@ -122,6 +134,7 @@ function phase2Ledger(entry) {
   ] : [];
   return `${company?.raised ? `<p class="milestone-context">${phase2Money(company.raised)}を法人で調達　
     創業者持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%</p>` : ''}
+  ${company?.sale ? `<p class="milestone-context">株式売却で ${phase2LargeMoney(company.sale.proceeds)}を受け取った（税引前）</p>` : ''}
   <details class="phase2-detail">
     <summary>収支の内訳</summary>
     <p class="meta">${phase2Duration(entry.elapsedMonths ?? 1)}分の収支</p>
@@ -150,11 +163,14 @@ function phase2CompleteView(s, hasRecap) {
   const completed = phase2ElapsedMonths(s);
   const finished = phase2Finished(s);
   const closures = s.phase2.history.filter(entry => entry.company?.closing).length;
+  const sales = s.phase2.history.filter(entry => entry.company?.sale).length;
   const rows = [
     ['仕事・事業を始めてから', phase2Duration(completed)],
+    ['現在の進路', esc(phase2Route(s))],
     ['その間の手元資金の変化', phase2Delta(phase2Round(s.stats.cash - first.personal.before))],
     ...(s.company ? [['法人の現預金', phase2Balance(s.company.cash)], ['創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
     ...(closures ? [['撤退した事業', `${closures}社`]] : []),
+    ...(sales ? [['売却した事業', `${sales}社`]] : []),
   ];
   return `<section class="panel phase2-panel">
     <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>ここまでの歩み</h2>

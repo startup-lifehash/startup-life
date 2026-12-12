@@ -30,7 +30,7 @@ function phase2HasCustomer(s) {
 }
 
 function phase2EventById(id) {
-  return GROWTH_DATA.events[id] ?? PHASE2_DATA.events[id];
+  return OUTCOME_DATA.events[id] ?? GROWTH_DATA.events[id] ?? PHASE2_DATA.events[id];
 }
 
 function phase2StartMonth(s) {
@@ -43,15 +43,35 @@ function phase2ElapsedMonths(s) {
 }
 
 function phase2CareerChange(choice) {
-  return ['independent', 'reemploy', 'restart', 'close'].includes(choice.action);
+  return ['independent', 'reemploy', 'restart', 'close', 'sell', 'switch_job'].includes(choice.action);
+}
+
+function phase2CareerStartMonth(s) {
+  const lastChange = s.phase2.history.findLast(entry => phase2CareerChange(recordedPhase2Choice(entry)));
+  return lastChange?.month ?? phase2StartMonth(s);
+}
+
+function outcomeEventId(s) {
+  const history = s.phase2.history;
+  if (s.phase2.route === 'between' && history.at(-1)?.company?.sale) return 'EX002';
+  if (phase2ElapsedMonths(s) < GROWTH_DATA.settings.horizonMonths) return null;
+  if (s.phase2.route === 'employee') {
+    return s.months - phase2CareerStartMonth(s) >= 12 && !history.some(entry => entry.eventId === 'WK005') ? 'WK005' : null;
+  }
+  if (!s.company?.retentionConfirmed) return null;
+  const first = history.findLastIndex(entry => entry.company?.closing || entry.company?.sale) + 1;
+  const companyEvents = history.slice(first);
+  const { stage, seriesAFunded, monthlyRevenue, monthlyExpense } = s.company;
+  const decision = { GROWTH: 'OR001', STABLE: 'OR002' }[stage];
+  if (decision && !companyEvents.some(entry => entry.eventId === decision)) return decision;
+  const hasOffer = stage === 'STABLE' && monthlyRevenue > monthlyExpense || stage === 'GROWTH' && seriesAFunded;
+  return hasOffer && !companyEvents.some(entry => entry.eventId === 'EX001') ? 'EX001' : null;
 }
 
 function growthEventId(s) {
   const elapsed = phase2ElapsedMonths(s);
   if (!s.company) {
-    const lastJobChange = s.phase2.history.findLast(entry => recordedPhase2Choice(entry).action === 'reemploy');
-    const employedSince = lastJobChange?.month ?? phase2StartMonth(s);
-    return s.phase2.route === 'employee' && s.months - employedSince >= GROWTH_DATA.settings.teamLeadMonths &&
+    return s.phase2.route === 'employee' && s.months - phase2CareerStartMonth(s) >= GROWTH_DATA.settings.teamLeadMonths &&
       !s.phase2.history.some(entry => entry.eventId === 'WK004') ? 'WK004' : null;
   }
   const previous = s.phase2.history.at(-1)?.eventId;
@@ -72,16 +92,16 @@ function phase2Event(s) {
     const needsCash = s.stats.cash < 0 || s.company.cash <= phase2Burn(s.company);
     if (needsCash) id = 'CO002';
     else if (s.phase2.history.at(-1)?.company?.raised && !s.company.seriesAFunded && !s.company.retentionConfirmed) id = 'CO003';
-    else id = growthEventId(s) ?? (s.company.seedFunded ? 'CO003' : decisions < 3 ? 'FD003' : 'CO001');
+    else id = outcomeEventId(s) ?? growthEventId(s) ?? (s.company.seedFunded ? 'CO003' : decisions < 3 ? 'FD003' : 'CO001');
   } else if (route === 'between' || (route === 'founder' && s.stats.cash < 0)) {
-    id = 'RC001';
+    id = outcomeEventId(s) ?? 'RC001';
   } else if (route === 'employee') {
-    id = growthEventId(s) ?? (decisions === 0 ? 'WK001' : decisions === 1 ? 'WK002' : 'WK003');
+    id = outcomeEventId(s) ?? growthEventId(s) ?? (decisions === 0 ? 'WK001' : decisions === 1 ? 'WK002' : 'WK003');
   } else {
     id = decisions === 0 ? 'FD001' : decisions < 3 ? 'FD002' : 'FD004';
   }
   const event = phase2EventById(id);
-  if (!GROWTH_DATA.events[id] || !s.company) return { id, ...event };
+  if (!(GROWTH_DATA.events[id] || OUTCOME_DATA.events[id]) || !s.company) return { id, ...event };
   const seeded = Boolean(s.company.seedFunded);
   const choices = event.choices.filter(choice =>
     (choice.action !== 'series_a' || (seeded && !s.company.seriesAFunded)) &&
@@ -107,6 +127,7 @@ function investorChoiceById(id) {
 
 function phase2Milestone(entry) {
   if (!entry) return '';
+  if (entry.company?.sale) return '会社の株式を売却した';
   if (entry.company?.closing) return '事業をたたむ';
   if (entry.company?.round === 'series_a') return 'シリーズA調達が決まった';
   if (entry.company?.raised) return '外部調達が決まった';
@@ -116,16 +137,19 @@ function phase2Milestone(entry) {
     independent: '会社員から独立へ',
     reemploy: '再就職へ',
     restart: 'もう一度、起業する',
+    promote: '部門を任された',
+    switch_job: '次の職場へ',
   };
   return careerMilestones[recordedPhase2Choice(entry).action] ?? '';
 }
 
 function phase2Salary(s, action) {
   const { largeSalary, startupSalary, defaultSalary } = PHASE2_DATA.settings;
-  if (action === 'reemploy') return defaultSalary;
+  if (action === 'reemploy' || action === 'switch_job') return defaultSalary;
   if (s.phase2.route !== 'employee' || action === 'independent') return 0;
   const salaries = { '大手・外資系企業': largeSalary, 'スタートアップ': startupSalary };
-  return salaries[s.employer] ?? defaultSalary;
+  const promotion = action === 'promote' || s.phase2.leadsDepartment ? OUTCOME_DATA.settings.promotionPay : 0;
+  return (salaries[s.employer] ?? defaultSalary) + promotion;
 }
 
 function phase2Round(amount) {
@@ -147,22 +171,26 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const raised = seriesA ? seriesAInvestment : choice.action === 'fund' ? investment : 0;
   const valuation = seriesA ? seriesAPreMoney : preMoney;
   const closing = choice.action === 'close';
+  const selling = choice.action === 'sell';
   const revenue = (choice.companyRevenue + customerBonus) * months;
   const expense = choice.companyExpense * months;
   const operatingCash = phase2Round(before + choice.capital + raised + revenue - expense);
   const stablePay = phase2CompanyStage(s, choice) === 'STABLE'
     ? Math.min(stableFounderSalary * months, Math.max(0, revenue - expense)) : 0;
   const payLimit = raised || s.company?.seedFunded ? founderSalary * months : stablePay;
-  const founderPay = closing ? 0 : Math.min(payLimit, Math.max(0, operatingCash));
+  const founderPay = closing || selling ? 0 : Math.min(payLimit, Math.max(0, operatingCash));
   const cash = phase2Round(operatingCash - founderPay);
   const debtPaid = closing ? Math.min(Math.max(0, cash), s.company.debt ?? 0) : 0;
   const payout = closing ? phase2Round(Math.max(0, cash - debtPaid)) : 0;
   const founderPayout = phase2Round(payout * ownershipBefore / 100);
+  const { seriesAEquityValue, stableEquityValue } = OUTCOME_DATA.settings;
+  const equityValue = s.company?.stage === 'GROWTH' && s.company.seriesAFunded ? seriesAEquityValue : stableEquityValue;
   return {
     before, capital: choice.capital, raised, revenue, expense, founderPay, closing, payout, debtPaid, founderPayout,
     ...(seriesA ? { round: 'series_a' } : {}),
+    ...(selling ? { sale: { equityValue, proceeds: phase2Round(equityValue * ownershipBefore / 100) } } : {}),
     after: phase2Round(cash - debtPaid - payout), ownershipBefore,
-    ownershipAfter: raised ? phase2Round(ownershipBefore * valuation / (valuation + raised)) : ownershipBefore,
+    ownershipAfter: selling ? 0 : raised ? phase2Round(ownershipBefore * valuation / (valuation + raised)) : ownershipBefore,
   };
 }
 
@@ -177,10 +205,12 @@ function phase2PeriodStatement(s, choice, months) {
   const expense = choice.personExpense * incomeMonths;
   const founderPay = company?.founderPay ?? 0;
   const distribution = company?.founderPayout ?? 0;
-  const after = phase2Round(s.stats.cash + salary + income + founderPay + distribution
+  const saleProceeds = company?.sale?.proceeds ?? 0;
+  const after = phase2Round(s.stats.cash + salary + income + founderPay + distribution + saleProceeds
     - livingCost - expense - choice.capital);
   const personal = {
     before: s.stats.cash, salary, livingCost, income, founderPay, distribution,
+    ...(company?.sale ? { saleProceeds } : {}),
     expense, capital: choice.capital, after,
   };
   return { personal, company, elapsedMonths: months };
@@ -189,8 +219,11 @@ function phase2PeriodStatement(s, choice, months) {
 function phase2Statement(s, choice) {
   const { horizonMonths, firstYearStepMonths, laterStepMonths } = GROWTH_DATA.settings;
   const elapsed = phase2ElapsedMonths(s);
-  const maxMonths = !elapsed || choice.capital || phase2CareerChange(choice) ? 1 :
-    Math.min(elapsed < 12 ? firstYearStepMonths : laterStepMonths, Math.max(1, horizonMonths - elapsed));
+  const established = elapsed >= horizonMonths;
+  const until = established ? OUTCOME_DATA.settings.horizonMonths : horizonMonths;
+  const step = established ? OUTCOME_DATA.settings.outcomesStepMonths : elapsed < 12 ? firstYearStepMonths : laterStepMonths;
+  const immediate = !elapsed || choice.capital || phase2CareerChange(choice) || choice.id.startsWith('CO002-') && established;
+  const maxMonths = immediate ? 1 : Math.min(step, Math.max(1, until - elapsed));
   let statement = phase2PeriodStatement(s, choice, maxMonths);
   // Surface the next cash decision before a time jump would exhaust either account.
   while (statement.elapsedMonths > 1 && (statement.personal.after < 0 || statement.company?.after < 0)) {
@@ -218,7 +251,9 @@ function phase2Statement(s, choice) {
 function phase2ApplyCareer(s, choice) {
   if (choice.sideBusiness) s.flags.side_business = true;
   if (choice.action === 'pilot') s.phase2.hasCustomer = true;
-  if (choice.action === 'close') {
+  if (phase2CareerChange(choice)) delete s.phase2.leadsDepartment;
+  if (choice.action === 'promote') s.phase2.leadsDepartment = true;
+  if (choice.action === 'close' || choice.action === 'sell') {
     s.career = 'BETWEEN_JOBS';
     s.phase2.route = 'between';
     s.phase2.hasCustomer = false;
@@ -230,10 +265,10 @@ function phase2ApplyCareer(s, choice) {
     s.employer = '';
     s.flags.side_business = false;
   }
-  if (choice.action === 'reemploy') {
+  if (choice.action === 'reemploy' || choice.action === 'switch_job') {
     s.career = 'EMPLOYEE';
     s.phase2.route = 'employee';
-    s.employer = 'その他企業';
+    s.employer = choice.id === 'EX002-C01' ? '買い手の会社' : 'その他企業';
   }
 }
 
@@ -250,7 +285,7 @@ function choosePhase2(s, id, investorChoiceId) {
   s.stats[choice.stat] = next;
   s.stats.cash = personal.after;
   if (company) {
-    if (company.closing) {
+    if (company.closing || company.sale) {
       s.company = null;
     } else {
       s.company = {
@@ -284,7 +319,7 @@ function choosePhase2(s, id, investorChoiceId) {
 }
 
 function phase2Finished(s) {
-  return phase2ElapsedMonths(s) >= GROWTH_DATA.settings.horizonMonths && s.phase2.route !== 'between';
+  return phase2ElapsedMonths(s) >= OUTCOME_DATA.settings.horizonMonths && s.phase2.route !== 'between';
 }
 
 function startsInvestorMeeting(s, choice) {
