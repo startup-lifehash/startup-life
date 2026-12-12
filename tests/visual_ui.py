@@ -1,6 +1,7 @@
 """Check the mobile layout, save compatibility and artwork fallbacks."""
 
 import argparse
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -43,7 +44,10 @@ def check_screens(browser, url, width, directory):
         assert page.locator(".wrap").bounding_box()["width"] <= 540
         screenshot(page, directory, width, "title")
         button(page, "はじめる").click()
-        button(page, "就活を始める").click()
+        expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
+        check_layout(page)
+        screenshot(page, directory, width, "character-profile")
+        button(page, "この人物で始める").click()
         options = page.locator("[data-choice]")
         expect(options).to_have_count(3)
         assert len(set(options.evaluate_all(
@@ -84,65 +88,60 @@ def check_screens(browser, url, width, directory):
         context.close()
 
 
-def check_opening_strength(browser, url, directory):
+def check_character_profile(browser, url):
     profiles = (
-        (1, "技術が得意", "skill.product", "ST001-C03", 9, "試作品のたたき台"),
-        (2, "人脈が広い", "network", "ST001-C01", 4, "先輩から選考の流れ"),
-        (3, "営業が得意", "skill.sales", "ST001-C02", 4, "自分の強みを短く伝える"),
-        (2, "人脈が広い", "network", "ST001-C03", 0, ""),
+        (1, "ST001-C03", "skill.product", 5, "まず顧客候補に話を聞くことにした。"),
+        (2, "ST001-C01", "skill.sales", 3, "選考準備を始めた。"),
+        (3, "ST001-C02", "network", 5, "経営者と直接話せる面接に進んだ。"),
     )
-    for seed, title, field, choice_id, gain, result_text in profiles:
-        first_seed = 2 if seed == 1 else 1
+    for seed, choice_id, field, gain, result_text in profiles:
         page = browser.new_page(
             viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
         )
         try:
             page.add_init_script(f"""
-                const rolls = [{first_seed}, {seed}];
+                const rolls = [4400, {seed}];
                 crypto.getRandomValues = x => {{ x[0] = rolls.shift(); return x; }};
             """)
             page.goto(url)
             button(page, "はじめる").click()
-            label = page.locator(".profile-strength strong")
-            assert label.inner_text() != title
-            button(page, "再抽選").click()
-            expect(label).to_have_text(title)
-            assert saved(page)["seed"] == seed
-            if seed == 1:
-                screenshot(page, directory, 390, "strength-profile")
-            button(page, "就活を始める").click()
+            bio = page.locator(".profile-bio")
+            expect(bio).to_contain_text("実家の家計に余裕は少ない。")
+            button(page, "引き直す").click()
+            profile = saved(page)
+            assert profile["seed"] == seed
+            expect(bio).to_contain_text(f'{profile["home"]}で暮らす21歳。')
+            expect(bio).to_contain_text(f'{profile["school"]}で{profile["major"]}を専攻している。')
+            expect(bio).to_contain_text("実家の家計には余裕がある。")
+            expect(page.locator(".profile-finances dd")).to_have_text(
+                [f'{profile["stats"]["cash"]}万円', f'{profile["stats"]["debt"]}万円'],
+            )
+            details = page.locator(".profile-details")
+            expect(details.locator(".statline").first).to_be_hidden()
+            details.locator("summary").click()
+            expect(details.get_by_text("営業力", exact=True)).to_be_visible()
+            expect(details.get_by_text("技術・プロダクト", exact=True)).to_be_visible()
+            expect(details.get_by_text("人脈", exact=True)).to_be_visible()
+
+            button(page, "この人物で始める").click()
             before = saved(page)
+            assert before["stats"] == profile["stats"]
             page.reload()
             assert saved(page) == before
             expect(page.locator(".option")).to_have_count(3)
-            expect(page.locator(".option-strength")).to_have_count(1)
-            option = page.locator(f'[data-choice="{choice_id}"]')
-            if result_text:
-                expect(option.locator(".option-strength")).to_contain_text("+4")
-            else:
-                expect(option.locator(".option-strength")).to_have_count(0)
-            if seed == 1:
-                check_layout(page)
-                screenshot(page, directory, 390, "strength-choice")
-            option.click()
+            expect(page.locator(".options")).not_to_contain_text("強みが活きる")
+            page.locator(f'[data-choice="{choice_id}"]').click()
             after = saved(page)
-            assert after["stats"][field] == before["stats"][field] + gain
+            expected = {**before["stats"], field: before["stats"][field] + gain}
+            assert after["stats"] == expected
             assert len(after["history"]) == 1
-            if result_text:
-                expect(page.get_by_text(result_text, exact=False).first).to_be_visible()
-                assert result_text in after["result"]["text"]
-            else:
-                assert after["stats"]["skill.product"] == before["stats"]["skill.product"] + 5
-                assert after["result"]["text"] == "まず顧客候補に話を聞くことにした。"
-            if seed == 1:
-                screenshot(page, directory, 390, "strength-result")
+            assert after["result"]["text"] == result_text
+            expect(page.locator(".event-text")).to_have_text(result_text)
             page.reload()
             assert saved(page) == after
-            button(page, "次へ").click()
-            expect(page.locator(".option-strength")).to_have_count(0)
         finally:
             page.close()
-    print("OK 3種類の強み、再抽選、強みを使う・使わない選択、再読込")
+    print("OK 人物カードの引き直し、詳細の表示、初回イベントの3選択肢、再読込")
 
 
 def check_event_artwork(browser, url, directory):
@@ -155,7 +154,7 @@ def check_event_artwork(browser, url, directory):
             page.add_init_script(f"crypto.getRandomValues = x => {{ x[0] = {seed}; return x; }};")
             page.goto(url)
             button(page, "はじめる").click()
-            button(page, "就活を始める").click()
+            button(page, "この人物で始める").click()
             image = page.locator(".event-scene img")
             for _ in range(10):
                 event_id = saved(page)["pending"]
@@ -235,7 +234,7 @@ def check_startup_direction(browser, url):
         page.add_init_script("crypto.getRandomValues = x => { x[0] = 1; return x; };")
         page.goto(url)
         button(page, "はじめる").click()
-        button(page, "就活を始める").click()
+        button(page, "この人物で始める").click()
         button(page, "学生起業に向けて事業を検証する").click()
         for _ in range(10):
             if saved(page)["screen"] == "result":
@@ -270,7 +269,7 @@ def check_missing_art(browser, url):
                 page.route("**/assets/placeholders/career-desk.png", lambda route: route.abort())
             page.goto(url)
             button(page, "はじめる").click()
-            button(page, "就活を始める").click()
+            button(page, "この人物で始める").click()
             if missing_fallback:
                 expect(page.locator(".event-scene img")).to_have_count(0)
                 expect(page.locator(".event-scene")).to_be_visible()
@@ -295,7 +294,7 @@ def check_legacy_save(browser, url, legacy_html):
         ))
         page.goto(previous_url)
         button(page, "はじめる").click()
-        button(page, "就活を始める").click()
+        page.get_by_role("button", name=re.compile(r"^(?:就活を始める|この人物で始める)$")).click()
         page.locator("[data-choice]").first.click()
         before = saved(page)
         assert before["screen"] == "result"
@@ -322,7 +321,7 @@ if __name__ == "__main__":
         try:
             for width in (320, 390, 480, 1280):
                 check_screens(browser, url, width, args.screenshots)
-            check_opening_strength(browser, url, args.screenshots)
+            check_character_profile(browser, url)
             check_event_artwork(browser, url, args.screenshots)
             check_all_choices(browser, url)
             check_startup_direction(browser, url)

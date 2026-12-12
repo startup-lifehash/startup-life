@@ -1,6 +1,7 @@
 """Play from all five recruiting endings into Phase 2 in Chromium."""
 
 import argparse
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -16,7 +17,7 @@ def recruiting_ending(page, url, seed, choices):
     page.add_init_script(f"crypto.getRandomValues = x => {{ x[0] = {seed}; return x; }};")
     page.goto(url)
     button(page, "はじめる").click()
-    button(page, "就活を始める").click()
+    page.get_by_role("button", name=re.compile(r"^(?:就活を始める|この人物で始める)$")).click()
     for _ in range(10):
         event = saved(page)["pending"]
         choice = choices.get(event, 1)
