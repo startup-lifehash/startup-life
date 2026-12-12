@@ -49,6 +49,8 @@ def enter_chapter(page, ending, route):
 
 def month(page, choice_id):
     before = saved(page)
+    for label in page.locator("[data-phase2-choice]").all_text_contents():
+        assert "万円" not in label and "法人残高" not in label
     page.locator(f'[data-phase2-choice="{choice_id}"]').click()
     after = reload_and_check(page, "phase2-result")
     entries = after["phase2"]["history"]
@@ -61,7 +63,7 @@ def month(page, choice_id):
     person = entry["personal"]
     assert person["before"] == before["stats"]["cash"]
     assert after["stats"]["cash"] == person["after"]
-    assert person["after"] == round(person["before"] + person["salary"] + person["income"]
+    assert person["after"] == round(person["before"] + person["salary"] + person["income"] + person["founderPay"]
         + person["distribution"] - (
         person["livingCost"] + person["expense"] + person["capital"]
     ), 2)
@@ -69,7 +71,9 @@ def month(page, choice_id):
         company = entry["company"]
         assert company["before"] == (before["company"] or {"cash": 0})["cash"]
         assert company["after"] == round(company["before"] + company["capital"] + company["raised"]
-            + company["revenue"] - company["expense"] - company["debtPaid"] - company["payout"], 2)
+            + company["revenue"] - company["expense"] - company["founderPay"]
+            - company["debtPaid"] - company["payout"], 2)
+        assert company["founderPay"] == person["founderPay"]
         if company["closing"]:
             assert after["company"] is None
             assert person["distribution"] == company["founderPayout"]
@@ -146,6 +150,8 @@ def founder(browser, url, *, leave, screenshots):
             second = month(page, "FD002-C01")
             assert second["personal"]["capital"] == 10
             assert second["company"]["capital"] == 10 and second["company"]["after"] == 8
+            expect(page.get_by_role("heading", name="法人の収支")).to_be_hidden()
+            page.get_by_text("収支の内訳", exact=True).click()
             expect(page.get_by_role("heading", name="法人の収支")).to_be_visible()
             if screenshots:
                 page.screenshot(path=screenshots / "phase2-390-incorporation.png", full_page=True)
@@ -161,17 +167,22 @@ def founder(browser, url, *, leave, screenshots):
         else:
             month(page, "CO001-C02")
             button(page, "翌月へ").click()
+            expect(page.get_by_text("シード調達の条件", exact=False)).to_contain_text("2,000万円")
             funding = month(page, "CO001-C03")
-            assert funding["company"]["raised"] == 20
+            assert funding["company"]["raised"] == 2000
             assert funding["company"]["ownershipBefore"] == 100
             assert funding["company"]["ownershipAfter"] == 80
             assert funding["personal"]["income"] == 0
-            expect(page.get_by_text("創業者持分 100% → 80%")).to_be_visible()
+            assert funding["personal"]["founderPay"] == 30
+            expect(page.get_by_text("創業者持分 100% → 80%", exact=False)).to_be_visible()
             if screenshots:
                 page.screenshot(path=screenshots / "phase2-390-funding.png", full_page=True)
             button(page, "翌月へ").click()
-            expect(page.locator('[data-phase2-choice="CO002-C03"]')).to_be_disabled()
-            month(page, "CO002-C01")
+            expect(page.get_by_role("heading", name="シード資金を、どこに張る？")).to_be_visible()
+            expansion = month(page, "CO003-C01")
+            assert expansion["company"]["expense"] == 430
+            assert expansion["company"]["raised"] == 0
+            assert saved(page)["company"]["ownershipPct"] == 80
         button(page, "第2章の結果を見る").click()
         assert len(reload_and_check(page, "phase2-complete")["phase2"]["history"]) == 6
         print(f"OK 事業検証: {'休学して検証継続' if leave else '設立前後の収支'}")
@@ -229,7 +240,7 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
         else:
             month(page, "CO001-C03")
             button(page, "翌月へ").click()
-            closure = month(page, "CO001-C04")
+            closure = month(page, "CO003-C03")
             assert closure["company"]["ownershipBefore"] == 80
         assert closure["company"]["founderPayout"] == round(
             closure["company"]["payout"] * closure["company"]["ownershipBefore"] / 100, 2
@@ -275,6 +286,26 @@ def resume_three_month_save(browser, url):
         page.close()
 
 
+def seed_readiness(browser, url):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
+    try:
+        ending = recruiting_ending(page, url, 2, {"ST001": 3, "ST007": 2, "ST009": 3})
+        assert not ending["flags"].get("paid_pilot")
+        enter_chapter(page, ending, "founder")
+        for choice in ("FD001-C03", "FD002-C03", "FD002-C01"):
+            month(page, choice)
+            button(page, "翌月へ").click()
+        offer = page.locator('[data-phase2-choice="CO001-C03"]')
+        expect(offer).to_be_disabled()
+        expect(offer).to_contain_text("販売実績")
+        month(page, "CO001-C02")
+        button(page, "翌月へ").click()
+        expect(offer).to_be_enabled()
+        print("OK 販売実績を作るとシード調達が解放される")
+    finally:
+        page.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium")
@@ -295,5 +326,6 @@ if __name__ == "__main__":
             withdrawal_and_recovery(browser, url, restart=False, screenshots=args.screenshots)
             withdrawal_and_recovery(browser, url, restart=True, screenshots=args.screenshots)
             resume_three_month_save(browser, url)
+            seed_readiness(browser, url)
         finally:
             browser.close()

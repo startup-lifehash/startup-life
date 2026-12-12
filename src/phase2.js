@@ -35,7 +35,9 @@ function phase2Event(s) {
   let id;
   if (s.company) {
     const needsCash = s.stats.cash < 0 || s.company.cash <= phase2Burn(s.company);
-    id = needsCash ? 'CO002' : months < 3 ? 'FD003' : 'CO001';
+    if (needsCash) id = 'CO002';
+    else if (s.company.seedFunded) id = 'CO003';
+    else id = months < 3 ? 'FD003' : 'CO001';
   } else if (route === 'between' || (route === 'founder' && s.stats.cash < 0)) {
     id = 'RC001';
   } else if (route === 'employee') {
@@ -60,19 +62,23 @@ function phase2Round(amount) {
 
 function phase2CompanyStatement(s, choice, customerBonus) {
   if (!s.company && !choice.capital) return null;
-  const { investment, preMoney } = PHASE2_DATA.settings;
+  const { investment, preMoney, founderSalary } = PHASE2_DATA.settings;
   const before = s.company?.cash ?? 0;
   const ownershipBefore = s.company?.ownershipPct ?? 100;
   const raised = choice.action === 'fund' ? investment : 0;
   const closing = choice.action === 'close';
   const revenue = choice.companyRevenue + customerBonus;
   const expense = choice.companyExpense;
-  const cash = phase2Round(before + choice.capital + raised + revenue - expense);
+  const operatingCash = phase2Round(before + choice.capital + raised + revenue - expense);
+  const founderPay = !closing && (raised || s.company?.seedFunded)
+    ? Math.min(founderSalary, Math.max(0, operatingCash))
+    : 0;
+  const cash = phase2Round(operatingCash - founderPay);
   const debtPaid = closing ? Math.min(Math.max(0, cash), s.company.debt ?? 0) : 0;
   const payout = closing ? phase2Round(Math.max(0, cash - debtPaid)) : 0;
   const founderPayout = phase2Round(payout * ownershipBefore / 100);
   return {
-    before, capital: choice.capital, raised, revenue, expense, closing, payout, debtPaid, founderPayout,
+    before, capital: choice.capital, raised, revenue, expense, founderPay, closing, payout, debtPaid, founderPayout,
     after: phase2Round(cash - debtPaid - payout), ownershipBefore,
     ownershipAfter: raised ? phase2Round(ownershipBefore * preMoney / (preMoney + raised)) : ownershipBefore,
   };
@@ -84,17 +90,21 @@ function phase2Statement(s, choice) {
   const salary = phase2Salary(s, choice.action);
   const livingCost = PHASE2_DATA.settings.livingCost;
   const income = choice.personIncome + (company ? 0 : customerBonus);
+  const founderPay = company?.founderPay ?? 0;
   const distribution = company?.founderPayout ?? 0;
-  const after = phase2Round(s.stats.cash + salary + income + distribution - livingCost - choice.personExpense - choice.capital);
+  const after = phase2Round(s.stats.cash + salary + income + founderPay + distribution
+    - livingCost - choice.personExpense - choice.capital);
   const personal = {
-    before: s.stats.cash, salary, livingCost, income, distribution,
+    before: s.stats.cash, salary, livingCost, income, founderPay, distribution,
     expense: choice.personExpense, capital: choice.capital, after,
   };
   let reason = '';
   if (choice.action === 'independent' && !s.flags.side_business && !phase2HasCustomer(s)) {
     reason = '副業または試験導入を経験すると選べます';
-  } else if (choice.action === 'fund' && s.company?.funded) {
-    reason = 'この法人では調達済みです';
+  } else if (choice.action === 'fund' && s.company?.seedFunded) {
+    reason = 'この法人ではシード調達済みです';
+  } else if (choice.action === 'fund' && !phase2HasCustomer(s) && !(s.company?.monthlyRevenue > 0)) {
+    reason = '有料の試験導入か、法人での販売実績が必要です';
   } else if ((choice.personExpense || choice.capital || choice.action === 'independent') && after < 0) {
     reason = '個人資金が足りません';
   } else if (company && company.after < 0) {
@@ -145,10 +155,11 @@ function choosePhase2(s, id) {
         ...(s.company ?? { stage: 'EARLY', debt: 0 }),
         cash: company.after,
         monthlyRevenue: company.revenue,
-        monthlyExpense: company.expense,
+        monthlyExpense: company.expense + company.founderPay,
         ownershipPct: company.ownershipAfter,
-        funded: Boolean(s.company?.funded || company.raised),
+        seedFunded: Boolean(s.company?.seedFunded || company.raised),
       };
+      if (company.revenue > 0) s.phase2.hasCustomer = true;
     }
   }
   phase2ApplyCareer(s, choice);

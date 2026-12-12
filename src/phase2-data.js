@@ -1,4 +1,4 @@
-// Phase 2のイベントと調整用の数値。Driveの「10. Phase 2 勤務・経営編 イベントと収支」から同期。
+// Phase 2のイベントと調整用の数値。Driveの「11. Phase 2 シード調達と事業拡大」から同期。
 const PHASE2_DATA = {
   "settings": {
     "trialMonths": 6,
@@ -7,8 +7,9 @@ const PHASE2_DATA = {
     "startupSalary": 23,
     "defaultSalary": 23,
     "graduationMonth": 9,
-    "investment": 20,
-    "preMoney": 80
+    "investment": 2000,
+    "preMoney": 8000,
+    "founderSalary": 30
   },
   "events": {
     "WK001": {
@@ -359,8 +360,8 @@ const PHASE2_DATA = {
         },
         {
           "id": "CO001-C03",
-          "label": "株式を発行して外部の出資を受ける",
-          "result": "出資金は法人口座に入った。新しく株主を迎えるため、創業者の持株比率が下がった。",
+          "label": "シード調達を受ける",
+          "result": "出資は法人口座に入り、創業者の持株比率が下がった。次はチームや事業の拡大にどこまで資金を使うか決める。",
           "personIncome": 0,
           "personExpense": 0,
           "capital": 0,
@@ -410,12 +411,12 @@ const PHASE2_DATA = {
         },
         {
           "id": "CO002-C02",
-          "label": "個人のお金を10万円追加で入れる",
+          "label": "自己資金を追加で入れる",
           "result": "自分の生活費に回せる現預金は減ったが、会社は支払いを続けられる状態になった。",
           "personIncome": 0,
           "personExpense": 0,
           "capital": 10,
-          "companyRevenue": 3,
+          "companyRevenue": 30,
           "companyExpense": 6,
           "stat": "skill.management",
           "delta": 3,
@@ -425,8 +426,8 @@ const PHASE2_DATA = {
         },
         {
           "id": "CO002-C03",
-          "label": "株式を発行して外部の出資を受ける",
-          "result": "外部からの出資でひと息ついた。新しい株主と会社の将来を話すことになった。",
+          "label": "シード調達を受ける",
+          "result": "出資は法人口座に入り、創業者の持株比率が下がった。次はチームや事業の拡大にどこまで資金を使うか決める。",
           "personIncome": 0,
           "personExpense": 0,
           "capital": 0,
@@ -487,6 +488,57 @@ const PHASE2_DATA = {
           "delta": 3,
           "sideBusiness": false,
           "action": "restart",
+          "customerBonus": 0
+        }
+      ]
+    },
+    "CO003": {
+      "title": "シード資金を、どこに張る？",
+      "text": "チームを組めるだけの資金が入った。市場を先に取りに行くか、小さなチームで検証を重ねるか。資金が持つ期間と、事業の伸び方が変わる。",
+      "choices": [
+        {
+          "id": "CO003-C01",
+          "label": "採用を進め、顧客獲得を加速する",
+          "result": "営業と開発の仲間が増え、顧客開拓の速度が上がった。人件費と販路への投資が先に出る。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 80,
+          "companyExpense": 430,
+          "stat": "skill.sales",
+          "delta": 6,
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 20
+        },
+        {
+          "id": "CO003-C02",
+          "label": "小さなチームでプロダクトを磨く",
+          "result": "採用を絞り、見えている顧客課題に集中した。改善が進み、次の打ち手を考える時間を残せた。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 60,
+          "companyExpense": 180,
+          "stat": "skill.product",
+          "delta": 6,
+          "sideBusiness": false,
+          "action": "keep",
+          "customerBonus": 20
+        },
+        {
+          "id": "CO003-C03",
+          "label": "株主と話し合い、事業をたたむ",
+          "result": "これ以上資金を使う前に事業を止めた。残った法人資金は、持分に応じて株主に分配した。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "health",
+          "delta": 4,
+          "sideBusiness": false,
+          "action": "close",
           "customerBonus": 0
         }
       ]
