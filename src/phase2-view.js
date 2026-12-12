@@ -32,6 +32,7 @@ function phase2Route(s) {
   if (s.phase2.route === 'founder') {
     if (s.company) {
       const stages = { PMF_SEARCH: '創業・継続利用を確認', GROWTH: '創業・拡大中', STABLE: '創業・安定運営' };
+      if (s.company.listed) return s.company.stage === 'STABLE' ? '上場企業・安定運営' : '上場企業・経営中';
       return stages[s.company.stage] ?? '創業・設立済み';
     }
     return s.studentStatus === '休学' ? '休学・事業検証' : '創業・事業検証';
@@ -93,7 +94,9 @@ function phase2EventView(s, hasRecap) {
   }).join('');
   const notes = `${!deal && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
-    ${deal ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? esc(negotiation.result)
+    ${deal?.round === 'ipo' ? `<p class="milestone-context">上場時に新株発行で法人へ${phase2LargeMoney(deal.raised)}<br>
+      創業者持分 ${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
+    ${deal && deal.round !== 'ipo' ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? esc(negotiation.result)
       : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード調達に進めます。'}<br>${deal.round === 'series_a' ? 'シリーズA' : 'シード調達'}の条件　
       ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     ${offer ? `<p class="milestone-context">全株式の買取額 ${phase2LargeMoney(offer.sale.equityValue)}<br>
@@ -132,7 +135,7 @@ function phase2Ledger(entry) {
     ...(company.payout ? [['株主への分配', phase2Delta(-company.payout)]] : []),
     ['期間の終わりの現預金', phase2Money(company.after)],
   ] : [];
-  return `${company?.raised ? `<p class="milestone-context">${phase2Money(company.raised)}を法人で調達　
+  return `${company?.raised ? `<p class="milestone-context">${phase2LargeMoney(company.raised)}を法人で調達　
     創業者持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%</p>` : ''}
   ${company?.sale ? `<p class="milestone-context">株式売却で ${phase2LargeMoney(company.sale.proceeds)}を受け取った（税引前）</p>` : ''}
   <details class="phase2-detail">
@@ -164,6 +167,8 @@ function phase2CompleteView(s, hasRecap) {
   const finished = phase2Finished(s);
   const closures = s.phase2.history.filter(entry => entry.company?.closing).length;
   const sales = s.phase2.history.filter(entry => entry.company?.sale).length;
+  const listings = s.phase2.history.filter(entry => entry.company?.round === 'ipo').length;
+  const lifeChoices = s.phase2.history.filter(entry => ['LF001', 'LF002'].includes(entry.eventId));
   const rows = [
     ['仕事・事業を始めてから', phase2Duration(completed)],
     ['現在の進路', esc(phase2Route(s))],
@@ -171,6 +176,8 @@ function phase2CompleteView(s, hasRecap) {
     ...(s.company ? [['法人の現預金', phase2Balance(s.company.cash)], ['創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
     ...(closures ? [['撤退した事業', `${closures}社`]] : []),
     ...(sales ? [['売却した事業', `${sales}社`]] : []),
+    ...(listings ? [['上場した事業', `${listings}社`]] : []),
+    ...(lifeChoices.length ? [['生活で選んだこと', lifeChoices.map(entry => esc(recordedPhase2Choice(entry).label)).join('<br>')]] : []),
   ];
   return `<section class="panel phase2-panel">
     <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>ここまでの歩み</h2>
