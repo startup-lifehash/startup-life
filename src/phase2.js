@@ -55,11 +55,21 @@ function laterLifeEventId(s) {
   if (age >= secondLifeAge) return s.company ? 'LC105' : 'LC106';
   if (age >= firstLifeAge) return 'LC104';
   if (s.company) return 'LC101';
-  return s.phase2.route === 'employee' ? 'LC102' : 'LC103';
+  return { employee: 'LC102', advisor: 'AD001', ceo: 'AD002' }[s.phase2.route] ?? 'LC103';
 }
 
 function phase2CareerChange(choice) {
-  return ['independent', 'reemploy', 'restart', 'close', 'sell', 'switch_job'].includes(choice.action);
+  return ['independent', 'reemploy', 'restart', 'close', 'sell', 'switch_job', 'advise', 'hire_ceo'].includes(choice.action);
+}
+
+function migratePostSaleCareer(s) {
+  if (s.phase2?.route !== 'employee' || s.career !== 'EMPLOYEE' || s.employer !== '買い手の会社' ||
+    !s.phase2.history.some(entry => entry.choiceId === 'EX002-C01')) return false;
+  s.career = 'ADVISOR';
+  s.phase2.route = 'advisor';
+  delete s.phase2.leadsDepartment;
+  if (s.screen === 'phase2-result') s.screen = 'phase2-event';
+  return true;
 }
 
 function phase2CareerStartMonth(s) {
@@ -130,6 +140,7 @@ function growthEventId(s) {
 
 function phase2Event(s) {
   const decisions = s.phase2.history.length;
+  const last = s.phase2.history.at(-1);
   const route = s.phase2.route;
   const atRetirementAge = phase2AgeMonths(s) >= RETIREMENT_DATA.settings.retirementAge * 12;
   if (atRetirementAge) {
@@ -140,18 +151,23 @@ function phase2Event(s) {
   if (s.company) {
     const needsCash = s.stats.cash < 0 || s.company.cash <= phase2Burn(s.company);
     if (needsCash) id = 'CO002';
-    else if (s.phase2.history.at(-1)?.company?.raised && !s.company.seriesAFunded && !s.company.retentionConfirmed) id = 'CO003';
+    else if (last?.company?.raised && !s.company.seriesAFunded && !s.company.retentionConfirmed) id = 'CO003';
     else id = laterLifeEventId(s) ?? listingEventId(s) ?? outcomeEventId(s) ?? growthEventId(s) ??
       (s.company.seedFunded ? 'CO003' : decisions < 3 ? 'FD003' : 'CO001');
   } else if (route === 'between' || (route === 'founder' && s.stats.cash < 0)) {
     id = outcomeEventId(s) ?? 'RC001';
+  } else if (route === 'advisor' || route === 'ceo') {
+    id = laterLifeEventId(s) ?? (route === 'advisor' ? 'AD001' : 'AD002');
   } else if (route === 'employee') {
     id = laterLifeEventId(s) ?? listingEventId(s) ?? outcomeEventId(s) ?? growthEventId(s) ??
       (decisions === 0 ? 'WK001' : decisions === 1 ? 'WK002' : 'WK003');
+  } else if (last && recordedPhase2Choice(last).action === 'restart') {
+    id = 'FD004';
   } else {
     id = laterLifeEventId(s) ?? listingEventId(s) ?? (decisions === 0 ? 'FD001' : decisions < 3 ? 'FD002' : 'FD004');
   }
   const event = phase2EventById(id);
+  if (id === 'EX002') return { id, ...event, choices: event.choices.filter(choice => choice.id !== 'EX002-C01') };
   if (!s.company || PHASE2_DATA.events[id]) return { id, ...event };
   const seeded = Boolean(s.company.seedFunded);
   const choices = event.choices.filter(choice =>
@@ -191,6 +207,8 @@ function phase2Milestone(entry) {
     restart: 'もう一度、起業する',
     promote: '部門を任された',
     switch_job: '次の職場へ',
+    advise: '週数日の顧問になった',
+    hire_ceo: '別の会社のCEOに就任した',
     delegate: '後継者に経営を任せた',
     retire: '仕事を引き継ぎ、引退した',
   };
@@ -260,18 +278,27 @@ function phase2PeriodStatement(s, choice, months) {
   const customerBonus = phase2HasCustomer(s) ? choice.customerBonus : 0;
   const company = phase2CompanyStatement(s, choice, s.company ? customerBonus : 0, months);
   const salary = phase2Salary(s, choice.action) * months;
+  const advising = choice.action === 'advise' ||
+    s.phase2.route === 'advisor' && !['hire_ceo', 'restart'].includes(choice.action);
+  const advisorPay = (advising ? OUTCOME_DATA.settings.advisorMonthlyPay : 0) * months;
+  const ceo = choice.action === 'hire_ceo' || s.phase2.route === 'ceo' && !['advise', 'restart'].includes(choice.action);
+  const ceoPay = (ceo ? OUTCOME_DATA.settings.hiredCeoSalary : 0) * months;
   const livingCost = (startingBackground(s)?.livingCost ?? PHASE2_DATA.settings.livingCost) * months;
   // The team lead event offers a one-off bonus or a single pilot project.
   const incomeMonths = choice.id.startsWith('WK004-') ? 1 : months;
-  const income = (choice.personIncome + (company ? 0 : customerBonus)) * incomeMonths;
+  const lateLifeChoice = RETIREMENT_DATA.events[choice.id.split('-')[0]];
+  const personIncome = lateLifeChoice && s.phase2.route !== 'founder' ? 0 : choice.personIncome;
+  const income = (personIncome + (company ? 0 : customerBonus)) * incomeMonths;
   const expense = choice.personExpense * incomeMonths;
   const founderPay = company?.founderPay ?? 0;
   const distribution = company?.founderPayout ?? 0;
   const saleProceeds = company?.sale?.proceeds ?? 0;
-  const after = phase2Round(s.stats.cash + salary + income + founderPay + distribution + saleProceeds
+  const after = phase2Round(s.stats.cash + salary + advisorPay + ceoPay + income + founderPay + distribution + saleProceeds
     - livingCost - expense - choice.capital);
   const personal = {
     before: s.stats.cash, salary, livingCost, income, founderPay, distribution,
+    ...(advisorPay ? { advisorPay } : {}),
+    ...(ceoPay ? { ceoPay } : {}),
     ...(company?.sale ? { saleProceeds } : {}),
     expense, capital: choice.capital, after,
   };
@@ -288,11 +315,13 @@ function phase2Statement(s, choice) {
   const until = mature ? LISTING_DATA.settings.horizonMonths : established ? matureStart : horizonMonths;
   let step = established ? outcomesStepMonths : elapsed < 12 ? firstYearStepMonths : laterStepMonths;
   if (choice.id.startsWith('LF001-')) step = LISTING_DATA.settings.employeeLifeMonths;
+  if (choice.id.startsWith('AD')) step = OUTCOME_DATA.settings.advisorStepMonths;
   if (elapsed >= LISTING_DATA.settings.horizonMonths) {
     const ageMonths = phase2AgeMonths(s);
     const { firstLifeAge, secondLifeAge, earlyRetirementAge, retirementAge } = RETIREMENT_DATA.settings;
     const nextAge = [firstLifeAge, secondLifeAge, earlyRetirementAge, retirementAge].find(age => age * 12 > ageMonths);
     step = nextAge * 12 - ageMonths;
+    if (choice.id.startsWith('FD004-')) step = Math.min(step, laterStepMonths);
   }
   const immediate = !elapsed || choice.capital || phase2CareerChange(choice) ||
     choice.action === 'list_ipo' || choice.id.startsWith('CO002-') && established;
@@ -343,7 +372,13 @@ function phase2ApplyCareer(s, choice) {
   if (choice.action === 'reemploy' || choice.action === 'switch_job') {
     s.career = 'EMPLOYEE';
     s.phase2.route = 'employee';
-    s.employer = choice.id === 'EX002-C01' ? '買い手の会社' : 'その他企業';
+    s.employer = 'その他企業';
+  }
+  if (choice.action === 'advise' || choice.action === 'hire_ceo') {
+    s.career = choice.action === 'advise' ? 'ADVISOR' : 'CEO';
+    s.phase2.route = choice.action === 'advise' ? 'advisor' : 'ceo';
+    s.employer = choice.id === 'EX002-C03' ? '買い手の会社' : '招かれた会社';
+    s.flags.side_business = false;
   }
 }
 

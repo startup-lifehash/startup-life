@@ -28,6 +28,8 @@ function phase2Accounts(s) {
 }
 
 function phase2Route(s) {
+  if (s.phase2.route === 'advisor') return 'パートタイム顧問';
+  if (s.phase2.route === 'ceo') return '招かれた会社・CEO';
   if (s.phase2.route === 'between') return '次の働き方を検討中';
   if (s.phase2.route === 'founder') {
     if (s.company) {
@@ -44,7 +46,7 @@ function phase2Route(s) {
 function phase2CareerTime(s) {
   const age = Math.floor(phase2AgeMonths(s) / 12);
   const year = Math.floor((s.months - phase2CareerStartMonth(s)) / 12) + 1;
-  const label = { employee: '勤務', founder: '創業' }[s.phase2.route];
+  const label = { employee: '勤務', founder: '創業', advisor: '顧問', ceo: 'CEO就任' }[s.phase2.route];
   return label && s.screen !== 'phase2-complete' && !phase2Finished(s) ? `${age}歳・${label}${year}年目` : `${age}歳`;
 }
 
@@ -116,6 +118,8 @@ function phase2Ledger(entry) {
   const rows = [
     ['期間のはじめの現預金', phase2Money(personal.before)],
     ...(personal.salary ? [['給与', phase2Delta(personal.salary)]] : []),
+    ...(personal.advisorPay ? [['顧問料', phase2Delta(personal.advisorPay)]] : []),
+    ...(personal.ceoPay ? [['招かれた会社からのCEO報酬', phase2Delta(personal.ceoPay)]] : []),
     ...(personal.founderPay ? [['法人からの役員報酬', phase2Delta(personal.founderPay)]] : []),
     ...(personal.income ? [['個人で得た売上・報酬', phase2Delta(personal.income)]] : []),
     ...(personal.distribution ? [['清算時の創業者への分配', phase2Delta(personal.distribution)]] : []),

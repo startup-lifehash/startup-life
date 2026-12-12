@@ -69,7 +69,8 @@ def month(page, choice_id):
         "FD002-C01", "FD004-C03", "WK003-C03", "CO001-C03", "CO002-C03",
         "CO001-C04", "CO002-C04", "CO003-C03", "RC001-C01", "RC001-C02",
         "GR001-C01", "GR003-C01", "GR003-C04",
-        "EX001-C01", "EX002-C01", "EX002-C02", "WK005-C01", "WK005-C02",
+        "EX001-C01", "EX002-C02", "EX002-C03", "WK005-C01", "WK005-C02",
+        "AD001-C02", "AD001-C03", "AD002-C02", "AD002-C03",
         "IP002-C01", "LC105-C01", "RT001-C01",
     }
     expect(page.locator(".milestone-banner.is-revealing")).to_have_count(int(milestone))
@@ -87,7 +88,7 @@ def month(page, choice_id):
         assert elapsed == 0 and after["stats"]["cash"] == before["stats"]["cash"]
         assert after["company"] == before["company"]
     else:
-        max_elapsed = 120 if event_id.startswith(("LC", "RT")) else 24 if event_id == "LF001" else 12
+        max_elapsed = 120 if event_id.startswith(("LC", "RT", "AD")) else 24 if event_id == "LF001" else 12
         assert 1 <= elapsed <= max_elapsed
     assert after["months"] == before["months"] + elapsed
     assert after["history"] == before["history"]
@@ -97,7 +98,8 @@ def month(page, choice_id):
     person = entry["personal"]
     assert person["before"] == before["stats"]["cash"]
     assert after["stats"]["cash"] == person["after"]
-    assert person["after"] == round(person["before"] + person["salary"] + person["income"] + person["founderPay"]
+    assert person["after"] == round(person["before"] + person["salary"] + person.get("advisorPay", 0)
+        + person.get("ceoPay", 0) + person["income"] + person["founderPay"]
         + person["distribution"] + person.get("saleProceeds", 0) - (
         person["livingCost"] + person["expense"] + person["capital"]
     ), 2)
@@ -709,20 +711,43 @@ def growth_routes(browser, url, screenshots):
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="会社を離れた、最初の朝")).to_be_visible()
             after_sale = saved(page)
-            next_job = month(page, "EX002-C01")
+            expect(page.locator('[data-phase2-choice="EX002-C01"]')).to_have_count(0)
+            next_job = month(page, "EX002-C03")
             assert saved(page)["employer"] == "買い手の会社"
             assert not next_job["personal"].get("saleProceeds")
-            expect(page.locator(".career-header")).to_contain_text("買い手の会社")
+            assert next_job["personal"]["advisorPay"] == 12 and next_job["personal"]["salary"] == 0
+            expect(page.locator(".career-header")).to_contain_text("パートタイム顧問")
+            expect(page.locator(".phase2-detail")).to_contain_text("顧問料")
             button(page, "先へ進む").click()
             while elapsed_work(saved(page)) < 72:
-                choice = "WK005-C03" if page.locator('[data-phase2-choice="WK005-C03"]').count() else "WK003-C01"
-                month(page, choice)
+                retained = month(page, "AD001-C01")
+                assert retained["personal"]["advisorPay"] == retained["elapsedMonths"] * 12
+                assert retained["personal"]["salary"] == 0
             assert elapsed_work(saved(page)) == 72
             expect(page.locator(".experience-panel")).to_contain_text("会社の株式を売却し")
+            assert page.locator('[data-phase2-choice^="WK"]').count() == 0
+            advisor = saved(page)
+            hired = month(page, "AD001-C02")
+            assert hired["personal"]["ceoPay"] == 75 and not hired["personal"].get("advisorPay")
+            assert hired["personal"]["salary"] == 0
+            assert saved(page)["company"] is None
+            expect(page.locator(".career-header")).to_contain_text("招かれた会社・CEO")
+            expect(page.locator(".phase2-detail")).to_contain_text("CEO報酬")
+            button(page, "先へ進む").click()
+            continued = month(page, "AD002-C01")
+            assert continued["personal"]["ceoPay"] == 75 * continued["elapsedMonths"]
+            returned = month(page, "AD002-C02")
+            assert returned["personal"]["advisorPay"] == 12 and returned["personal"]["salary"] == 0
+            assert saved(page)["phase2"]["route"] == "advisor"
             page.evaluate("s => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(s))", after_sale)
             page.reload()
-            next_company = month(page, "EX002-C02")
+            assert month(page, "EX002-C02")["personal"]["salary"] == 0
+            assert saved(page)["phase2"]["route"] == "founder"
+            page.evaluate("s => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(s))", advisor)
+            page.reload()
+            next_company = month(page, "AD001-C03")
             assert not next_company["personal"].get("saleProceeds")
+            assert not next_company["personal"].get("advisorPay")
             assert saved(page)["career"] == "FOUNDER" and saved(page)["company"] is None
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="小さな売上を育てる")).to_be_visible()
@@ -737,7 +762,7 @@ def growth_routes(browser, url, screenshots):
             listing_route(page, acquisition_offer, screenshots)
         finally:
             page.close()
-    print("OK 売却後の再起業、上場後と自己資本経営での承継、引退・人生の振り返り")
+    print("OK 売却後のパートタイム顧問・CEO就任・再起業、承継、引退・人生の振り返り")
 
 
 if __name__ == "__main__":

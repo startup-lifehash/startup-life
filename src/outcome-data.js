@@ -5,7 +5,10 @@ const OUTCOME_DATA = {
     "outcomesStepMonths": 12,
     "stableEquityValue": 30000,
     "seriesAEquityValue": 80000,
-    "promotionPay": 4
+    "promotionPay": 4,
+    "advisorMonthlyPay": 12,
+    "hiredCeoSalary": 75,
+    "advisorStepMonths": 24
   },
   "events": {
     "OR001": {
@@ -140,7 +143,7 @@ const OUTCOME_DATA = {
     },
     "EX002": {
       "title": "会社を離れた、最初の朝",
-      "text": "いつもなら通知が届く時間だ。画面は静かで、机には買い手からの引き継ぎの打診と、書きかけの新しい事業案がある。何から始めよう？",
+      "text": "いつもなら通知が届く時間だ。画面は静かで、机には買い手から届いた週数日の顧問契約と、書きかけの新しい事業案がある。何から始めよう？",
       "choices": [
         {
           "id": "EX002-C01",
@@ -154,6 +157,22 @@ const OUTCOME_DATA = {
           "fundedRevenue": 0,
           "fundedExpense": 0,
           "stat": "relationships",
+          "delta": 5,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "EX002-C03",
+          "label": "週に数日だけ、顧問として引き継ぎを支える",
+          "result": "引き継ぎの相談を曜日と時間で区切った。相談のない日は、自分の次の仕事を考える時間にした。",
+          "action": "advise",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
+          "stat": "free_time",
           "delta": 5,
           "capital": 0,
           "customerBonus": 0
@@ -225,6 +244,114 @@ const OUTCOME_DATA = {
           "fundedExpense": 0,
           "stat": "relationships",
           "delta": 8,
+          "capital": 0,
+          "customerBonus": 0
+        }
+      ]
+    },
+    "AD001": {
+      "title": "週二日の先に",
+      "text": "顧問として週に数日だけ、顧問先のチームの相談に乗っている。その経験を聞いた別のスタートアップから、経営を任せたいと連絡が来た。空いている曜日を、何に使おう？",
+      "choices": [
+        {
+          "id": "AD001-C01",
+          "label": "週数日の顧問を続ける",
+          "result": "契約の日数を増やさず、質問が来たときにだけ相談に乗った。平日の午前に、何も入っていない日が残った。",
+          "action": "keep",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
+          "stat": "free_time",
+          "delta": 6,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "AD001-C02",
+          "label": "別のスタートアップにCEOとして移る",
+          "result": "別の会社のCEOを引き受けた。初出社の日に渡されたのは自分の事業案を説明する資料ではなく、すでに動いているチームの課題一覧だった。",
+          "action": "hire_ceo",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
+          "stat": "skill.management",
+          "delta": 7,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "AD001-C03",
+          "label": "顧問を終えて、もう一度起業する",
+          "result": "顧問先に引き継ぎの区切りを伝えた。新しい事業の最初の聞き取りで、前の会社とは違う課題に出会った。",
+          "action": "restart",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
+          "stat": "skill.product",
+          "delta": 5,
+          "capital": 0,
+          "customerBonus": 0
+        }
+      ]
+    },
+    "AD002": {
+      "title": "招かれたCEOの席",
+      "text": "経営を任された会社には、すでにチームも株主もいる。席につくと、あなたの仕事は最初の事業案を考えることより、何を続けて何をやめるかをチームと決めることだった。",
+      "choices": [
+        {
+          "id": "AD002-C01",
+          "label": "招かれた会社で経営を続ける",
+          "result": "チームと今後の優先順位を決めた。次に自分がいなくなったときも、決め方が残るように議事録を共有した。",
+          "action": "keep",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
+          "stat": "skill.management",
+          "delta": 6,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "AD002-C02",
+          "label": "経営を引き継いで、週数日の顧問に戻る",
+          "result": "次の責任者に判断を任せ、相談の日だけ顔を出す契約に切り替えた。出社しない曜日が、自分の予定を入れる日になった。",
+          "action": "advise",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
+          "stat": "free_time",
+          "delta": 6,
+          "capital": 0,
+          "customerBonus": 0
+        },
+        {
+          "id": "AD002-C03",
+          "label": "経営を引き継ぎ、自分の事業に挑む",
+          "result": "招かれた会社の引き継ぎを終えた。新しい事業では、最初に何を作るかより、何を確かめたいかを書いた。",
+          "action": "restart",
+          "personIncome": 0,
+          "personExpense": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
+          "stat": "skill.product",
+          "delta": 6,
           "capital": 0,
           "customerBonus": 0
         }
