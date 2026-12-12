@@ -36,29 +36,49 @@ function phase2Route(s) {
   return `${s.employer || '会社員'}${s.flags.side_business ? '・副業あり' : ''}`;
 }
 
-function phase2EventView(s) {
+function phase2EventView(s, hasRecap) {
   const event = phase2Event(s);
+  const negotiation = investorChoiceById(s.phase2.investorMeeting?.choiceId);
+  const redirected = negotiation?.decision === 'redirect';
   let deal = null;
   const options = event.choices.map(choice => {
     const { company, reason } = phase2Statement(s, choice);
     if (company?.raised && !reason) deal = company;
+    let label = choice.label;
+    if (choice.action === 'fund' && !reason) {
+      if (startsInvestorMeeting(s, choice)) label = '投資家と面談する';
+      else if (redirected) label = '別の投資家からシード調達を受ける';
+    }
     return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled' : ''}>
-      <span>${esc(choice.label)}</span>${reason ? `<small>${esc(reason)}</small>` : ''}
+      <span>${esc(label)}</span>${reason ? `<small>${esc(reason)}</small>` : ''}
     </button>`;
   }).join('');
   return `<section class="panel phase2-panel">
-    <h2 tabindex="-1">${esc(event.title)}</h2>
+    <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>${esc(event.title)}</h2>
     <p>${esc(event.text)}</p>
-    ${['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
+    ${!deal && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
-    ${deal ? `<p class="milestone-context">シード調達の条件　
+    ${deal ? `<p class="milestone-context">${redirected ? esc(negotiation.result)
+      : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード調達に進めます。'}<br>シード調達の条件　
       ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     <div class="options">${options}</div>
   </section>`;
 }
 
+function investorMeetingView() {
+  const event = CHARACTER_EVENTS.investor;
+  return `<section class="panel phase2-panel illustrated-event">
+    ${scene('event', event.art, { fallback: pointOfViewFallback })}
+    <div class="phase2-event-content">
+      <h2 tabindex="-1">${esc(event.title)}</h2>
+      <p>${esc(event.text)}</p>
+      <div class="options">${event.choices.map(choice => `<button type="button" class="phase2-choice" data-investor-choice="${esc(choice.id)}">${esc(choice.label)}</button>`).join('')}</div>
+    </div>
+  </section>`;
+}
+
 function phase2Ledger(entry) {
-  const { personal, company, change } = entry;
+  const { personal, company } = entry;
   const rows = [
     ['月初の現預金', phase2Money(personal.before)],
     ...(personal.salary ? [['給与', phase2Delta(personal.salary)]] : []),
@@ -89,74 +109,70 @@ function phase2Ledger(entry) {
       <div><h3>個人の収支</h3><dl>${phase2Rows(rows)}</dl></div>
       ${company ? `<div><h3>法人の収支</h3><dl>${phase2Rows(companyRows)}</dl></div>` : ''}
     </div>
-  </details>
-  ${change.delta ? `<p class="meta">${esc(labels[change.field])} ${change.delta > 0 ? '+' : ''}${esc(change.delta)}</p>` : ''}`;
+  </details>`;
 }
 
 function phase2ResultView(s) {
   const entry = s.phase2.history.at(-1);
-  const event = PHASE2_DATA.events[entry.eventId];
-  const choice = event.choices.find(item => item.id === entry.choiceId);
-  return `<section class="panel phase2-panel">
-    <h2 tabindex="-1">月末の結果</h2>
+  const choice = recordedPhase2Choice(entry);
+  const milestone = phase2Milestone(entry);
+  return `<section class="panel phase2-panel${milestone ? ' phase2-milestone' : ''}">
+    ${milestone ? milestoneBanner(milestone, entry.company?.closing) : '<h2 tabindex="-1">月末の結果</h2>'}
     <p class="meta">${esc(choice.label)}</p>
     <p>${esc(choice.result)}</p>
     ${phase2Ledger(entry)}
-    <div class="actions">${btn(phase2StopReason(s) ? '第2章の結果を見る' : '翌月へ', 'primary')}</div>
+    <div class="actions">${btn(phase2Finished(s) ? 'ここまでの歩みを見る' : '翌月へ', 'primary')}</div>
   </section>`;
 }
 
-function phase2CompleteView(s) {
+function phase2CompleteView(s, hasRecap) {
   const first = s.phase2.history[0];
   const completed = s.phase2.history.length;
-  const reason = phase2StopReason(s);
+  const finished = phase2Finished(s);
   const closures = s.phase2.history.filter(entry => entry.company?.closing).length;
   const rows = [
-    ['経過', `${completed}カ月`],
-    ['個人現預金の変化', phase2Delta(phase2Round(s.stats.cash - first.personal.before))],
+    ['仕事・事業を始めてから', `${completed}カ月`],
+    ['その間の手元資金の変化', phase2Delta(phase2Round(s.stats.cash - first.personal.before))],
     ...(s.company ? [['法人の現預金', phase2Balance(s.company.cash)], ['創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
     ...(closures ? [['撤退した事業', `${closures}社`]] : []),
   ];
   return `<section class="panel phase2-panel">
-    <h2 tabindex="-1">第2章のまとめ</h2>
-    <p>${esc(reason || `ここまで${completed}カ月。続きから勤務・経営編を進められます。`)}</p>
+    <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>ここまでの歩み</h2>
     <dl class="phase2-summary">${phase2Rows(rows)}</dl>
     <div class="actions">
-      ${reason ? '' : btn('第2章を続ける', 'primary')}
-      ${btn('もう一度プレイ', reason ? 'primary' : '')}
+      ${finished ? '' : btn('続きを遊ぶ', 'primary')}
+      ${btn('もう一度プレイ', finished ? 'primary' : '')}
     </div>
   </section>`;
-}
-
-function phase2History(s) {
-  if (!s.phase2.history.length) return '';
-  const entries = s.phase2.history.map(entry => {
-    const event = PHASE2_DATA.events[entry.eventId];
-    const choice = event.choices.find(item => item.id === entry.choiceId);
-    return `<div class="log"><small>${date(entry.month)}｜${esc(event.title)}</small>
-      <b>${esc(choice.label)}</b>${esc(choice.result)}</div>`;
-  }).join('');
-  return `<details class="panel details history"><summary>第2章の選択（${s.phase2.history.length}件）</summary>${entries}</details>`;
 }
 
 function renderPhase2(s) {
   const eventScreen = s.screen === 'phase2-event';
   const resultScreen = s.screen === 'phase2-result';
-  const month = s.phase2.history.length + Number(eventScreen);
-  app.innerHTML = `<div class="chapter"><span>第2章｜${esc(phase2Route(s))}</span>
-    <span>${date(s.months + Number(eventScreen))}・${month}カ月目</span></div>
+  const investorMeeting = eventScreen && pendingInvestorMeeting(s);
+  const previous = s.phase2.history.at(-1);
+  const showRecap = !resultScreen && !investorMeeting && previous && !phase2Milestone(previous);
+  app.innerHTML = `<div class="career-header"><span>${esc(phase2Route(s))}</span>
+    <span>${date(s.months + Number(eventScreen))}</span></div>
     ${phase2Accounts(s)}
-    ${eventScreen ? phase2EventView(s) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s)}
-    <div class="layout">${stats(s)}</div>${phase2History(s)}${history(s)}`;
-  if (eventScreen) {
+    ${showRecap ? briefResult(eventScreen ? '前月の結果' : '最終月の結果',
+      date(previous.month), recordedPhase2Choice(previous).result, phase2Ledger(previous)) : ''}
+    ${investorMeeting ? investorMeetingView()
+      : eventScreen ? phase2EventView(s, showRecap) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s, showRecap)}
+    ${experiencePanel(experiences(s))}${history(s)}`;
+  if (investorMeeting) {
+    for (const button of app.querySelectorAll('[data-investor-choice]')) {
+      button.onclick = () => showScreen(() => advance(() => finishInvestorMeeting(s, button.dataset.investorChoice)), true);
+    }
+  } else if (eventScreen) {
     for (const button of app.querySelectorAll('[data-phase2-choice]')) {
-      button.onclick = () => showScreen(() => advance(() => choosePhase2(s, button.dataset.phase2Choice)));
+      button.onclick = () => showScreen(() => advance(() => resolvePhase2Choice(s, button.dataset.phase2Choice)), true);
     }
   } else if (resultScreen) {
     app.querySelector('.phase2-panel button').onclick = () => showScreen(() => advance(() => nextPhase2(s)));
   } else {
     for (const button of app.querySelectorAll('.phase2-panel button')) {
-      button.onclick = button.textContent === '第2章を続ける'
+      button.onclick = button.textContent === '続きを遊ぶ'
         ? () => showScreen(() => advance(() => nextPhase2(s)))
         : () => showScreen(() => advance(() => state = profile(newSeed())));
     }

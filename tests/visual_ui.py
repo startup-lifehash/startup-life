@@ -31,6 +31,7 @@ def check_screens(browser, url, width, directory):
         viewport={"width": width, "height": 844},
         is_mobile=width <= 480,
         has_touch=width <= 480,
+        reduced_motion="reduce" if width == 320 else "no-preference",
     )
     try:
         page = context.new_page()
@@ -50,6 +51,9 @@ def check_screens(browser, url, width, directory):
         button(page, "この人物で始める").click()
         options = page.locator("[data-choice]")
         expect(options).to_have_count(3)
+        expect(page.locator(".hud-cell")).to_have_count(2)
+        expect(page.locator(".experience-panel")).to_have_count(0)
+        expect(page.locator("[role='progressbar']")).to_have_count(0)
         assert len(set(options.evaluate_all(
             "buttons => buttons.map(button => getComputedStyle(button).backgroundColor)"
         ))) == 1
@@ -64,21 +68,28 @@ def check_screens(browser, url, width, directory):
         assert saved(page) == before
         options.first.click()
         expect(page.get_by_text("1カ月経過")).to_be_visible()
-        expect(event_image).to_have_count(0)
+        expect(button(page, "次へ")).to_have_count(0)
         check_layout(page)
         screenshot(page, directory, width, "turn-result")
-        button(page, "次へ").click()
         expect(event_image).to_have_attribute("src", f'assets/events/{saved(page)["pending"]}.png')
         for _ in range(9):
             options.first.click()
             after = saved(page)
             if after["career"] != "STUDENT":
-                button(page, "就活編を終える").click()
+                assert after["screen"] == "ending"
+                banner = page.locator(".milestone-banner.is-revealing")
+                expect(banner.locator("h2")).to_be_focused()
+                effect = banner.evaluate("element => getComputedStyle(element, '::after').animationName")
+                assert effect == ("none" if width == 320 else "milestone-sweep")
+                check_layout(page)
+                screenshot(page, directory, width, "career-milestone")
                 break
             if after["screen"] == "result":
                 button(page, "次へ").click()
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
-        expect(page.locator(".result-summary dd")).to_have_count(4)
+        expect(button(page, "初出勤へ")).to_be_visible()
+        expect(page.locator("#app")).not_to_contain_text(re.compile(r"就活編|第[0-9]+章"))
+        expect(page.locator(".personal-finances dd")).to_have_text([f'{saved(page)["stats"]["cash"]}万円'])
         page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth > 0")
         check_layout(page)
         screenshot(page, directory, width, "ending")
@@ -107,21 +118,19 @@ def check_character_profile(browser, url):
             button(page, "はじめる").click()
             bio = page.locator(".profile-bio")
             expect(bio).to_contain_text("実家の家計に余裕は少ない。")
+            first_profile = saved(page)
+            assert first_profile["stats"]["debt"] > 0
+            expect(page.locator(".personal-finances dd")).to_have_text([
+                f'{first_profile["stats"]["cash"]}万円', f'{first_profile["stats"]["debt"]}万円',
+            ])
             button(page, "引き直す").click()
             profile = saved(page)
             assert profile["seed"] == seed
             expect(bio).to_contain_text(f'{profile["home"]}で暮らす21歳。')
             expect(bio).to_contain_text(f'{profile["school"]}で{profile["major"]}を専攻している。')
             expect(bio).to_contain_text("実家の家計には余裕がある。")
-            expect(page.locator(".profile-finances dd")).to_have_text(
-                [f'{profile["stats"]["cash"]}万円', f'{profile["stats"]["debt"]}万円'],
-            )
-            details = page.locator(".profile-details")
-            expect(details.locator(".statline").first).to_be_hidden()
-            details.locator("summary").click()
-            expect(details.get_by_text("営業力", exact=True)).to_be_visible()
-            expect(details.get_by_text("技術・プロダクト", exact=True)).to_be_visible()
-            expect(details.get_by_text("人脈", exact=True)).to_be_visible()
+            expect(page.locator(".personal-finances dd")).to_have_text([f'{profile["stats"]["cash"]}万円'])
+            expect(page.get_by_text("ステータス詳細", exact=True)).to_have_count(0)
 
             button(page, "この人物で始める").click()
             before = saved(page)
@@ -135,13 +144,58 @@ def check_character_profile(browser, url):
             expected = {**before["stats"], field: before["stats"][field] + gain}
             assert after["stats"] == expected
             assert len(after["history"]) == 1
-            assert after["result"]["text"] == result_text
-            expect(page.locator(".event-text")).to_have_text(result_text)
+            assert after["screen"] == "event"
+            assert after["history"][-1]["text"] == result_text
+            expect(page.locator(".brief-result p")).to_have_text(result_text)
+            expect(page.locator(".chip")).to_have_count(0)
             page.reload()
             assert saved(page) == after
         finally:
             page.close()
-    print("OK 人物カードの引き直し、詳細の表示、初回イベントの3選択肢、再読込")
+    print("OK 人物カードの引き直しと奨学金表示、初回イベントの3選択肢、再読込")
+
+
+def check_avatar_art(browser, url, directory):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    try:
+        page.add_init_script("crypto.getRandomValues = x => { x[0] = 2; return x; };")
+        page.goto(url)
+        button(page, "はじめる").click()
+        original = saved(page)
+        woman = page.get_by_role("radio", name="女性", exact=True)
+        page.locator(".avatar-options label").filter(has_text="女性").click()
+        expect(woman).to_be_checked()
+        assert saved(page) == {**original, "avatar": "woman"}
+        button(page, "引き直す").click()
+        page.reload()
+        expect(woman).to_be_checked()
+        expect(page.locator(".avatar-options img")).to_have_count(2)
+        page.wait_for_function("Array.from(document.querySelectorAll('.avatar-options img')).every(i => i.naturalWidth > 0)")
+        check_layout(page)
+        screenshot(page, directory, 390, "avatar-selection")
+
+        button(page, "タイトル").click()
+        expect(page.locator(".hero-scene img")).to_have_attribute("src", "assets/title/dusk-woman.png")
+        button(page, "つづきから").click()
+        button(page, "この人物で始める").click()
+        image = page.locator(".event-scene img")
+        expect(image).to_have_attribute("src", "assets/events/first-person/ST001.png")
+        page.locator('[data-choice="ST001-C03"]').click()
+        expect(image).to_have_attribute("src", "assets/events/ST011.png")
+        page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
+        screenshot(page, directory, 390, "founder-mentor")
+        page.locator('[data-choice="ST011-C01"]').click()
+        assert saved(page)["pending"] == "ST007"
+        expect(image).to_have_attribute("src", "assets/events/first-person/ST007.png")
+        expect(page.locator(".milestone-context")).to_contain_text("先輩創業者が紹介")
+        for index in range(1, 11):
+            event = f"ST{index:03}"
+            page.evaluate("""event => { state.screen = 'event'; state.pending = event; render(); }""", event)
+            expect(image).to_have_attribute("src", f"assets/events/first-person/{event}.png")
+            page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
+        print("OK 主人公の切り替え・再開・引き直し、女性主人公の全イベント絵と先輩の紹介")
+    finally:
+        page.close()
 
 
 def check_event_artwork(browser, url, directory):
@@ -167,21 +221,28 @@ def check_event_artwork(browser, url, directory):
                 seen.add(event_id)
                 if event_id == "ST008":
                     expect(page.locator(".milestone-context")).to_contain_text("役割と株式")
+                    expect(page.locator(".experience-panel")).to_contain_text("共同創業者候補と役割・株式を話し合った")
                     screenshot(page, directory, 390, "milestone-cofounder")
                 if event_id == "ST010":
                     expect(page.locator(".milestone-context")).to_contain_text("有料の試験導入")
+                    expect(page.locator(".experience-panel")).to_contain_text("顧客から代金を受け取った")
                     screenshot(page, directory, 390, "milestone-paid-pilot")
                 if event_id == "ST009":
                     expect(page.locator(".milestone-context")).to_have_count(0)
                 choice = choices.get(event_id, 1)
                 page.locator(f'[data-choice="{event_id}-C{choice:02}"]').click()
                 after = saved(page)
+                if event_id == "ST005" and choice == 1:
+                    expect(page.locator(".experience-panel")).to_contain_text("スタートアップでインターンを経験した")
+                if event_id == "ST007" and choice == 1:
+                    expect(page.locator(".chip")).to_have_text("手元資金 +3万円")
+                    expect(page.get_by_role("heading", name="初めての売上")).to_be_visible()
                 if event_id == "ST002":
                     assert after["screen"] == "event" and after["pending"] != event_id
                     brief = page.locator(".brief-result")
                     expect(brief).to_contain_text("名刺交換が止まらない。")
                     expect(brief).to_contain_text("1カ月経過")
-                    expect(brief).to_contain_text("人脈 +8")
+                    expect(brief.locator(".chip")).to_have_count(0)
                     expect(button(page, "次へ")).to_have_count(0)
                     page.reload()
                     assert saved(page) == after
@@ -192,7 +253,7 @@ def check_event_artwork(browser, url, directory):
                     continue
                 expect(image).to_have_count(0)
                 if after["career"] != "STUDENT":
-                    button(page, "就活編を終える").click()
+                    assert after["screen"] == "ending"
                     break
                 button(page, "次へ").click()
             assert saved(page)["screen"] == "ending"
@@ -207,7 +268,7 @@ def check_all_choices(browser, url):
     try:
         page.goto(url)
         choices = page.evaluate("DATA.Choices.map(c => [c.event_id, c.choice_id])")
-        assert len(choices) == 31
+        assert len(choices) == 34
         for event_id, choice_id in choices:
             page.evaluate("""eventId => {
                 state = profile(123);
@@ -218,12 +279,14 @@ def check_all_choices(browser, url):
             page.locator(f'[data-choice="{choice_id}"]').click()
             after = saved(page)
             assert len(after["history"]) == 1
-            brief = event_id == "ST002" or choice_id in ("ST004-C03", "ST005-C03")
-            assert after["screen"] == ("event" if brief else "result")
+            milestone = event_id in ("ST008", "ST009", "ST010") or choice_id == "ST007-C01"
+            screen = "ending" if after["career"] != "STUDENT" else "result" if milestone else "event"
+            assert after["screen"] == screen
+            expect(page.locator(".milestone-banner.is-revealing")).to_have_count(int(milestone))
             entry = after["history"][-1]
             assert entry["event"] == event_id
             assert entry["outcome"].startswith(choice_id + "-")
-        print("OK 全10イベント・31選択肢をクリック")
+        print("OK 在学中の全11イベント・34選択肢をクリック")
     finally:
         page.close()
 
@@ -253,8 +316,9 @@ def check_startup_direction(browser, url):
         page.get_by_text("方針を変えて就職を考える", exact=True).click()
         employment.click()
         assert saved(page)["career"] == "EMPLOYEE"
-        button(page, "就活編を終える").click()
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
+        button(page, "初出勤へ").click()
+        expect(page.get_by_role("heading", name="初出勤、最初の一カ月")).to_be_visible()
         print("OK 起業を選ぶと事業の続け方を提示し、明示的に方針変更できる")
     finally:
         page.close()
@@ -322,6 +386,7 @@ if __name__ == "__main__":
             for width in (320, 390, 480, 1280):
                 check_screens(browser, url, width, args.screenshots)
             check_character_profile(browser, url)
+            check_avatar_art(browser, url, args.screenshots)
             check_event_artwork(browser, url, args.screenshots)
             check_all_choices(browser, url)
             check_startup_direction(browser, url)

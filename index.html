@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
-  <title>起業家人生 | 就活編</title>
-  <link rel="stylesheet" href="ui.css?v=character-profile">
+  <title>起業家人生</title>
+  <link rel="stylesheet" href="ui.css?v=character-events">
+  <script src="src/character-events.js?v=character-events"></script>
   <script src="src/phase2-data.js?v=phase2-seed"></script>
-  <script src="src/phase2.js?v=phase2-seed"></script>
-  <script src="src/phase2-view.js?v=phase2-seed"></script>
+  <script src="src/phase2.js?v=character-events"></script>
+  <script src="src/phase2-view.js?v=character-events"></script>
 </head>
 <body>
 <div class="wrap">
@@ -24,14 +25,22 @@
 <script id="game-data" type="application/json">{"Events": [{"event_id": "ST001", "title": "就活解禁", "description": "周囲が一斉に就活を始めた。あなたのタイムラインには学生起業家の資金調達報告も流れてくる。", "category": "就活", "career_conditions": "STUDENT", "company_conditions": null, "other_conditions": null, "weight": 100, "priority": 100, "max_occurrences": 1, "cooldown_months": 0, "status": "draft", "source_id": null}, {"event_id": "ST002", "title": "意識の高い就活イベント", "description": "登壇者が「20代のうちに圧倒的成長」と語っている。懇親会には投資家もいる。", "category": "就活", "career_conditions": "STUDENT", "company_conditions": null, "other_conditions": null, "weight": 20, "priority": 0, "max_occurrences": 1, "cooldown_months": 0, "status": "draft", "source_id": null}, {"event_id": "ST003", "title": "共同創業者候補", "description": "友人が一緒にサービスを作ろうと言ってきた。まだ顧客も売上もない。", "category": "就活", "career_conditions": "STUDENT", "company_conditions": null, "other_conditions": "flag.startup_interest=true", "weight": 30, "priority": 0, "max_occurrences": 1, "cooldown_months": 0, "status": "draft", "source_id": null}, {"event_id": "ST004", "title": "学生ビジコン", "description": "優勝賞金100万円のビジネスコンテスト。審査まであと1カ月。", "category": "就活", "career_conditions": "STUDENT", "company_conditions": null, "other_conditions": "flag.startup_interest=true", "weight": 25, "priority": 0, "max_occurrences": 1, "cooldown_months": 0, "status": "draft", "source_id": null}, {"event_id": "ST005", "title": "長期インターン", "description": "社員10名のスタートアップからインターンの誘い。業務内容は「経営者直下で何でも」。", "category": "就活", "career_conditions": "STUDENT", "company_conditions": null, "other_conditions": null, "weight": 25, "priority": 0, "max_occurrences": 1, "cooldown_months": 0, "status": "draft", "source_id": null}, {"event_id": "ST006", "title": "親との進路相談", "description": "家族から「せっかく大学に行ったのだから、まずは就職したら」と言われた。", "category": "就活", "career_conditions": "STUDENT", "company_conditions": null, "other_conditions": null, "weight": 20, "priority": 0, "max_occurrences": 1, "cooldown_months": 0, "status": "draft", "source_id": null}, {"event_id": "ST007", "title": "初めての有料顧客", "description": "試作品を使った知人の会社が、少額なら払ってもいいと言っている。", "category": "就活", "career_conditions": "STUDENT", "company_conditions": null, "other_conditions": "flag.startup_interest=true", "weight": 30, "priority": 0, "max_occurrences": 1, "cooldown_months": 0, "status": "draft", "source_id": null}, {"event_id": "ST008", "title": "共同創業者の内定", "description": "共同創業者候補が大手企業から内定を得た。卒業後の進路で意見が割れた。", "category": "就活", "career_conditions": "STUDENT", "company_conditions": null, "other_conditions": "flag.cofounder_agreed=true OR flag.cofounder_unaligned=true", "weight": 25, "priority": 0, "max_occurrences": 1, "cooldown_months": 0, "status": "draft", "source_id": null}, {"event_id": "ST009", "title": "卒業後の進路", "description": "卒業が近づいた。周りは内定式の話で盛り上がっている。あなたは何を選ぶ？", "category": "就活", "career_conditions": "STUDENT", "company_conditions": null, "other_conditions": "student_months>=9", "weight": 100, "priority": 90, "max_occurrences": 1, "cooldown_months": 0, "status": "draft", "source_id": null}, {"event_id": "ST010", "title": "内定か、事業か", "description": "就職先の回答期限が迫る。一方、試作品に興味を示す顧客もいる。", "category": "就活", "career_conditions": "STUDENT", "company_conditions": null, "other_conditions": "flag.paid_pilot=true AND (flag.job_large=true OR flag.job_startup=true)", "weight": 35, "priority": 0, "max_occurrences": 1, "cooldown_months": 0, "status": "draft", "source_id": null}], "Choices": [{"choice_id": "ST001-C01", "event_id": "ST001", "label": "大手・外資の選考を受ける", "availability_conditions": null, "display_order": 1}, {"choice_id": "ST001-C02", "event_id": "ST001", "label": "スタートアップの選考を受ける", "availability_conditions": null, "display_order": 2}, {"choice_id": "ST001-C03", "event_id": "ST001", "label": "学生起業に挑戦する", "availability_conditions": null, "display_order": 3}, {"choice_id": "ST002-C01", "event_id": "ST002", "label": "懇親会で人脈を作る", "availability_conditions": null, "display_order": 1}, {"choice_id": "ST002-C02", "event_id": "ST002", "label": "登壇者の会社に応募する", "availability_conditions": null, "display_order": 2}, {"choice_id": "ST002-C03", "event_id": "ST002", "label": "帰って自分の興味を整理する", "availability_conditions": null, "display_order": 3}, {"choice_id": "ST003-C01", "event_id": "ST003", "label": "役割と株式の考え方を話し合う", "availability_conditions": null, "display_order": 1}, {"choice_id": "ST003-C02", "event_id": "ST003", "label": "勢いで始める", "availability_conditions": null, "display_order": 2}, {"choice_id": "ST003-C03", "event_id": "ST003", "label": "まず一人で検証する", "availability_conditions": null, "display_order": 3}, {"choice_id": "ST004-C01", "event_id": "ST004", "label": "ピッチを磨く", "availability_conditions": null, "display_order": 1}, {"choice_id": "ST004-C02", "event_id": "ST004", "label": "顧客ヒアリングを優先する", "availability_conditions": null, "display_order": 2}, {"choice_id": "ST004-C03", "event_id": "ST004", "label": "参加を見送る", "availability_conditions": null, "display_order": 3}, {"choice_id": "ST005-C01", "event_id": "ST005", "label": "参加する", "availability_conditions": null, "display_order": 1}, {"choice_id": "ST005-C02", "event_id": "ST005", "label": "条件を交渉する", "availability_conditions": null, "display_order": 2}, {"choice_id": "ST005-C03", "event_id": "ST005", "label": "断る", "availability_conditions": null, "display_order": 3}, {"choice_id": "ST006-C01", "event_id": "ST006", "label": "事業計画を説明する", "availability_conditions": null, "display_order": 1}, {"choice_id": "ST006-C02", "event_id": "ST006", "label": "まず就職する方針にする", "availability_conditions": null, "display_order": 2}, {"choice_id": "ST006-C03", "event_id": "ST006", "label": "自分の判断で進める", "availability_conditions": null, "display_order": 3}, {"choice_id": "ST007-C01", "event_id": "ST007", "label": "有料で試験導入する", "availability_conditions": null, "display_order": 1}, {"choice_id": "ST007-C02", "event_id": "ST007", "label": "無料で改善を続ける", "availability_conditions": null, "display_order": 2}, {"choice_id": "ST007-C03", "event_id": "ST007", "label": "別の顧客も探す", "availability_conditions": null, "display_order": 3}, {"choice_id": "ST008-C01", "event_id": "ST008", "label": "副業で続ける提案をする", "availability_conditions": null, "display_order": 1}, {"choice_id": "ST008-C02", "event_id": "ST008", "label": "一人で続ける", "availability_conditions": null, "display_order": 2}, {"choice_id": "ST008-C03", "event_id": "ST008", "label": "いったん事業を休止する", "availability_conditions": null, "display_order": 3}, {"choice_id": "ST009-C01", "event_id": "ST009", "label": "就職する：大手・外資", "availability_conditions": null, "display_order": 1}, {"choice_id": "ST009-C02", "event_id": "ST009", "label": "就職する：スタートアップ", "availability_conditions": null, "display_order": 2}, {"choice_id": "ST009-C03", "event_id": "ST009", "label": "卒業して起業する", "availability_conditions": null, "display_order": 3}, {"choice_id": "ST009-C04", "event_id": "ST009", "label": "休学して事業検証する", "availability_conditions": null, "display_order": 4}, {"choice_id": "ST010-C01", "event_id": "ST010", "label": "就職して副業で続ける", "availability_conditions": null, "display_order": 1}, {"choice_id": "ST010-C02", "event_id": "ST010", "label": "起業を優先する", "availability_conditions": null, "display_order": 2}, {"choice_id": "ST010-C03", "event_id": "ST010", "label": "もう少し検証する", "availability_conditions": null, "display_order": 3}], "Outcomes": [{"outcome_id": "ST001-C01-O01", "choice_id": "ST001-C01", "result_text": "選考準備を始めた。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "job_large", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST001-C02-O01", "choice_id": "ST001-C02", "result_text": "経営者と直接話せる面接に進んだ。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "job_startup", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST001-C03-O01", "choice_id": "ST001-C03", "result_text": "まず顧客候補に話を聞くことにした。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "startup_interest", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST002-C01-O01", "choice_id": "ST002-C01", "result_text": "名刺交換が止まらない。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "event_network", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST002-C02-O01", "choice_id": "ST002-C02", "result_text": "選考の機会を得た。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "job_startup", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST002-C03-O01", "choice_id": "ST002-C03", "result_text": "周囲の熱量に流されず、自分の軸を考えた。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": null, "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST003-C01-O01", "choice_id": "ST003-C01", "result_text": "気まずい話もしたが、お互いの期待が明確になった。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "cofounder_agreed", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST003-C02-O01", "choice_id": "ST003-C02", "result_text": "とりあえずCEOとCTOを名乗ることにした。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "cofounder_unaligned", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST003-C03-O01", "choice_id": "ST003-C03", "result_text": "自分で仮説を検証することにした。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "solo_validation", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST004-C01-O01", "choice_id": "ST004-C01", "result_text": "審査員から好評だった。", "base_weight": 70, "modifiers": null, "elapsed_months": 1, "set_flags": "pitch_experience", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST004-C02-O01", "choice_id": "ST004-C02", "result_text": "顧客の課題は想定と違っていた。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "customer_research", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST004-C03-O01", "choice_id": "ST004-C03", "result_text": "学業と生活の時間を確保した。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": null, "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST005-C01-O01", "choice_id": "ST005-C01", "result_text": "営業から雑務まで幅広く経験した。", "base_weight": 100, "modifiers": null, "elapsed_months": 3, "set_flags": "internship", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST005-C02-O01", "choice_id": "ST005-C02", "result_text": "担当業務を明確にして参加した。", "base_weight": 100, "modifiers": null, "elapsed_months": 3, "set_flags": "internship", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST005-C03-O01", "choice_id": "ST005-C03", "result_text": "卒業と就活を優先した。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": null, "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST006-C01-O01", "choice_id": "ST006-C01", "result_text": "心配は残るが、話し合うことができた。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": null, "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST006-C02-O01", "choice_id": "ST006-C02", "result_text": "安定した収入を優先することにした。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "job_large", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST006-C03-O01", "choice_id": "ST006-C03", "result_text": "自分で責任を取る覚悟を決めた。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "startup_interest", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST007-C01-O01", "choice_id": "ST007-C01", "result_text": "初めて売上が立った。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "paid_pilot", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST007-C02-O01", "choice_id": "ST007-C02", "result_text": "利用者のフィードバックを集めた。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "customer_research", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST007-C03-O01", "choice_id": "ST007-C03", "result_text": "新しい見込み顧客に出会った。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "customer_research", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST008-C01-O01", "choice_id": "ST008-C01", "result_text": "関係を維持しながら小さく検証を続ける。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "part_time_cofounder", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST008-C02-O01", "choice_id": "ST008-C02", "result_text": "一緒に始めた相手と別々の道を選んだ。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "solo_validation", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST008-C03-O01", "choice_id": "ST008-C03", "result_text": "関係を壊す前に立ち止まった。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": "startup_paused", "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST009-C01-O01", "choice_id": "ST009-C01", "result_text": "会社員としてキャリアを始めた。", "base_weight": 100, "modifiers": null, "elapsed_months": 0, "set_flags": "employer_large", "clear_flags": null, "career_transition": "EMPLOYEE", "status": "draft"}, {"outcome_id": "ST009-C02-O01", "choice_id": "ST009-C02", "result_text": "スタートアップの現場に飛び込んだ。", "base_weight": 100, "modifiers": null, "elapsed_months": 0, "set_flags": "employer_startup", "clear_flags": null, "career_transition": "EMPLOYEE", "status": "draft"}, {"outcome_id": "ST009-C03-O01", "choice_id": "ST009-C03", "result_text": "生活費を確保しながら事業検証を始める。", "base_weight": 100, "modifiers": null, "elapsed_months": 0, "set_flags": null, "clear_flags": null, "career_transition": "FOUNDER", "status": "draft"}, {"outcome_id": "ST009-C04-O01", "choice_id": "ST009-C04", "result_text": "大学を休学し、期限を決めて挑戦する。", "base_weight": 100, "modifiers": null, "elapsed_months": 0, "set_flags": "student_leave", "clear_flags": null, "career_transition": "FOUNDER", "status": "draft"}, {"outcome_id": "ST010-C01-O01", "choice_id": "ST010-C01", "result_text": "収入を確保しつつ検証を継続する。", "base_weight": 100, "modifiers": null, "elapsed_months": 0, "set_flags": "side_business", "clear_flags": null, "career_transition": "EMPLOYEE", "status": "draft"}, {"outcome_id": "ST010-C02-O01", "choice_id": "ST010-C02", "result_text": "事業検証に集中することを決めた。", "base_weight": 100, "modifiers": null, "elapsed_months": 0, "set_flags": null, "clear_flags": null, "career_transition": "FOUNDER", "status": "draft"}, {"outcome_id": "ST010-C03-O01", "choice_id": "ST010-C03", "result_text": "期限内に判断するため追加で顧客に会った。", "base_weight": 100, "modifiers": null, "elapsed_months": 1, "set_flags": null, "clear_flags": null, "career_transition": null, "status": "draft"}, {"outcome_id": "ST004-C01-O02", "choice_id": "ST004-C01", "result_text": "予選で落ちた。資料作成に時間を使ったが、審査員の反応から課題を学んだ。", "base_weight": 30, "modifiers": null, "elapsed_months": 1, "set_flags": "pitch_experience", "clear_flags": null, "career_transition": null, "status": "draft"}], "Effects": [{"effect_id": "ST001-C01-O01-E01", "outcome_id": "ST001-C01-O01", "target_field": "skill.sales", "operation": "add", "value": 3}, {"effect_id": "ST001-C02-O01-E01", "outcome_id": "ST001-C02-O01", "target_field": "network", "operation": "add", "value": 5}, {"effect_id": "ST001-C03-O01-E01", "outcome_id": "ST001-C03-O01", "target_field": "skill.product", "operation": "add", "value": 5}, {"effect_id": "ST002-C01-O01-E01", "outcome_id": "ST002-C01-O01", "target_field": "network", "operation": "add", "value": 8}, {"effect_id": "ST002-C01-O01-E02", "outcome_id": "ST002-C01-O01", "target_field": "free_time", "operation": "add", "value": -4}, {"effect_id": "ST002-C02-O01-E01", "outcome_id": "ST002-C02-O01", "target_field": "network", "operation": "add", "value": 4}, {"effect_id": "ST002-C03-O01-E01", "outcome_id": "ST002-C03-O01", "target_field": "happiness", "operation": "add", "value": 4}, {"effect_id": "ST003-C01-O01-E01", "outcome_id": "ST003-C01-O01", "target_field": "skill.management", "operation": "add", "value": 5}, {"effect_id": "ST003-C02-O01-E01", "outcome_id": "ST003-C02-O01", "target_field": "network", "operation": "add", "value": 4}, {"effect_id": "ST003-C02-O01-E02", "outcome_id": "ST003-C02-O01", "target_field": "happiness", "operation": "add", "value": 3}, {"effect_id": "ST003-C03-O01-E01", "outcome_id": "ST003-C03-O01", "target_field": "skill.product", "operation": "add", "value": 5}, {"effect_id": "ST004-C01-O01-E01", "outcome_id": "ST004-C01-O01", "target_field": "network", "operation": "add", "value": 8}, {"effect_id": "ST004-C01-O01-E02", "outcome_id": "ST004-C01-O01", "target_field": "reputation", "operation": "add", "value": 8}, {"effect_id": "ST004-C02-O01-E01", "outcome_id": "ST004-C02-O01", "target_field": "skill.sales", "operation": "add", "value": 8}, {"effect_id": "ST004-C02-O01-E02", "outcome_id": "ST004-C02-O01", "target_field": "skill.product", "operation": "add", "value": 5}, {"effect_id": "ST004-C03-O01-E01", "outcome_id": "ST004-C03-O01", "target_field": "free_time", "operation": "add", "value": 5}, {"effect_id": "ST004-C03-O01-E02", "outcome_id": "ST004-C03-O01", "target_field": "health", "operation": "add", "value": 3}, {"effect_id": "ST005-C01-O01-E01", "outcome_id": "ST005-C01-O01", "target_field": "skill.sales", "operation": "add", "value": 7}, {"effect_id": "ST005-C01-O01-E02", "outcome_id": "ST005-C01-O01", "target_field": "skill.management", "operation": "add", "value": 4}, {"effect_id": "ST005-C01-O01-E03", "outcome_id": "ST005-C01-O01", "target_field": "network", "operation": "add", "value": 5}, {"effect_id": "ST005-C01-O01-E04", "outcome_id": "ST005-C01-O01", "target_field": "free_time", "operation": "add", "value": -8}, {"effect_id": "ST005-C02-O01-E01", "outcome_id": "ST005-C02-O01", "target_field": "skill.management", "operation": "add", "value": 6}, {"effect_id": "ST005-C02-O01-E02", "outcome_id": "ST005-C02-O01", "target_field": "network", "operation": "add", "value": 4}, {"effect_id": "ST005-C03-O01-E01", "outcome_id": "ST005-C03-O01", "target_field": "free_time", "operation": "add", "value": 5}, {"effect_id": "ST006-C01-O01-E01", "outcome_id": "ST006-C01-O01", "target_field": "skill.management", "operation": "add", "value": 3}, {"effect_id": "ST006-C01-O01-E02", "outcome_id": "ST006-C01-O01", "target_field": "relationships", "operation": "add", "value": 3}, {"effect_id": "ST006-C02-O01-E01", "outcome_id": "ST006-C02-O01", "target_field": "relationships", "operation": "add", "value": 3}, {"effect_id": "ST006-C03-O01-E01", "outcome_id": "ST006-C03-O01", "target_field": "happiness", "operation": "add", "value": 2}, {"effect_id": "ST006-C03-O01-E02", "outcome_id": "ST006-C03-O01", "target_field": "relationships", "operation": "add", "value": -5}, {"effect_id": "ST007-C01-O01-E01", "outcome_id": "ST007-C01-O01", "target_field": "skill.sales", "operation": "add", "value": 6}, {"effect_id": "ST007-C01-O01-E02", "outcome_id": "ST007-C01-O01", "target_field": "cash", "operation": "add", "value": 3}, {"effect_id": "ST007-C02-O01-E01", "outcome_id": "ST007-C02-O01", "target_field": "skill.product", "operation": "add", "value": 7}, {"effect_id": "ST007-C03-O01-E01", "outcome_id": "ST007-C03-O01", "target_field": "skill.sales", "operation": "add", "value": 5}, {"effect_id": "ST007-C03-O01-E02", "outcome_id": "ST007-C03-O01", "target_field": "network", "operation": "add", "value": 3}, {"effect_id": "ST008-C01-O01-E01", "outcome_id": "ST008-C01-O01", "target_field": "relationships", "operation": "add", "value": 3}, {"effect_id": "ST008-C02-O01-E01", "outcome_id": "ST008-C02-O01", "target_field": "health", "operation": "add", "value": -3}, {"effect_id": "ST008-C03-O01-E01", "outcome_id": "ST008-C03-O01", "target_field": "health", "operation": "add", "value": 4}, {"effect_id": "ST009-C03-O01-E01", "outcome_id": "ST009-C03-O01", "target_field": "company.stage", "operation": "set", "value": "IDEA"}, {"effect_id": "ST009-C04-O01-E01", "outcome_id": "ST009-C04-O01", "target_field": "company.stage", "operation": "set", "value": "IDEA"}, {"effect_id": "ST010-C02-O01-E01", "outcome_id": "ST010-C02-O01", "target_field": "company.stage", "operation": "set", "value": "IDEA"}, {"effect_id": "ST010-C03-O01-E01", "outcome_id": "ST010-C03-O01", "target_field": "skill.sales", "operation": "add", "value": 4}, {"effect_id": "ST004-C01-O02-E01", "outcome_id": "ST004-C01-O02", "target_field": "skill.management", "operation": "add", "value": 3}, {"effect_id": "ST004-C01-O02-E02", "outcome_id": "ST004-C01-O02", "target_field": "free_time", "operation": "add", "value": -4}], "Fields": [{"field": "cash", "unit/type": "万円", "definition": "個人現預金"}, {"field": "skill.sales", "unit/type": "0–100", "definition": "営業力"}, {"field": "skill.product", "unit/type": "0–100", "definition": "技術・プロダクト力"}, {"field": "skill.management", "unit/type": "0–100", "definition": "経営・財務力"}, {"field": "network", "unit/type": "0–100", "definition": "人脈"}, {"field": "reputation", "unit/type": "0–100", "definition": "知名度"}, {"field": "free_time", "unit/type": "0–100", "definition": "自由時間"}, {"field": "health", "unit/type": "0–100", "definition": "心身の健康"}, {"field": "happiness", "unit/type": "0–100", "definition": "幸福度"}, {"field": "relationships", "unit/type": "0–100", "definition": "大切な人との関係"}, {"field": "company.stage", "unit/type": "enum", "definition": "事業ステージ"}, {"field": "student_months", "unit/type": "月", "definition": "就活開始からの経過月"}]}</script><script>
 'use strict';
 const DATA=JSON.parse(document.getElementById('game-data').textContent);
+DATA.Events.push(CHARACTER_EVENTS.mentor.event);
+DATA.Choices.push(...CHARACTER_EVENTS.mentor.choices);
+DATA.Outcomes.push(...CHARACTER_EVENTS.mentor.outcomes);
 const VERSION=1, KEY='startup-life-phase1-v1';
 const labels={'cash':'現預金','debt':'奨学金残高','skill.sales':'営業力','skill.product':'技術・プロダクト','skill.management':'経営・財務','network':'人脈','reputation':'知名度','free_time':'自由時間','health':'健康','happiness':'幸福度','relationships':'大切な人との関係','company.stage':'事業段階'};
 const fields=['skill.sales','skill.product','skill.management','network','reputation','free_time','health','happiness','relationships'];
-const briefOutcomes = new Set([
-  'ST002-C01-O01', 'ST002-C02-O01', 'ST002-C03-O01',
-  'ST004-C03-O01', 'ST005-C03-O01',
-]);
 const milestoneEvents = new Set(['ST008', 'ST009', 'ST010']);
+const avatars = { man: '男性', woman: '女性' };
+
+function avatarId(s) {
+  return s?.avatar === 'woman' ? 'woman' : 'man';
+}
+
+function eventPriority(s, event) {
+  return event.event_id === 'ST007' && s.flags.mentor_customer ? 85 : event.priority;
+}
 
 const eventMap=new Map(DATA.Events.map(e=>[e.event_id,e]));
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -39,8 +48,8 @@ function random(s){s.rng=(Math.imul(1664525,s.rng)+1013904223)>>>0;return s.rng/
 function int(s,a,b){return a+Math.floor(random(s)*(b-a+1))}function pick(s,a){return a[int(s,0,a.length-1)]}
 function weighted(s,items,key){const total=items.reduce((a,b)=>a+b[key],0);if(!items.length||!(total>0))throw Error('抽選候補がありません');let n=random(s)*total;for(const i of items){n-=i[key];if(n<0)return i}return items[items.length-1]}
 function profile(seed){let s={version:VERSION,seed:seed>>>0,rng:seed>>>0,screen:'profile',months:0,career:'STUDENT',studentStatus:'在学中',employer:'',company:null,flags:{},history:[],pending:null,result:null,stats:{}};s.family=pick(s,['経済的な余裕がある','一般的な家庭','家計に余裕が少ない']);s.school=pick(s,['私立大学','国公立大学']);s.major=pick(s,['経済・経営系','情報・工学系','人文・社会系','自然科学系']);s.home=pick(s,['首都圏','地方都市']);s.stats.cash=int(s,10,60);s.stats.debt=s.family==='経済的な余裕がある'?0:pick(s,[0,120,240,360]);for(const k of fields)s.stats[k]=['health','happiness','relationships','free_time'].includes(k)?int(s,55,85):int(s,5,25);s.stats.reputation=int(s,0,8);return s}
-function eligible(s,e){if(s.career!==e.career_conditions||s.history.some(h=>h.event===e.event_id))return false;const f=s.flags;switch(e.other_conditions){case null:case '':return true;case 'flag.startup_interest=true':return !!f.startup_interest;case 'flag.cofounder_agreed=true OR flag.cofounder_unaligned=true':return !!(f.cofounder_agreed||f.cofounder_unaligned);case 'student_months>=9':return s.months>=9;case 'flag.paid_pilot=true AND (flag.job_large=true OR flag.job_startup=true)':return !!(f.paid_pilot&&(f.job_large||f.job_startup));default:throw Error('未対応条件: '+e.other_conditions)}}
-function nextEvent(s){if(s.career!=='STUDENT'){s.screen='ending';s.pending=null;return}let list=DATA.Events.filter(e=>eligible(s,e));if(!list.length){s.months=Math.max(s.months,9);list=DATA.Events.filter(e=>eligible(s,e))}if(!list.length)throw Error('進路イベントが存在しません');let p=Math.max(...list.map(e=>e.priority));s.pending=weighted(s,list.filter(e=>e.priority===p),'weight').event_id;s.screen='event';s.result=null}
+function eligible(s,e){if(s.career!==e.career_conditions||s.history.some(h=>h.event===e.event_id))return false;const f=s.flags;switch(e.other_conditions){case null:case '':return true;case 'flag.startup_interest=true':return !!f.startup_interest;case 'avatar=woman AND flag.startup_interest=true':return avatarId(s)==='woman'&&!!f.startup_interest;case 'flag.cofounder_agreed=true OR flag.cofounder_unaligned=true':return !!(f.cofounder_agreed||f.cofounder_unaligned);case 'student_months>=9':return s.months>=9;case 'flag.paid_pilot=true AND (flag.job_large=true OR flag.job_startup=true)':return !!(f.paid_pilot&&(f.job_large||f.job_startup));default:throw Error('未対応条件: '+e.other_conditions)}}
+function nextEvent(s){if(s.career!=='STUDENT'){s.screen='ending';s.pending=null;return}let list=DATA.Events.filter(e=>eligible(s,e));if(!list.length){s.months=Math.max(s.months,9);list=DATA.Events.filter(e=>eligible(s,e))}if(!list.length)throw Error('進路イベントが存在しません');let p=Math.max(...list.map(e=>eventPriority(s,e)));s.pending=weighted(s,list.filter(e=>eventPriority(s,e)===p),'weight').event_id;s.screen='event';s.result=null}
 function choicesFor(id){return DATA.Choices.filter(c=>c.event_id===id).sort((a,b)=>a.display_order-b.display_order)}
 function choose(s,id){if(s.screen!=='event')return;let c=choicesFor(s.pending).find(x=>x.choice_id===id);if(!c)throw Error('不正な選択');const o=weighted(s,DATA.Outcomes.filter(x=>x.choice_id===id),'base_weight');const changes=[];for(const ef of DATA.Effects.filter(ef=>ef.outcome_id===o.outcome_id)){let k=ef.target_field;if(k==='company.stage'){s.company={stage:ef.value};changes.push({name:labels[k],value:'事業検証'});continue}if(!(k in s.stats))throw Error('不明な指標 '+k);let old=s.stats[k],value=ef.operation==='add'?old+ef.value:ef.value;if(fields.includes(k))value=Math.max(0,Math.min(100,value));s.stats[k]=value;if(value!==old)changes.push({name:labels[k],value:value-old,money:k==='cash'})}for(const flag of (o.set_flags||'').split(',').filter(Boolean))s.flags[flag]=true;for(const flag of (o.clear_flags||'').split(',').filter(Boolean))delete s.flags[flag];if(s.flags.solo_validation||s.flags.startup_paused){delete s.flags.cofounder_agreed;delete s.flags.cofounder_unaligned}let start=s.months;s.months=Math.min(9,s.months+o.elapsed_months);if(o.career_transition){s.career=o.career_transition;s.studentStatus=s.flags.student_leave?'休学':'卒業予定';if(s.career==='EMPLOYEE')s.employer=s.flags.employer_large?'大手・外資系企業':s.flags.employer_startup?'スタートアップ':s.flags.job_large&&s.flags.job_startup?'就職先未確定':s.flags.job_large?'大手・外資系企業':'スタートアップ';if(s.career==='FOUNDER'&&!s.company)s.company={stage:'IDEA'}}s.result={event:s.pending,choice:c.label,text:o.result_text,changes,elapsed:s.months-start,outcome:o.outcome_id,month:start};s.history.push(clone(s.result));s.screen='result';s.pending=null}
 function validate(){for(const [name,key] of [['Events','event_id'],['Choices','choice_id'],['Outcomes','outcome_id'],['Effects','effect_id']]){const ids=DATA[name].map(r=>r[key]);if(new Set(ids).size!==ids.length)throw Error('ID重複 '+name)}for(const e of DATA.Events)if(!choicesFor(e.event_id).length)throw Error('選択なし');for(const c of DATA.Choices)if(!eventMap.has(c.event_id)||!DATA.Outcomes.some(o=>o.choice_id===c.choice_id))throw Error('参照エラー');for(const o of DATA.Outcomes)if(!DATA.Choices.some(c=>c.choice_id===o.choice_id)||o.base_weight<=0||o.elapsed_months<0)throw Error('結果エラー');for(const e of DATA.Effects)if(!DATA.Outcomes.some(o=>o.outcome_id===e.outcome_id)||!(e.target_field in labels)||!['add','set'].includes(e.operation))throw Error('効果エラー')}
@@ -66,7 +75,7 @@ function advance(fn){fn();save();render()}
 
 function resolveChoice(s, id) {
   choose(s, id);
-  if (s.career === 'STUDENT' && briefOutcomes.has(s.result?.outcome)) nextEvent(s);
+  if (s.screen === 'result' && (s.career !== 'STUDENT' || !recruitingMilestone(s.result))) nextEvent(s);
 }
 
 // Presentation state stays separate from the saved game.
@@ -77,6 +86,7 @@ const titleLink = document.getElementById('show-title');
 // Register finished illustrations here when the files are added.
 const artwork = {
   title: '',
+  womanTitle: 'assets/title/dusk-woman.png',
   events: {
     ST001: 'assets/events/ST001.png',
     ST002: 'assets/events/ST002.png',
@@ -96,16 +106,31 @@ const defaultArt = {
   event: 'assets/placeholders/career-desk.png',
   ending: 'assets/placeholders/result-desk.png',
 };
+const pointOfViewFallback = 'assets/events/first-person/ST001.png';
+
+function avatarPortrait(id) {
+  return `assets/characters/player-${id}.png`;
+}
 
 function sceneImage(path, fallback) {
   return `<img alt="" decoding="async" data-art="${esc(path)}" data-fallback="${fallback}">`;
 }
 
-function scene(kind, path, caption = '') {
-  return `<figure class="scene ${kind}-scene"${caption ? '' : ' aria-hidden="true"'}>
-    ${sceneImage(path, defaultArt[kind])}
-    ${caption ? `<figcaption class="ending-caption">${esc(caption)}</figcaption>` : ''}
+function scene(kind, path, { fallback = defaultArt[kind], avatar = '' } = {}) {
+  return `<figure class="scene ${kind}-scene" aria-hidden="true">
+    ${sceneImage(path, fallback)}
+    ${avatar ? `<img class="scene-portrait" src="${avatarPortrait(avatar)}" alt="">` : ''}
   </figure>`;
+}
+
+function recruitingScene(s, event) {
+  if (event.event_id === CHARACTER_EVENTS.mentor.event.event_id) {
+    return scene('event', CHARACTER_EVENTS.mentor.art, { fallback: pointOfViewFallback });
+  }
+  if (avatarId(s) === 'woman') {
+    return scene('event', `assets/events/first-person/${event.event_id}.png`, { fallback: pointOfViewFallback });
+  }
+  return scene('event', artwork.events[event.event_id]);
 }
 
 function setArtwork() {
@@ -122,18 +147,15 @@ function setArtwork() {
   }
 }
 
-function showScreen(action) {
+function showScreen(action, revealMilestone = false) {
   action();
+  if (revealMilestone) app.querySelector('.milestone-banner')?.classList.add('is-revealing');
   window.scrollTo(0, 0);
   app.querySelector('h1, h2')?.focus({ preventScroll: true });
 }
 
 function btn(text, cls = '') {
   return `<button type="button" class="${cls}">${esc(text)}</button>`;
-}
-
-function meter(value, cls = '') {
-  return `<span class="bar ${cls}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, value))}%"></i></span>`;
 }
 
 function pursuingStartup(s) {
@@ -153,38 +175,71 @@ function choiceLabel(id, label, continuingStartup) {
 }
 
 function history(s) {
-  if (!s.history.length) return '';
   const continuingStartup = pursuingStartup(s);
-  const entries = s.history.map(h => `<div class="log">
-    <small>${date(h.month)}｜${esc(eventMap.get(h.event)?.title)}</small>
-    <b>${esc(choiceLabel(h.outcome?.split('-O')[0], h.choice, continuingStartup))}</b>${esc(h.text)}
+  const choices = s.history.map(entry => ({
+    month: entry.month,
+    title: eventMap.get(entry.event)?.title,
+    label: choiceLabel(entry.outcome?.split('-O')[0], entry.choice, continuingStartup),
+    result: entry.text,
+  }));
+  const meeting = s.phase2?.investorMeeting;
+  const negotiation = investorChoiceById(meeting?.choiceId);
+  if (negotiation?.decision === 'redirect') {
+    choices.push({ month: meeting.month, title: CHARACTER_EVENTS.investor.title, label: negotiation.label, result: negotiation.result });
+  }
+  for (const entry of s.phase2?.history ?? []) {
+    const choice = recordedPhase2Choice(entry);
+    choices.push({ month: entry.month, title: PHASE2_DATA.events[entry.eventId].title, label: choice.label, result: choice.result });
+  }
+  if (!choices.length) return '';
+  choices.sort((first, second) => first.month - second.month);
+  const entries = choices.map(entry => `<div class="log">
+    <small>${date(entry.month)}｜${esc(entry.title)}</small>
+    <b>${esc(entry.label)}</b>${esc(entry.result)}
   </div>`).join('');
-  return `<details class="panel details history"><summary>これまでの選択（${s.history.length}件）</summary>${entries}</details>`;
+  return `<details class="panel details history"><summary>これまでの選択（${choices.length}件）</summary>${entries}</details>`;
 }
 
-function statRows(s) {
-  return fields.map(key => `<div class="stat">
-    <div class="statline"><span>${esc(labels[key])}</span><b>${esc(s.stats[key])} / 100</b></div>
-    ${meter(s.stats[key])}
-  </div>`).join('');
+function experiences(s) {
+  const months = s.phase2?.history ?? [];
+  const broughtInCustomers = months.some(entry => entry.company?.revenue > 0 ||
+    recordedPhase2Choice(entry)?.action === 'pilot');
+  return [
+    s.flags.internship && 'スタートアップでインターンを経験した',
+    s.flags.customer_research && '見込み顧客の反応を調べた',
+    (s.flags.mentor_customer || s.flags.mentor_investor) && '先輩創業者から紹介を受けた',
+    s.history.some(entry => entry.outcome === 'ST003-C01-O01') && '共同創業者候補と役割・株式を話し合った',
+    (s.flags.paid_pilot || broughtInCustomers) && '顧客から代金を受け取った',
+    months.some(entry => entry.company?.raised > 0) && '外部の出資者から資金を調達した',
+    investorChoiceById(s.phase2?.investorMeeting?.choiceId)?.decision === 'redirect' && '条件の合わない投資家との交渉を切り上げた',
+  ].filter(Boolean);
 }
 
-function stats(s) {
-  return `<aside><details class="panel details"><summary>ステータス詳細</summary>
-    <div class="statline"><span>奨学金残高</span><b>${esc(s.stats.debt)}万円</b></div>${statRows(s)}
-  </details></aside>`;
+function experiencePanel(entries) {
+  if (!entries.length) return '';
+  return `<section class="panel experience-panel" aria-label="これまでの経験">
+    <h3>これまでの経験</h3>
+    <ul>${entries.map(entry => `<li>${esc(entry)}</li>`).join('')}</ul>
+  </section>`;
+}
+
+function personalFinances(s) {
+  return `<dl class="personal-finances">
+    <div><dt>手元資金</dt><dd>${esc(s.stats.cash)}万円</dd></div>
+    ${s.stats.debt > 0 ? `<div><dt>奨学金残高</dt><dd>${esc(s.stats.debt)}万円</dd></div>` : ''}
+  </dl>`;
 }
 
 function renderTitle() {
+  const woman = avatarId(state) === 'woman';
   app.innerHTML = `<section class="hero">
     <div class="scene hero-scene">
-      ${sceneImage(artwork.title, defaultArt.title)}
+      ${woman ? sceneImage(artwork.womanTitle, pointOfViewFallback) : sceneImage(artwork.title, defaultArt.title)}
       <h1 tabindex="-1">起業家人生</h1>
       <p class="hero-subtitle">スタートアップ人生シミュレーター</p>
     </div>
     <div class="hero-copy">
       <p>就活するか。起業するか。タイムラインには内定報告と資金調達のニュース。</p>
-      <p class="meta">就活編・約2〜4分</p>
     </div>
     <div class="hero-actions">
       <button class="primary" type="button" data-action="start"><span class="play-icon" aria-hidden="true"></span>はじめる</button>
@@ -210,48 +265,60 @@ function renderProfile(s) {
   };
   app.innerHTML = `<section class="panel profile-card">
     <h2 tabindex="-1">あなたのプロフィール</h2>
+    <fieldset class="avatar-picker"><legend>主人公</legend>
+      <div class="avatar-options">${Object.entries(avatars).map(([id, label]) => `<label>
+        <input type="radio" name="avatar" value="${id}"${avatarId(s) === id ? ' checked' : ''}>
+        <span><img src="${avatarPortrait(id)}" alt="">${label}</span>
+      </label>`).join('')}</div>
+    </fieldset>
     <p class="profile-bio">${esc(s.home)}で暮らす21歳。${esc(s.school)}で${esc(s.major)}を専攻している。${esc(family[s.family])}</p>
-    <dl class="profile-finances">
-      <div><dt>手元資金</dt><dd>${esc(s.stats.cash)}万円</dd></div>
-      <div><dt>奨学金残高</dt><dd>${esc(s.stats.debt)}万円</dd></div>
-    </dl>
+    ${personalFinances(s)}
     <div class="actions">${btn('引き直す')}${btn('この人物で始める', 'primary')}</div>
-    <details class="profile-details"><summary>ステータス詳細</summary>${statRows(s)}</details>
   </section>`;
+  for (const radio of app.querySelectorAll('input[name="avatar"]')) {
+    radio.onchange = () => { s.avatar = radio.value; save(); };
+  }
   const [reroll, start] = app.querySelectorAll('button');
-  reroll.onclick = () => showScreen(() => advance(() => state = profile(newSeed())));
+  reroll.onclick = () => showScreen(() => advance(() => state = { ...profile(newSeed()), avatar: avatarId(s) }));
   start.onclick = () => showScreen(() => advance(() => nextEvent(s)));
 }
 
 function hud(s) {
-  return `<div class="hud" aria-label="現在のステータス">
+  return `<div class="hud">
     <div class="hud-cell"><span class="symbol calendar" aria-hidden="true"></span><span class="hud-date">${date(s.months)}</span></div>
-    <div class="hud-cell"><span class="symbol coin" aria-hidden="true"></span><span class="hud-label">現預金</span><b>${esc(s.stats.cash)}万円</b></div>
-    <div class="hud-cell"><span class="symbol heart" aria-hidden="true"></span><span>健康</span>${meter(s.stats.health, 'health-bar')}<b>${esc(s.stats.health)}</b></div>
-    <div class="hud-cell"><span class="symbol star" aria-hidden="true"></span><span>幸福度</span>${meter(s.stats.happiness, 'happiness-bar')}<b>${esc(s.stats.happiness)}</b></div>
+    <div class="hud-cell"><span class="symbol coin" aria-hidden="true"></span><span class="hud-label">手元資金</span><b>${esc(s.stats.cash)}万円</b></div>
   </div>`;
 }
 
-function changeChips(changes) {
-  return changes.map(c => {
-    const direction = typeof c.value === 'number' ? Math.sign(c.value) : 0;
-    return `<span class="chip ${direction < 0 ? 'negative' : direction > 0 ? 'positive' : ''}">
-      ${esc(c.name)} ${direction > 0 ? '+' : ''}${esc(c.value)}${c.money ? '万円' : ''}
-    </span>`;
-  }).join('');
+function cashChanges(changes) {
+  const amounts = changes.filter(change => change.money);
+  if (!amounts.length) return '';
+  return `<div class="changes">${amounts.map(change => `<span class="chip ${change.value < 0 ? 'negative' : 'positive'}">
+    手元資金 ${change.value > 0 ? '+' : ''}${esc(change.value)}万円
+  </span>`).join('')}</div>`;
 }
 
-function briefResult(entry) {
-  const title = eventMap.get(entry.event).title;
+function briefResult(title, period, text, detail = '') {
   return `<section class="brief-result" aria-label="前の選択の結果" id="brief-result">
-    <div class="brief-header"><b>${esc(title)}の結果</b>
-      <span>${entry.elapsed ? `${entry.elapsed}カ月経過` : '時間経過なし'}</span></div>
-    <p>${esc(entry.text)}</p>
-    <div class="changes">${changeChips(entry.changes)}</div>
+    <div class="brief-header"><b>${esc(title)}</b><span>${esc(period)}</span></div>
+    <p>${esc(text)}</p>
+    ${detail}
   </section>`;
 }
 
+function recruitingMilestone(entry) {
+  return milestoneEvents.has(entry.event) || entry.outcome === 'ST007-C01-O01';
+}
+
+function milestoneBanner(title, setback = false) {
+  return `<header class="milestone-banner${setback ? ' milestone-banner--setback' : ''}">
+    <span>人生の節目</span>
+    <h2 tabindex="-1">${esc(title)}</h2>
+  </header>`;
+}
+
 function milestoneContext(s, eventId) {
+  if (eventId === 'ST007' && s.flags.mentor_customer) return '先輩創業者が紹介してくれた会社だ。試作品を使ってみた感想を聞くことになった。';
   if (eventId === 'ST008') {
     if (s.flags.cofounder_agreed) return '以前、役割と株式の考え方を話し合った相手だ。今度は卒業後にどう関わるかを決める。';
     if (s.flags.cofounder_unaligned) return '勢いでCEOとCTOを名乗った相手だ。卒業後の分担はまだ決めていない。';
@@ -262,13 +329,13 @@ function milestoneContext(s, eventId) {
   return '';
 }
 
-function eventResult(s, continuingStartup) {
-  const { choice, text, changes, elapsed, outcome } = s.result;
-  return `<p class="meta">選択：${esc(choiceLabel(outcome?.split('-O')[0], choice, continuingStartup))}</p>
+function eventResult(s, choice, milestone) {
+  const { text, changes, elapsed } = s.result;
+  return `${milestone ? '' : `<p class="meta">選択：${esc(choice)}</p>`}
     <p class="event-text">${esc(text)}</p>
-    <div class="changes">${changeChips(changes) || '<span class="chip">進路・経験を更新</span>'}</div>
+    ${cashChanges(changes)}
     <p class="meta">${elapsed ? `${elapsed}カ月経過` : '時間経過なし'}</p>
-    <div class="options">${btn(s.career === 'STUDENT' ? '次へ' : '就活編を終える', 'primary')}</div>`;
+    <div class="options">${btn('次へ', 'primary')}</div>`;
 }
 
 function eventOptions(e, continuingStartup, context) {
@@ -298,33 +365,35 @@ function renderEvent(s) {
   const e = eventMap.get(result ? s.result.event : s.pending);
   const continuingStartup = e.event_id === 'ST009' && pursuingStartup(s);
   const previous = s.history.at(-1);
-  const showBrief = !result && briefOutcomes.has(previous?.outcome);
+  const showBrief = !result && previous && !recruitingMilestone(previous);
+  const milestone = result && recruitingMilestone(s.result);
+  const outcome = s.result?.outcome;
+  const choice = result ? choiceLabel(outcome?.split('-O')[0], s.result.choice, continuingStartup) : '';
+  const title = continuingStartup ? '事業の続け方' : e.title;
   const label = result ? '選択の結果' : milestoneEvents.has(e.event_id) ? '進路の節目' : 'イベント';
   app.innerHTML = `${hud(s)}
-    <div class="chapter"><span>21歳・就活編</span><span>${s.history.length}回の選択</span></div>
-    <div class="progress" role="progressbar" aria-label="就活の経過" aria-valuemin="0" aria-valuemax="9" aria-valuenow="${s.months}"><i style="width:${s.months / 9 * 100}%"></i></div>
-    ${showBrief ? briefResult(previous) : ''}
-    <div class="layout">
-      <section class="panel event${result ? ' event--result' : ''}">
-        ${result ? '' : scene('event', artwork.events[e.event_id])}
-        <div class="event-content">
-          <div class="event-label">${label}</div>
-          <h2 tabindex="-1"${showBrief ? ' aria-describedby="brief-result"' : ''}>${esc(continuingStartup ? '事業の続け方' : e.title)}</h2>
-          ${result ? eventResult(s, continuingStartup) : eventOptions(e, continuingStartup, milestoneContext(s, e.event_id))}
-        </div>
-      </section>
-      ${stats(s)}
-    </div>${history(s)}`;
+    ${showBrief ? briefResult(`${eventMap.get(previous.event).title}の結果`,
+      previous.elapsed ? `${previous.elapsed}カ月経過` : '時間経過なし', previous.text, cashChanges(previous.changes)) : ''}
+    <section class="panel event${result ? ' event--result' : ''}">
+      ${result ? '' : recruitingScene(s, e)}
+      ${milestone ? milestoneBanner(outcome === 'ST007-C01-O01' ? '初めての売上' : choice,
+        ['ST008-C02-O01', 'ST008-C03-O01'].includes(outcome)) : ''}
+      <div class="event-content">
+        ${milestone ? '' : `<div class="event-label">${label}</div>
+        <h2 tabindex="-1"${showBrief ? ' aria-describedby="brief-result"' : ''}>${esc(title)}</h2>`}
+        ${result ? eventResult(s, choice, milestone) : eventOptions(e, continuingStartup, milestoneContext(s, e.event_id))}
+      </div>
+    </section>${experiencePanel(experiences(s))}${history(s)}`;
   if (result) {
     app.querySelector('.event button').onclick = () => showScreen(() => advance(() => nextEvent(s)));
   } else {
     for (const button of app.querySelectorAll('[data-choice]')) {
-      button.onclick = () => showScreen(() => advance(() => resolveChoice(s, button.dataset.choice)));
+      button.onclick = () => showScreen(() => advance(() => resolveChoice(s, button.dataset.choice)), true);
     }
   }
 }
 
-function renderEnding(s) {
+function renderCareerMilestone(s) {
   const founder = s.career === 'FOUNDER';
   const sideBusiness = s.flags.side_business;
   const artKey = founder ? (s.flags.student_leave ? 'leave' : 'founder')
@@ -340,28 +409,24 @@ function renderEnding(s) {
     : 'ここから事業検証が始まります。')
     : sideBusiness ? '安定した収入を確保しながら、事業を育てます。'
     : `${s.employer || '企業'}でキャリアを築いていきます。`;
-  const summary = [
-    ['現預金', s.stats.cash + '万円'], ['健康', s.stats.health + ' / 100'],
-    ['人脈', s.stats.network + ' / 100'], ['幸福度', s.stats.happiness + ' / 100'],
-  ];
+  const milestones = experiences(s);
   app.innerHTML = `<section class="ending">
-    ${scene('ending', artwork.endings[artKey], '就活編の結果')}
+    ${avatarId(s) === 'woman' ? scene('ending', pointOfViewFallback, { fallback: pointOfViewFallback, avatar: 'woman' })
+      : scene('ending', artwork.endings[artKey])}
+    ${milestoneBanner(title)}
     <div class="ending-body">
-      <h2 tabindex="-1">${esc(title)}</h2>
       <p class="ending-description">${esc(description)}</p>
-      <dl class="result-summary" aria-label="結果サマリー">
-        ${summary.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}
-      </dl>
+      ${personalFinances(s)}
       <p class="meta">${date(s.months)}｜${s.history.length}回の意思決定</p>
-      <div class="actions">${btn('第2章へ進む', 'primary')}${btn('もう一度プレイ')}${btn('結果をコピー')}</div>
+      <div class="actions">${btn(founder ? '事業検証へ' : '初出勤へ', 'primary')}${btn('もう一度プレイ')}${btn('結果をコピー')}</div>
     </div>
-  </section><div class="layout">${stats(s)}</div>${history(s)}`;
-  const [nextChapter, replay, copy] = app.querySelectorAll('.ending button');
-  nextChapter.onclick = () => showScreen(() => advance(() => startPhase2(s)));
+  </section>${experiencePanel(milestones)}${history(s)}`;
+  const [continueCareer, replay, copy] = app.querySelectorAll('.ending button');
+  continueCareer.onclick = () => showScreen(() => advance(() => startPhase2(s)));
   replay.onclick = () => showScreen(() => advance(() => state = profile(newSeed())));
   copy.onclick = async () => {
     try {
-      await navigator.clipboard.writeText(`起業家人生｜就活編\n${title}\n現預金 ${s.stats.cash}万円 / 人脈 ${s.stats.network} / 幸福度 ${s.stats.happiness}`);
+      await navigator.clipboard.writeText(['起業家人生', title, `手元資金 ${s.stats.cash}万円`, ...milestones].join('\n'));
       copy.textContent = 'コピーしました';
     } catch {
       warn('コピーできませんでした。結果を画面から選択してコピーしてください。');
@@ -373,8 +438,8 @@ function render() {
   toolbar.hidden = atTitle || !state;
   if (toolbar.hidden) renderTitle();
   else if (state.screen === 'profile') renderProfile(state);
-  else if (state.screen === 'ending') renderEnding(state);
   else if (state.phase2) renderPhase2(state);
+  else if (state.screen === 'ending' || (state.screen === 'result' && state.career !== 'STUDENT')) renderCareerMilestone(state);
   else renderEvent(state);
   setArtwork();
 }

@@ -81,9 +81,7 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
         assert reload_and_check(page, "event")["pending"] == "ST001"
         if mobile:
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
-            event_box = page.locator(".event").bounding_box()
-            stats_box = page.locator("aside").bounding_box()
-            assert stats_box["y"] >= event_box["y"] + event_box["height"]
+            expect(page.get_by_text("ステータス詳細", exact=True)).to_have_count(0)
 
         outcomes = {}
         seen = set()
@@ -101,25 +99,26 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
             result = after["history"][-1]
             assert result["event"] == event and result["month"] == before["months"]
             outcomes[event] = result["outcome"]
+            if event == "ST005" and choice in (1, 2):
+                assert result["elapsed"] == min(3, 9 - before["months"])
+            if event == "ST001":
+                assert after["months"] == 1 and after["stats"] != before["stats"]
+                reload_and_check(page, "event")
+                expect(page.get_by_text("1カ月経過")).to_be_visible()
+                page.locator(".history summary").click()
+                expect(page.locator(".history .log")).to_be_visible()
             if after["screen"] == "event":
                 assert after["pending"] != event
                 expect(page.locator(".brief-result")).to_contain_text(result["text"])
                 continue
-            assert after["screen"] == "result"
             assert after["months"] - before["months"] == result["elapsed"]
-            if event == "ST001":
-                assert after["months"] == 1
-                assert after["stats"] != before["stats"]
-                expect(page.get_by_text("1カ月経過")).to_be_visible()
-                reload_and_check(page, "result")
-                expect(page.get_by_text("1カ月経過")).to_be_visible()
-                page.locator(".history summary").click()
-                expect(page.locator(".history .log")).to_be_visible()
-            if event == "ST005" and choice in (1, 2):
-                assert result["elapsed"] == min(3, 9 - before["months"])
+            expect(page.locator(".milestone-banner h2")).to_be_visible()
             if after["career"] != "STUDENT":
-                page.get_by_role("button", name="就活編を終える").click()
+                assert after["screen"] == "ending"
+                action = "事業検証へ" if after["career"] == "FOUNDER" else "初出勤へ"
+                expect(page.get_by_role("button", name=action)).to_be_visible()
                 break
+            assert after["screen"] == "result"
             page.get_by_role("button", name="次へ", exact=True).click()
 
         title = page.get_by_role("heading", name=ending, exact=True)
@@ -128,7 +127,8 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
         expect(title).to_be_visible()
         page.get_by_role("button", name="結果をコピー").click()
         expect(page.get_by_role("button", name="コピーしました")).to_be_visible()
-        assert ending in page.evaluate("navigator.clipboard.readText()")
+        copied = page.evaluate("navigator.clipboard.readText()")
+        assert ending in copied and "手元資金" in copied and "幸福度" not in copied
         page.get_by_role("button", name="もう一度プレイ").click()
         expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
         page.once("dialog", lambda dialog: dialog.dismiss())

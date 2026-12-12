@@ -1,5 +1,5 @@
 function startPhase2(s) {
-  if (s.screen !== 'ending' || s.phase2 || !['EMPLOYEE', 'FOUNDER'].includes(s.career)) return;
+  if (!['ending', 'result'].includes(s.screen) || s.phase2 || !['EMPLOYEE', 'FOUNDER'].includes(s.career)) return;
   s.phase2 = {
     route: s.career === 'EMPLOYEE' ? 'employee' : 'founder',
     history: [],
@@ -46,6 +46,29 @@ function phase2Event(s) {
     id = months === 0 ? 'FD001' : months < 3 ? 'FD002' : 'FD004';
   }
   return { id, ...PHASE2_DATA.events[id] };
+}
+
+function recordedPhase2Choice(entry) {
+  const choice = PHASE2_DATA.events[entry.eventId].choices.find(item => item.id === entry.choiceId);
+  const investorChoice = investorChoiceById(entry.investorChoiceId);
+  return investorChoice ? { ...choice, label: investorChoice.label, result: `${investorChoice.result} ${choice.result}` } : choice;
+}
+
+function investorChoiceById(id) {
+  return CHARACTER_EVENTS.investor.choices.find(choice => choice.id === id);
+}
+
+function phase2Milestone(entry) {
+  if (!entry) return '';
+  if (entry.company?.closing) return '事業をたたむ';
+  if (entry.company?.raised) return '外部調達が決まった';
+  if (['FD002-C01', 'FD004-C03'].includes(entry.choiceId)) return '法人を設立した';
+  const careerMilestones = {
+    independent: '会社員から独立へ',
+    reemploy: '再就職へ',
+    restart: 'もう一度、起業する',
+  };
+  return careerMilestones[recordedPhase2Choice(entry).action] ?? '';
 }
 
 function phase2Salary(s, action) {
@@ -135,8 +158,8 @@ function phase2ApplyCareer(s, choice) {
   }
 }
 
-function choosePhase2(s, id) {
-  if (s.screen !== 'phase2-event' || phase2StopReason(s)) return;
+function choosePhase2(s, id, investorChoiceId) {
+  if (s.screen !== 'phase2-event' || phase2Finished(s)) return;
   const event = phase2Event(s);
   const choice = event.choices.find(item => item.id === id);
   if (!choice) return;
@@ -168,6 +191,7 @@ function choosePhase2(s, id) {
   s.phase2.history.push({
     eventId: event.id,
     choiceId: id,
+    ...(investorChoiceId ? { investorChoiceId } : {}),
     month: s.months,
     personal,
     company,
@@ -176,13 +200,39 @@ function choosePhase2(s, id) {
   s.screen = 'phase2-result';
 }
 
-function phase2StopReason(s) {
+function phase2Finished(s) {
   const { trialMonths } = PHASE2_DATA.settings;
-  if (s.phase2.history.length < trialMonths || s.phase2.route === 'between') return '';
-  return `${s.phase2.history.length}カ月の勤務・経営編を終えました。`;
+  return s.phase2.history.length >= trialMonths && s.phase2.route !== 'between';
+}
+
+function startsInvestorMeeting(s, choice) {
+  return choice?.action === 'fund' && avatarId(s) === 'woman' && !s.flags.mentor_investor && !s.phase2.investorMeeting;
+}
+
+function pendingInvestorMeeting(s) {
+  return s.phase2.investorMeeting && !s.phase2.investorMeeting.choiceId;
+}
+
+function resolvePhase2Choice(s, id) {
+  if (s.screen !== 'phase2-event' || pendingInvestorMeeting(s)) return;
+  const choice = phase2Event(s).choices.find(item => item.id === id);
+  if (startsInvestorMeeting(s, choice) && !phase2Statement(s, choice).reason) {
+    s.phase2.investorMeeting = { fundingChoiceId: id, month: s.months + 1 };
+    return;
+  }
+  choosePhase2(s, id);
+  if (s.screen === 'phase2-result' && !phase2Milestone(s.phase2.history.at(-1))) nextPhase2(s);
+}
+
+function finishInvestorMeeting(s, id) {
+  if (s.screen !== 'phase2-event' || !pendingInvestorMeeting(s)) return;
+  const choice = investorChoiceById(id);
+  if (!choice) return;
+  s.phase2.investorMeeting.choiceId = id;
+  if (choice.decision === 'fund') choosePhase2(s, s.phase2.investorMeeting.fundingChoiceId, id);
 }
 
 function nextPhase2(s) {
-  if (s.screen === 'phase2-result') s.screen = phase2StopReason(s) ? 'phase2-complete' : 'phase2-event';
-  else if (s.screen === 'phase2-complete' && !phase2StopReason(s)) s.screen = 'phase2-event';
+  if (s.screen === 'phase2-result') s.screen = phase2Finished(s) ? 'phase2-complete' : 'phase2-event';
+  else if (s.screen === 'phase2-complete' && !phase2Finished(s)) s.screen = 'phase2-event';
 }

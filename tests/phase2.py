@@ -13,10 +13,12 @@ def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
 
 
-def recruiting_ending(page, url, seed, choices):
+def recruiting_ending(page, url, seed, choices, *, woman=False):
     page.add_init_script(f"crypto.getRandomValues = x => {{ x[0] = {seed}; return x; }};")
     page.goto(url)
     button(page, "はじめる").click()
+    if woman:
+        page.locator(".avatar-options label").filter(has_text="女性").click()
     page.get_by_role("button", name=re.compile(r"^(?:就活を始める|この人物で始める)$")).click()
     for _ in range(10):
         event = saved(page)["pending"]
@@ -24,15 +26,16 @@ def recruiting_ending(page, url, seed, choices):
         page.locator(f'[data-choice="{event}-C{choice:02}"]').click()
         after = saved(page)
         if after["career"] != "STUDENT":
-            button(page, "就活編を終える").click()
+            if after["screen"] == "result":
+                button(page, "就活編を終える").click()
             return reload_and_check(page, "ending")
         if after["screen"] == "result":
             button(page, "次へ").click()
     raise AssertionError("Phase 1 did not reach an ending")
 
 
-def enter_chapter(page, ending, route):
-    button(page, "第2章へ進む").click()
+def enter_work(page, ending, route):
+    button(page, "初出勤へ" if route == "employee" else "事業検証へ").click()
     begin = reload_and_check(page, "phase2-event")
     assert begin["phase2"] == {"route": route, "history": []}
     assert begin["stats"] == ending["stats"]
@@ -41,6 +44,7 @@ def enter_chapter(page, ending, route):
     assert begin["employer"] == ending["employer"]
     assert begin["studentStatus"] == ending["studentStatus"]
     assert begin["company"] is None
+    expect(page.locator("#app")).not_to_contain_text(re.compile(r"就活編|第[0-9]+章|勤務・経営編"))
     if ending["studentStatus"] == "休学":
         assert begin["months"] == ending["months"]
     else:
@@ -53,7 +57,20 @@ def month(page, choice_id):
     for label in page.locator("[data-phase2-choice]").all_text_contents():
         assert "万円" not in label and "法人残高" not in label
     page.locator(f'[data-phase2-choice="{choice_id}"]').click()
-    after = reload_and_check(page, "phase2-result")
+    milestone = choice_id in {
+        "FD002-C01", "FD004-C03", "WK003-C03", "CO001-C03", "CO002-C03",
+        "CO001-C04", "CO002-C04", "CO003-C03", "RC001-C01", "RC001-C02",
+    }
+    expect(page.locator(".milestone-banner.is-revealing")).to_have_count(int(milestone))
+    if milestone:
+        after = reload_and_check(page, "phase2-result")
+        expect(page.locator(".milestone-banner h2")).to_be_visible()
+    else:
+        screen = "phase2-complete" if len(before["phase2"]["history"]) >= 5 else "phase2-event"
+        after = reload_and_check(page, screen)
+        expect(page.locator(".brief-result")).to_be_visible()
+        expect(button(page, "翌月へ")).to_have_count(0)
+        expect(button(page, "ここまでの歩みを見る")).to_have_count(0)
     entries = after["phase2"]["history"]
     assert len(entries) == len(before["phase2"]["history"]) + 1
     assert after["months"] == before["months"] + 1
@@ -92,26 +109,32 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
         ending = recruiting_ending(page, url, seed, choices)
         assert ending["employer"] == employer
         assert bool(ending["flags"].get("side_business")) == side_business
-        enter_chapter(page, ending, "employee")
+        enter_work(page, ending, "employee")
         expect(page.get_by_role("heading", name="初出勤、最初の一カ月")).to_be_visible()
-        expect(page.locator(".chapter")).to_contain_text(employer)
+        expect(page.locator(".career-header")).to_contain_text(employer)
         if side_business:
-            expect(page.locator(".chapter")).to_contain_text("副業あり")
+            expect(page.locator(".career-header")).to_contain_text("副業あり")
         first = month(page, "WK001-C01")
+        timeline = page.locator(".history")
+        expect(timeline).to_have_count(1)
+        timeline.locator("summary").click()
+        expect(timeline.locator(".log").first).to_contain_text("就活解禁")
+        expect(timeline.locator(".log").last).to_contain_text("初出勤、最初の一カ月")
         assert first["personal"]["salary"] == salary
         assert first["personal"]["after"] - first["personal"]["before"] == salary - 12
+        recap = page.locator(".brief-result")
+        expect(recap).to_contain_text("手順書のリンク")
+        expect(recap.get_by_role("heading", name="個人の収支")).to_be_hidden()
+        recap.get_by_text("収支の内訳", exact=True).click()
+        expect(recap.get_by_role("heading", name="個人の収支")).to_be_visible()
         if screenshots and not side_business and salary == 26:
             page.screenshot(path=screenshots / "phase2-390-work.png", full_page=True)
-        button(page, "翌月へ").click()
         month(page, "WK002-C01")
-        button(page, "翌月へ").click()
         month(page, "WK002-C01")
-        button(page, "翌月へ").click()
         if not side_business:
             expect(page.locator('[data-phase2-choice="WK003-C03"]')).to_be_disabled()
         month(page, "WK003-C02")
         assert saved(page)["flags"]["side_business"]
-        button(page, "翌月へ").click()
         if salary == 23:
             assert month(page, "WK003-C03")["personal"]["salary"] == 0
             assert saved(page)["phase2"]["route"] == "founder"
@@ -119,9 +142,7 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             assert month(page, "FD004-C01")["personal"]["income"] == 8
         else:
             month(page, "WK003-C01")
-            button(page, "翌月へ").click()
             month(page, "WK003-C01")
-        button(page, "第2章の結果を見る").click()
         assert len(reload_and_check(page, "phase2-complete")["phase2"]["history"]) == 6
         print(f"OK 勤務: {employer}{'・副業' if side_business else ''}")
     finally:
@@ -133,19 +154,17 @@ def founder(browser, url, *, leave, screenshots):
     try:
         ending = recruiting_ending(page, url, 2, {"ST001": 3, "ST009": 4 if leave else 3})
         assert (ending["studentStatus"] == "休学") == leave
-        enter_chapter(page, ending, "founder")
+        enter_work(page, ending, "founder")
         expect(page.get_by_role("heading", name="まだ法人のない事業")).to_be_visible()
         if leave:
-            expect(page.locator(".chapter")).to_contain_text("休学")
+            expect(page.locator(".career-header")).to_contain_text("休学")
         first = month(page, "FD001-C02")
         assert first["personal"]["income"] == 4 and first["personal"]["expense"] == 2
         assert first["company"] is None
-        button(page, "翌月へ").click()
         if leave:
             second = month(page, "FD002-C03")
             assert second["company"] is None
             assert second["personal"]["after"] == second["personal"]["before"]
-            button(page, "翌月へ").click()
             month(page, "FD002-C03")
         else:
             second = month(page, "FD002-C01")
@@ -159,15 +178,11 @@ def founder(browser, url, *, leave, screenshots):
             button(page, "翌月へ").click()
             third = month(page, "FD003-C01")
             assert third["personal"]["income"] == 0 and third["company"]["after"] == 11
-        button(page, "翌月へ").click()
         if leave:
-            for index in range(3):
+            for _ in range(3):
                 month(page, "FD004-C02")
-                if index < 2:
-                    button(page, "翌月へ").click()
         else:
             month(page, "CO001-C02")
-            button(page, "翌月へ").click()
             expect(page.get_by_text("シード調達の条件", exact=False)).to_contain_text("2,000万円")
             funding = month(page, "CO001-C03")
             assert funding["company"]["raised"] == 2000
@@ -176,6 +191,7 @@ def founder(browser, url, *, leave, screenshots):
             assert funding["personal"]["income"] == 0
             assert funding["personal"]["founderPay"] == 30
             expect(page.get_by_text("創業者持分 100% → 80%", exact=False)).to_be_visible()
+            expect(page.locator(".experience-panel")).to_contain_text("外部の出資者から資金を調達した")
             if screenshots:
                 page.screenshot(path=screenshots / "phase2-390-funding.png", full_page=True)
             button(page, "翌月へ").click()
@@ -184,7 +200,6 @@ def founder(browser, url, *, leave, screenshots):
             assert expansion["company"]["expense"] == 430
             assert expansion["company"]["raised"] == 0
             assert saved(page)["company"]["ownershipPct"] == 80
-        button(page, "第2章の結果を見る").click()
         assert len(reload_and_check(page, "phase2-complete")["phase2"]["history"]) == 6
         print(f"OK 事業検証: {'休学して検証継続' if leave else '設立前後の収支'}")
     finally:
@@ -202,14 +217,18 @@ def cash_limit_and_old_save(browser, url, legacy_html):
             ending = recruiting_ending(page, old_url, 1, {"ST001": 3, "ST009": 3})
             page.goto(url)
             assert saved(page) == ending
+            expect(button(page, "事業検証へ")).to_be_visible()
+            page.evaluate("() => { state.screen = 'result'; save(); }")
+            reload_and_check(page, "result")
+            expect(button(page, "事業検証へ")).to_be_visible()
         else:
             ending = recruiting_ending(page, url, 1, {"ST001": 3, "ST009": 3})
-        enter_chapter(page, ending, "founder")
+        enter_work(page, ending, "founder")
         month(page, "FD001-C01")
-        button(page, "翌月へ").click()
         expect(page.locator('[data-phase2-choice="FD002-C01"]')).to_be_disabled()
         before = saved(page)
         assert before["stats"]["cash"] == 0 and before["company"] is None
+        expect(page.locator('[data-phase2-choice="FD002-C01"]')).to_contain_text("個人資金が足りません")
         month(page, "FD002-C03")
         assert saved(page)["stats"]["cash"] == 0
         print("OK 資金不足では出資を選べない。旧版の就活結果からも開始可能")
@@ -221,14 +240,14 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
     page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
     try:
         ending = recruiting_ending(page, url, 2, {"ST001": 3, "ST009": 3})
-        enter_chapter(page, ending, "founder")
-        for choice in ("FD001-C03", "FD002-C01", "FD003-C01"):
-            month(page, choice)
-            button(page, "翌月へ").click()
+        enter_work(page, ending, "founder")
+        month(page, "FD001-C03")
+        month(page, "FD002-C01")
+        button(page, "翌月へ").click()
+        month(page, "FD003-C01")
         if restart:
             for _ in range(2):
                 month(page, "CO001-C01")
-                button(page, "翌月へ").click()
             before = saved(page)
             assert len(before["phase2"]["history"]) == 5
             company = before["company"]
@@ -247,14 +266,18 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
             closure["company"]["payout"] * closure["company"]["ownershipBefore"] / 100, 2
         )
         assert saved(page)["career"] == "BETWEEN_JOBS"
+        expect(page.locator(".milestone-banner--setback h2")).to_have_text("事業をたたむ")
+        if screenshots and restart:
+            page.screenshot(path=screenshots / "phase2-390-closure.png", full_page=True)
         button(page, "翌月へ").click()
         expect(page.get_by_text("次の足場を作る")).to_be_visible()
         if screenshots and restart:
             page.screenshot(path=screenshots / "phase2-recovery.png", full_page=True)
         month(page, "RC001-C02" if restart else "RC001-C01")
         assert saved(page)["career"] == ("FOUNDER" if restart else "EMPLOYEE")
-        button(page, "第2章の結果を見る").click()
+        button(page, "ここまでの歩みを見る").click()
         finished = reload_and_check(page, "phase2-complete")
+        expect(page.get_by_role("heading", name="ここまでの歩み")).to_be_visible()
         assert len(finished["phase2"]["history"]) == (7 if restart else 6)
         expect(page.get_by_text("撤退した事業")).to_be_visible()
         print(f"OK 清算と{'再起業' if restart else '再就職'}")
@@ -266,17 +289,21 @@ def resume_three_month_save(browser, url):
     page = browser.new_page()
     try:
         ending = recruiting_ending(page, url, 42, {})
-        enter_chapter(page, ending, "employee")
+        enter_work(page, ending, "employee")
         for choice in ("WK001-C01", "WK002-C01", "WK002-C01"):
             month(page, choice)
-            button(page, "翌月へ").click()
+        page.evaluate("""() => { state.screen = 'phase2-result'; save(); }""")
+        legacy_result = reload_and_check(page, "phase2-result")
+        expect(page.get_by_role("heading", name="月末の結果")).to_be_visible()
+        button(page, "翌月へ").click()
+        assert saved(page)["phase2"] == legacy_result["phase2"]
         page.evaluate("""() => {
             state.screen = 'phase2-complete';
             state.phase2.history.forEach(entry => delete entry.personal.distribution);
             save();
         }""")
         before = reload_and_check(page, "phase2-complete")
-        button(page, "第2章を続ける").click()
+        button(page, "続きを遊ぶ").click()
         after = reload_and_check(page, "phase2-event")
         assert after["phase2"] == before["phase2"]
         assert after["stats"] == before["stats"]
@@ -292,19 +319,84 @@ def seed_readiness(browser, url):
     try:
         ending = recruiting_ending(page, url, 2, {"ST001": 3, "ST007": 2, "ST009": 3})
         assert not ending["flags"].get("paid_pilot")
-        enter_chapter(page, ending, "founder")
+        enter_work(page, ending, "founder")
         for choice in ("FD001-C03", "FD002-C03", "FD002-C01"):
             month(page, choice)
-            button(page, "翌月へ").click()
+        button(page, "翌月へ").click()
         offer = page.locator('[data-phase2-choice="CO001-C03"]')
         expect(offer).to_be_disabled()
         expect(offer).to_contain_text("販売実績")
         month(page, "CO001-C02")
-        button(page, "翌月へ").click()
         expect(offer).to_be_enabled()
+        expect(page.locator(".milestone-context")).to_contain_text("販売実績ができたので、シード調達に進めます")
+        expect(page.locator(".experience-panel")).to_contain_text("顧客から代金を受け取った")
         print("OK 販売実績を作るとシード調達が解放される")
     finally:
         page.close()
+
+
+def investor_routes(browser, url, screenshots):
+    for mentor_choice in (1, 2):
+        page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
+        try:
+            plan = {"ST001": 3, "ST011": mentor_choice, "ST006": 3, "ST009": 3, "ST010": 2}
+            ending = recruiting_ending(page, url, 2, plan, woman=True)
+            assert ending["avatar"] == "woman" and ending["career"] == "FOUNDER"
+            events = [entry["event"] for entry in ending["history"]]
+            assert events[:2] == ["ST001", "ST011"] and events.count("ST011") == 1
+            assert ending["history"][1]["elapsed"] == 0
+            if mentor_choice == 1:
+                assert events[2] == "ST007" and ending["flags"]["mentor_customer"]
+            else:
+                assert ending["flags"]["mentor_investor"]
+            expect(page.locator(".scene-portrait")).to_have_attribute("src", "assets/characters/player-woman.png")
+            enter_work(page, ending, "founder")
+            month(page, "FD001-C03")
+            month(page, "FD002-C01")
+            button(page, "翌月へ").click()
+            month(page, "FD003-C01")
+            offer = page.locator('[data-phase2-choice="CO001-C03"]')
+            expect(offer).to_be_enabled()
+            if mentor_choice == 2:
+                expect(page.locator(".milestone-context")).to_contain_text("先輩が紹介してくれた投資家")
+                assert month(page, "CO001-C03")["company"]["raised"] == 2000
+                assert "investorMeeting" not in saved(page)["phase2"]
+                continue
+
+            before = saved(page)
+            expect(offer).to_have_text("投資家と面談する")
+            offer.click()
+            meeting = reload_and_check(page, "phase2-event")
+            assert meeting["months"] == before["months"] and meeting["company"] == before["company"]
+            assert meeting["phase2"]["history"] == before["phase2"]["history"]
+            expect(page.get_by_role("heading", name="投資面談の帰り際")).to_be_visible()
+            expect(page.locator(".illustrated-event img")).to_have_attribute("src", "assets/events/CO004.png")
+            page.wait_for_function("document.querySelector('.illustrated-event img').naturalWidth > 0")
+            if screenshots:
+                page.screenshot(path=screenshots / "390-investor-meeting.png", full_page=True)
+
+            for index in (1, 2, 3):
+                if index > 1:
+                    page.evaluate("saveState => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(saveState))", meeting)
+                    page.reload()
+                choice_id = f"CO004-C0{index}"
+                page.locator(f'[data-investor-choice="{choice_id}"]').click()
+                if index == 3:
+                    after = reload_and_check(page, "phase2-event")
+                    assert after["months"] == before["months"] and after["company"] == before["company"]
+                    assert after["phase2"]["history"] == before["phase2"]["history"]
+                    expect(offer).to_have_text("別の投資家からシード調達を受ける")
+                    expect(page.locator(".history .log").last).to_contain_text("交渉を切り上げ")
+                    assert month(page, "CO001-C03")["company"]["raised"] == 2000
+                else:
+                    after = reload_and_check(page, "phase2-result")
+                    assert after["months"] == before["months"] + 1
+                    entry = after["phase2"]["history"][-1]
+                    assert entry["company"]["raised"] == 2000 and entry["company"]["ownershipAfter"] == 80
+                    assert entry["investorChoiceId"] == choice_id
+        finally:
+            page.close()
+    print("OK 女性主人公の先輩紹介、投資面談3分岐、別の投資家からの調達、保存再開")
 
 
 if __name__ == "__main__":
@@ -328,5 +420,6 @@ if __name__ == "__main__":
             withdrawal_and_recovery(browser, url, restart=True, screenshots=args.screenshots)
             resume_three_month_save(browser, url)
             seed_readiness(browser, url)
+            investor_routes(browser, url, args.screenshots)
         finally:
             browser.close()
