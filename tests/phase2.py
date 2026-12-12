@@ -13,14 +13,12 @@ def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
 
 
-def recruiting_ending(page, url, seed, choices, *, woman=False):
+def recruiting_ending(page, url, seed, choices):
     page.add_init_script(f"crypto.getRandomValues = x => {{ x[0] = {seed}; return x; }};")
     page.goto(url)
     button(page, "はじめる").click()
-    if woman:
-        page.locator(".avatar-options label").filter(has_text="女性").click()
     page.get_by_role("button", name=re.compile(r"^(?:就活を始める|この人物で始める)$")).click()
-    for _ in range(10):
+    for _ in range(11):
         event = saved(page)["pending"]
         choice = choices.get(event, 1)
         page.locator(f'[data-choice="{event}-C{choice:02}"]').click()
@@ -121,7 +119,8 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
         expect(timeline.locator(".log").first).to_contain_text("就活解禁")
         expect(timeline.locator(".log").last).to_contain_text("初出勤、最初の一カ月")
         assert first["personal"]["salary"] == salary
-        assert first["personal"]["after"] - first["personal"]["before"] == salary - 12
+        assert first["personal"]["livingCost"] == 15
+        assert first["personal"]["after"] - first["personal"]["before"] == salary - 15
         recap = page.locator(".brief-result")
         expect(recap).to_contain_text("手順書のリンク")
         expect(recap.get_by_role("heading", name="個人の収支")).to_be_hidden()
@@ -164,7 +163,7 @@ def founder(browser, url, *, leave, screenshots):
         if leave:
             second = month(page, "FD002-C03")
             assert second["company"] is None
-            assert second["personal"]["after"] == second["personal"]["before"]
+            assert second["personal"]["after"] - second["personal"]["before"] == -3
             month(page, "FD002-C03")
         else:
             second = month(page, "FD002-C01")
@@ -222,15 +221,16 @@ def cash_limit_and_old_save(browser, url, legacy_html):
             reload_and_check(page, "result")
             expect(button(page, "事業検証へ")).to_be_visible()
         else:
-            ending = recruiting_ending(page, url, 1, {"ST001": 3, "ST009": 3})
+            ending = recruiting_ending(page, url, 513, {"ST001": 3, "ST007": 2, "ST009": 3})
         enter_work(page, ending, "founder")
-        month(page, "FD001-C01")
+        first = month(page, "FD001-C01")
+        assert first["personal"]["livingCost"] == (12 if legacy_html else 4)
         expect(page.locator('[data-phase2-choice="FD002-C01"]')).to_be_disabled()
         before = saved(page)
-        assert before["stats"]["cash"] == 0 and before["company"] is None
+        assert before["company"] is None
         expect(page.locator('[data-phase2-choice="FD002-C01"]')).to_contain_text("個人資金が足りません")
         month(page, "FD002-C03")
-        assert saved(page)["stats"]["cash"] == 0
+        assert saved(page)["stats"]["cash"] == before["stats"]["cash"] + (0 if legacy_html else 8)
         print("OK 資金不足では出資を選べない。旧版の就活結果からも開始可能")
     finally:
         page.close()
@@ -242,6 +242,7 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
         ending = recruiting_ending(page, url, 2, {"ST001": 3, "ST009": 3})
         enter_work(page, ending, "founder")
         month(page, "FD001-C03")
+        expect(page.locator(".brief-result")).to_contain_text("生活費の一部に充てた")
         month(page, "FD002-C01")
         button(page, "翌月へ").click()
         month(page, "FD003-C01")
@@ -340,7 +341,7 @@ def investor_routes(browser, url, screenshots):
         page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
         try:
             plan = {"ST001": 3, "ST011": mentor_choice, "ST006": 3, "ST009": 3, "ST010": 2}
-            ending = recruiting_ending(page, url, 2, plan, woman=True)
+            ending = recruiting_ending(page, url, 12, plan)
             assert ending["avatar"] == "woman" and ending["career"] == "FOUNDER"
             events = [entry["event"] for entry in ending["history"]]
             assert events[:2] == ["ST001", "ST011"] and events.count("ST011") == 1
@@ -399,6 +400,35 @@ def investor_routes(browser, url, screenshots):
     print("OK 女性主人公の先輩紹介、投資面談3分岐、別の投資家からの調達、保存再開")
 
 
+def starting_background_routes(browser, url):
+    examples = ((2, "savings", 15), (513, "family-home", 4), (1094, "work-contact", 12))
+    no_sale_plan = {"ST001": 3, "ST007": 2, "ST009": 3}
+    runways = {}
+    for seed, background, cost in examples:
+        page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
+        try:
+            ending = recruiting_ending(page, url, seed, no_sale_plan)
+            assert ending["background"] == background
+            assert not ending["flags"].get("paid_pilot")
+            if background == "work-contact":
+                assert [item["event"] for item in ending["history"][:2]] == ["ST001", "ST007"]
+            after = enter_work(page, ending, "founder")
+            assert after["background"] == background
+            first = month(page, "FD001-C01")["personal"]
+            assert first["livingCost"] == cost
+            assert first["after"] == first["before"] - cost
+            runways[background] = first["before"] / cost
+            incorporate = page.locator('[data-phase2-choice="FD002-C01"]')
+            if background == "savings":
+                expect(incorporate).to_be_enabled()
+            if background == "family-home":
+                expect(incorporate).to_be_disabled()
+        finally:
+            page.close()
+    assert runways["family-home"] > runways["savings"] > runways["work-contact"]
+    print("OK 3つの生活背景の月額負担、手元資金による法人化の違い、顧客候補への接点")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium")
@@ -421,5 +451,6 @@ if __name__ == "__main__":
             resume_three_month_save(browser, url)
             seed_readiness(browser, url)
             investor_routes(browser, url, args.screenshots)
+            starting_background_routes(browser, url)
         finally:
             browser.close()

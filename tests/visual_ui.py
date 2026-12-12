@@ -158,21 +158,25 @@ def check_character_profile(browser, url):
 def check_avatar_art(browser, url, directory):
     page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     try:
-        page.add_init_script("crypto.getRandomValues = x => { x[0] = 2; return x; };")
+        page.add_init_script("const rolls = [2, 4400]; crypto.getRandomValues = x => { x[0] = rolls.shift(); return x; };")
         page.goto(url)
         button(page, "はじめる").click()
-        original = saved(page)
-        woman = page.get_by_role("radio", name="女性", exact=True)
-        page.locator(".avatar-options label").filter(has_text="女性").click()
-        expect(woman).to_be_checked()
-        assert saved(page) == {**original, "avatar": "woman"}
+        assert saved(page)["avatar"] == "man" and saved(page)["background"] == "savings"
+        expect(page.get_by_role("img", name="男性の主人公")).to_be_visible()
+        expect(page.locator(".profile-context")).to_contain_text("バイトで貯めた一人暮らし")
+        assert page.evaluate("""() => new Set([2, 12, 513, 516, 1088, 1094].map(seed => {
+            const person = profile(seed);
+            return person.avatar + ':' + person.background;
+        })).size""") == 6
         button(page, "引き直す").click()
         page.reload()
-        expect(woman).to_be_checked()
-        expect(page.locator(".avatar-options img")).to_have_count(2)
-        page.wait_for_function("Array.from(document.querySelectorAll('.avatar-options img')).every(i => i.naturalWidth > 0)")
+        assert saved(page)["avatar"] == "woman" and saved(page)["background"] == "family-home"
+        expect(page.get_by_role("img", name="女性の主人公")).to_be_visible()
+        expect(page.locator(".profile-context")).to_contain_text("実家から通う学生")
+        expect(page.get_by_role("radio")).to_have_count(0)
+        page.wait_for_function("document.querySelector('.profile-intro img').naturalWidth > 0")
         check_layout(page)
-        screenshot(page, directory, 390, "avatar-selection")
+        screenshot(page, directory, 390, "random-profile")
 
         button(page, "タイトル").click()
         expect(page.locator(".hero-scene img")).to_have_attribute("src", "assets/title/dusk-woman.png")
@@ -193,7 +197,7 @@ def check_avatar_art(browser, url, directory):
             page.evaluate("""event => { state.screen = 'event'; state.pending = event; render(); }""", event)
             expect(image).to_have_attribute("src", f"assets/events/first-person/{event}.png")
             page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
-        print("OK 主人公の切り替え・再開・引き直し、女性主人公の全イベント絵と先輩の紹介")
+        print("OK 男女と生活背景の6通りの組み合わせ、人物ごとの引き直し、女性主人公の絵と先輩の紹介")
     finally:
         page.close()
 
@@ -211,8 +215,10 @@ def check_event_artwork(browser, url, directory):
             button(page, "この人物で始める").click()
             image = page.locator(".event-scene img")
             for _ in range(10):
-                event_id = saved(page)["pending"]
-                source = f"assets/events/{event_id}.png"
+                current = saved(page)
+                event_id = current["pending"]
+                perspective = "first-person/" if current["avatar"] == "woman" and event_id != "ST011" else ""
+                source = f"assets/events/{perspective}{event_id}.png"
                 expect(image).to_have_attribute("src", source)
                 page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
                 check_layout(page)
@@ -228,7 +234,7 @@ def check_event_artwork(browser, url, directory):
                     expect(page.locator(".experience-panel")).to_contain_text("顧客から代金を受け取った")
                     screenshot(page, directory, 390, "milestone-paid-pilot")
                 if event_id == "ST009":
-                    expect(page.locator(".milestone-context")).to_have_count(0)
+                    expect(page.locator(".milestone-context")).to_have_count(int(bool(current["flags"].get("paid_pilot"))))
                 choice = choices.get(event_id, 1)
                 page.locator(f'[data-choice="{event_id}-C{choice:02}"]').click()
                 after = saved(page)
@@ -259,8 +265,8 @@ def check_event_artwork(browser, url, directory):
             assert saved(page)["screen"] == "ending"
         finally:
             page.close()
-    assert seen == {f"ST{index:03}" for index in range(1, 11)}, seen
-    print("OK 全10イベントの画像、短い結果の保存復元、節目での過去の選択")
+    assert seen == {f"ST{index:03}" for index in range(1, 12)}, seen
+    print("OK 在学中の全11イベントの画像、短い結果の保存復元、節目での過去の選択")
 
 
 def check_all_choices(browser, url):
@@ -328,6 +334,7 @@ def check_missing_art(browser, url):
     for missing_fallback in (False, True):
         page = browser.new_page()
         try:
+            page.add_init_script("crypto.getRandomValues = x => { x[0] = 2; return x; };")
             page.route("**/assets/events/ST001.png", lambda route: route.abort())
             if missing_fallback:
                 page.route("**/assets/placeholders/career-desk.png", lambda route: route.abort())
@@ -361,11 +368,12 @@ def check_legacy_save(browser, url, legacy_html):
         page.get_by_role("button", name=re.compile(r"^(?:就活を始める|この人物で始める)$")).click()
         page.locator("[data-choice]").first.click()
         before = saved(page)
-        assert before["screen"] == "result"
+        assert before["screen"] in ("result", "event")
         page.goto(url)
         expect(page.get_by_text("1カ月経過")).to_be_visible()
         assert saved(page) == before
-        button(page, "次へ").click()
+        if before["screen"] == "result":
+            button(page, "次へ").click()
         assert saved(page)["history"] == before["history"]
         print("OK 公開版の保存を新UIで再開")
     finally:
