@@ -48,6 +48,23 @@ function phase2Event(s) {
   return { id, ...PHASE2_DATA.events[id] };
 }
 
+function recordedPhase2Choice(entry) {
+  return PHASE2_DATA.events[entry.eventId].choices.find(choice => choice.id === entry.choiceId);
+}
+
+function phase2Milestone(entry) {
+  if (!entry) return '';
+  if (entry.company?.closing) return '事業をたたむ';
+  if (entry.company?.raised) return '外部調達が決まった';
+  if (['FD002-C01', 'FD004-C03'].includes(entry.choiceId)) return '法人を設立した';
+  const careerMilestones = {
+    independent: '会社員から独立へ',
+    reemploy: '再就職へ',
+    restart: 'もう一度、起業する',
+  };
+  return careerMilestones[recordedPhase2Choice(entry).action] ?? '';
+}
+
 function phase2Salary(s, action) {
   const { largeSalary, startupSalary, defaultSalary } = PHASE2_DATA.settings;
   if (action === 'reemploy') return defaultSalary;
@@ -180,6 +197,11 @@ function phase2StopReason(s) {
   const { trialMonths } = PHASE2_DATA.settings;
   if (s.phase2.history.length < trialMonths || s.phase2.route === 'between') return '';
   return `${s.phase2.history.length}カ月の勤務・経営編を終えました。`;
+}
+
+function resolvePhase2Choice(s, id) {
+  choosePhase2(s, id);
+  if (s.screen === 'phase2-result' && !phase2Milestone(s.phase2.history.at(-1))) nextPhase2(s);
 }
 
 function nextPhase2(s) {

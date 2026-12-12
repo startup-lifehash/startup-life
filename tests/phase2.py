@@ -53,7 +53,20 @@ def month(page, choice_id):
     for label in page.locator("[data-phase2-choice]").all_text_contents():
         assert "万円" not in label and "法人残高" not in label
     page.locator(f'[data-phase2-choice="{choice_id}"]').click()
-    after = reload_and_check(page, "phase2-result")
+    milestone = choice_id in {
+        "FD002-C01", "FD004-C03", "WK003-C03", "CO001-C03", "CO002-C03",
+        "CO001-C04", "CO002-C04", "CO003-C03", "RC001-C01", "RC001-C02",
+    }
+    expect(page.locator(".milestone-banner.is-revealing")).to_have_count(int(milestone))
+    if milestone:
+        after = reload_and_check(page, "phase2-result")
+        expect(page.locator(".milestone-banner h2")).to_be_visible()
+    else:
+        screen = "phase2-complete" if len(before["phase2"]["history"]) >= 5 else "phase2-event"
+        after = reload_and_check(page, screen)
+        expect(page.locator(".brief-result")).to_be_visible()
+        expect(button(page, "翌月へ")).to_have_count(0)
+        expect(button(page, "第2章の結果を見る")).to_have_count(0)
     entries = after["phase2"]["history"]
     assert len(entries) == len(before["phase2"]["history"]) + 1
     assert after["months"] == before["months"] + 1
@@ -100,18 +113,19 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
         first = month(page, "WK001-C01")
         assert first["personal"]["salary"] == salary
         assert first["personal"]["after"] - first["personal"]["before"] == salary - 12
+        recap = page.locator(".brief-result")
+        expect(recap).to_contain_text("手順書のリンク")
+        expect(recap.get_by_role("heading", name="個人の収支")).to_be_hidden()
+        recap.get_by_text("収支の内訳", exact=True).click()
+        expect(recap.get_by_role("heading", name="個人の収支")).to_be_visible()
         if screenshots and not side_business and salary == 26:
             page.screenshot(path=screenshots / "phase2-390-work.png", full_page=True)
-        button(page, "翌月へ").click()
         month(page, "WK002-C01")
-        button(page, "翌月へ").click()
         month(page, "WK002-C01")
-        button(page, "翌月へ").click()
         if not side_business:
             expect(page.locator('[data-phase2-choice="WK003-C03"]')).to_be_disabled()
         month(page, "WK003-C02")
         assert saved(page)["flags"]["side_business"]
-        button(page, "翌月へ").click()
         if salary == 23:
             assert month(page, "WK003-C03")["personal"]["salary"] == 0
             assert saved(page)["phase2"]["route"] == "founder"
@@ -119,9 +133,7 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             assert month(page, "FD004-C01")["personal"]["income"] == 8
         else:
             month(page, "WK003-C01")
-            button(page, "翌月へ").click()
             month(page, "WK003-C01")
-        button(page, "第2章の結果を見る").click()
         assert len(reload_and_check(page, "phase2-complete")["phase2"]["history"]) == 6
         print(f"OK 勤務: {employer}{'・副業' if side_business else ''}")
     finally:
@@ -140,12 +152,10 @@ def founder(browser, url, *, leave, screenshots):
         first = month(page, "FD001-C02")
         assert first["personal"]["income"] == 4 and first["personal"]["expense"] == 2
         assert first["company"] is None
-        button(page, "翌月へ").click()
         if leave:
             second = month(page, "FD002-C03")
             assert second["company"] is None
             assert second["personal"]["after"] == second["personal"]["before"]
-            button(page, "翌月へ").click()
             month(page, "FD002-C03")
         else:
             second = month(page, "FD002-C01")
@@ -159,15 +169,11 @@ def founder(browser, url, *, leave, screenshots):
             button(page, "翌月へ").click()
             third = month(page, "FD003-C01")
             assert third["personal"]["income"] == 0 and third["company"]["after"] == 11
-        button(page, "翌月へ").click()
         if leave:
-            for index in range(3):
+            for _ in range(3):
                 month(page, "FD004-C02")
-                if index < 2:
-                    button(page, "翌月へ").click()
         else:
             month(page, "CO001-C02")
-            button(page, "翌月へ").click()
             expect(page.get_by_text("シード調達の条件", exact=False)).to_contain_text("2,000万円")
             funding = month(page, "CO001-C03")
             assert funding["company"]["raised"] == 2000
@@ -185,7 +191,6 @@ def founder(browser, url, *, leave, screenshots):
             assert expansion["company"]["expense"] == 430
             assert expansion["company"]["raised"] == 0
             assert saved(page)["company"]["ownershipPct"] == 80
-        button(page, "第2章の結果を見る").click()
         assert len(reload_and_check(page, "phase2-complete")["phase2"]["history"]) == 6
         print(f"OK 事業検証: {'休学して検証継続' if leave else '設立前後の収支'}")
     finally:
@@ -207,7 +212,6 @@ def cash_limit_and_old_save(browser, url, legacy_html):
             ending = recruiting_ending(page, url, 1, {"ST001": 3, "ST009": 3})
         enter_chapter(page, ending, "founder")
         month(page, "FD001-C01")
-        button(page, "翌月へ").click()
         expect(page.locator('[data-phase2-choice="FD002-C01"]')).to_be_disabled()
         before = saved(page)
         assert before["stats"]["cash"] == 0 and before["company"] is None
@@ -224,13 +228,13 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
     try:
         ending = recruiting_ending(page, url, 2, {"ST001": 3, "ST009": 3})
         enter_chapter(page, ending, "founder")
-        for choice in ("FD001-C03", "FD002-C01", "FD003-C01"):
-            month(page, choice)
-            button(page, "翌月へ").click()
+        month(page, "FD001-C03")
+        month(page, "FD002-C01")
+        button(page, "翌月へ").click()
+        month(page, "FD003-C01")
         if restart:
             for _ in range(2):
                 month(page, "CO001-C01")
-                button(page, "翌月へ").click()
             before = saved(page)
             assert len(before["phase2"]["history"]) == 5
             company = before["company"]
@@ -249,6 +253,9 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
             closure["company"]["payout"] * closure["company"]["ownershipBefore"] / 100, 2
         )
         assert saved(page)["career"] == "BETWEEN_JOBS"
+        expect(page.locator(".milestone-banner--setback h2")).to_have_text("事業をたたむ")
+        if screenshots and restart:
+            page.screenshot(path=screenshots / "phase2-390-closure.png", full_page=True)
         button(page, "翌月へ").click()
         expect(page.get_by_text("次の足場を作る")).to_be_visible()
         if screenshots and restart:
@@ -271,7 +278,11 @@ def resume_three_month_save(browser, url):
         enter_chapter(page, ending, "employee")
         for choice in ("WK001-C01", "WK002-C01", "WK002-C01"):
             month(page, choice)
-            button(page, "翌月へ").click()
+        page.evaluate("""() => { state.screen = 'phase2-result'; save(); }""")
+        legacy_result = reload_and_check(page, "phase2-result")
+        expect(page.get_by_role("heading", name="月末の結果")).to_be_visible()
+        button(page, "翌月へ").click()
+        assert saved(page)["phase2"] == legacy_result["phase2"]
         page.evaluate("""() => {
             state.screen = 'phase2-complete';
             state.phase2.history.forEach(entry => delete entry.personal.distribution);
@@ -297,12 +308,11 @@ def seed_readiness(browser, url):
         enter_chapter(page, ending, "founder")
         for choice in ("FD001-C03", "FD002-C03", "FD002-C01"):
             month(page, choice)
-            button(page, "翌月へ").click()
+        button(page, "翌月へ").click()
         offer = page.locator('[data-phase2-choice="CO001-C03"]')
         expect(offer).to_be_disabled()
         expect(offer).to_contain_text("販売実績")
         month(page, "CO001-C02")
-        button(page, "翌月へ").click()
         expect(offer).to_be_enabled()
         expect(page.locator(".milestone-context")).to_contain_text("販売実績ができたので、シード調達に進めます")
         expect(page.locator(".experience-panel")).to_contain_text("顧客から代金を受け取った")

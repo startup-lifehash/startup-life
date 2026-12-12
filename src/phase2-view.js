@@ -36,7 +36,7 @@ function phase2Route(s) {
   return `${s.employer || '会社員'}${s.flags.side_business ? '・副業あり' : ''}`;
 }
 
-function phase2EventView(s) {
+function phase2EventView(s, hasRecap) {
   const event = phase2Event(s);
   let deal = null;
   const options = event.choices.map(choice => {
@@ -47,7 +47,7 @@ function phase2EventView(s) {
     </button>`;
   }).join('');
   return `<section class="panel phase2-panel">
-    <h2 tabindex="-1">${esc(event.title)}</h2>
+    <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>${esc(event.title)}</h2>
     <p>${esc(event.text)}</p>
     ${!deal && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
@@ -94,10 +94,10 @@ function phase2Ledger(entry) {
 
 function phase2ResultView(s) {
   const entry = s.phase2.history.at(-1);
-  const event = PHASE2_DATA.events[entry.eventId];
-  const choice = event.choices.find(item => item.id === entry.choiceId);
-  return `<section class="panel phase2-panel">
-    <h2 tabindex="-1">月末の結果</h2>
+  const choice = recordedPhase2Choice(entry);
+  const milestone = phase2Milestone(entry);
+  return `<section class="panel phase2-panel${milestone ? ' phase2-milestone' : ''}">
+    ${milestone ? milestoneBanner(milestone, entry.company?.closing) : '<h2 tabindex="-1">月末の結果</h2>'}
     <p class="meta">${esc(choice.label)}</p>
     <p>${esc(choice.result)}</p>
     ${phase2Ledger(entry)}
@@ -105,7 +105,7 @@ function phase2ResultView(s) {
   </section>`;
 }
 
-function phase2CompleteView(s) {
+function phase2CompleteView(s, hasRecap) {
   const first = s.phase2.history[0];
   const completed = s.phase2.history.length;
   const reason = phase2StopReason(s);
@@ -117,7 +117,7 @@ function phase2CompleteView(s) {
     ...(closures ? [['撤退した事業', `${closures}社`]] : []),
   ];
   return `<section class="panel phase2-panel">
-    <h2 tabindex="-1">第2章のまとめ</h2>
+    <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>第2章のまとめ</h2>
     <p>${esc(reason || `ここまで${completed}カ月。続きから勤務・経営編を進められます。`)}</p>
     <dl class="phase2-summary">${phase2Rows(rows)}</dl>
     <div class="actions">
@@ -131,7 +131,7 @@ function phase2History(s) {
   if (!s.phase2.history.length) return '';
   const entries = s.phase2.history.map(entry => {
     const event = PHASE2_DATA.events[entry.eventId];
-    const choice = event.choices.find(item => item.id === entry.choiceId);
+    const choice = recordedPhase2Choice(entry);
     return `<div class="log"><small>${date(entry.month)}｜${esc(event.title)}</small>
       <b>${esc(choice.label)}</b>${esc(choice.result)}</div>`;
   }).join('');
@@ -142,14 +142,18 @@ function renderPhase2(s) {
   const eventScreen = s.screen === 'phase2-event';
   const resultScreen = s.screen === 'phase2-result';
   const month = s.phase2.history.length + Number(eventScreen);
+  const previous = s.phase2.history.at(-1);
+  const showRecap = !resultScreen && previous && !phase2Milestone(previous);
   app.innerHTML = `<div class="chapter"><span>第2章｜${esc(phase2Route(s))}</span>
     <span>${date(s.months + Number(eventScreen))}・${month}カ月目</span></div>
     ${phase2Accounts(s)}
-    ${eventScreen ? phase2EventView(s) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s)}
+    ${showRecap ? briefResult(eventScreen ? '前月の結果' : '最終月の結果',
+      date(previous.month), recordedPhase2Choice(previous).result, phase2Ledger(previous)) : ''}
+    ${eventScreen ? phase2EventView(s, showRecap) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s, showRecap)}
     ${experiencePanel(experiences(s))}${phase2History(s)}${history(s)}`;
   if (eventScreen) {
     for (const button of app.querySelectorAll('[data-phase2-choice]')) {
-      button.onclick = () => showScreen(() => advance(() => choosePhase2(s, button.dataset.phase2Choice)));
+      button.onclick = () => showScreen(() => advance(() => resolvePhase2Choice(s, button.dataset.phase2Choice)), true);
     }
   } else if (resultScreen) {
     app.querySelector('.phase2-panel button').onclick = () => showScreen(() => advance(() => nextPhase2(s)));

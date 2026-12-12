@@ -99,22 +99,21 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
             result = after["history"][-1]
             assert result["event"] == event and result["month"] == before["months"]
             outcomes[event] = result["outcome"]
+            if event == "ST005" and choice in (1, 2):
+                assert result["elapsed"] == min(3, 9 - before["months"])
+            if event == "ST001":
+                assert after["months"] == 1 and after["stats"] != before["stats"]
+                reload_and_check(page, "event")
+                expect(page.get_by_text("1カ月経過")).to_be_visible()
+                page.locator(".history summary").click()
+                expect(page.locator(".history .log")).to_be_visible()
             if after["screen"] == "event":
                 assert after["pending"] != event
                 expect(page.locator(".brief-result")).to_contain_text(result["text"])
                 continue
             assert after["screen"] == "result"
             assert after["months"] - before["months"] == result["elapsed"]
-            if event == "ST001":
-                assert after["months"] == 1
-                assert after["stats"] != before["stats"]
-                expect(page.get_by_text("1カ月経過")).to_be_visible()
-                reload_and_check(page, "result")
-                expect(page.get_by_text("1カ月経過")).to_be_visible()
-                page.locator(".history summary").click()
-                expect(page.locator(".history .log")).to_be_visible()
-            if event == "ST005" and choice in (1, 2):
-                assert result["elapsed"] == min(3, 9 - before["months"])
+            expect(page.locator(".milestone-banner h2")).to_be_visible()
             if after["career"] != "STUDENT":
                 page.get_by_role("button", name="就活編を終える").click()
                 break

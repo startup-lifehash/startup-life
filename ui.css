@@ -298,6 +298,66 @@ button.primary {
   color: #453456;
   font-size: .82rem;
 }
+.milestone-banner {
+  --milestone-accent: #ffd171;
+  --milestone-edge: #b37143;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-height: 150px;
+  padding: 18px 14px;
+  border-block: 3px solid var(--milestone-edge);
+  background: radial-gradient(ellipse at 50% 85%, #694662, #302744 68%, #251f3b);
+  color: var(--paper);
+  text-align: center;
+}
+.milestone-banner--setback {
+  --milestone-accent: #edb3c9;
+  --milestone-edge: #925b76;
+  background: radial-gradient(ellipse at 50% 85%, #52344d, #2f253e 68%, #211d33);
+}
+.milestone-banner::before {
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  border: 2px solid var(--milestone-edge);
+  background-image: linear-gradient(#f8cc9e20 1px, transparent 1px),
+    linear-gradient(90deg, #f8cc9e20 1px, transparent 1px);
+  background-size: 13px 13px;
+  content: '';
+}
+.milestone-banner span {
+  padding: 2px 12px;
+  border: 1px solid var(--milestone-accent);
+  background: #251f3b;
+  color: var(--milestone-accent);
+  font-size: .78rem;
+  font-weight: 850;
+}
+.milestone-banner h2 {
+  max-width: 25ch;
+  font-size: clamp(1.35rem, 6vw, 2.1rem);
+  font-weight: 900;
+  text-shadow: 2px 3px 0 #21192f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .milestone-banner.is-revealing::after {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, var(--milestone-accent) 0 3px, transparent 3px 10px);
+    content: '';
+    animation: milestone-sweep 640ms steps(8, end) both;
+  }
+  @keyframes milestone-sweep {
+    from { transform: translateX(-85%); opacity: .7; }
+    to { transform: translateX(100%); opacity: 0; }
+  }
+}
 .brief-result {
   margin-bottom: 10px;
   padding: 7px 10px;
@@ -315,6 +375,7 @@ button.primary {
 }
 .brief-result .changes { margin-top: 4px; }
 .brief-result .chip { padding: 1px 5px; }
+.brief-result .phase2-detail, .brief-result .phase2-ledgers > div { border-color: #ad96b8; }
 .options { display: grid; gap: 8px; margin-top: 11px; }
 .career-alternatives { margin-top: 10px; border-top: 1px solid var(--line); }
 .career-alternatives summary { color: #5a4663; }
@@ -434,6 +495,8 @@ details[open] { padding-bottom: 11px; }
   font-size: .76rem;
 }
 .phase2-panel p { margin-top: 6px; }
+.phase2-milestone { overflow: hidden; }
+.phase2-milestone .milestone-banner { margin: -14px -14px 9px; }
 .phase2-choice { text-align: left; }
 .phase2-choice small { display: block; color: #5a416e; font-size: .76rem; }
 .phase2-choice:disabled { opacity: .65; cursor: default; }

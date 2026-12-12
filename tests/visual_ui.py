@@ -31,6 +31,7 @@ def check_screens(browser, url, width, directory):
         viewport={"width": width, "height": 844},
         is_mobile=width <= 480,
         has_touch=width <= 480,
+        reduced_motion="reduce" if width == 320 else "no-preference",
     )
     try:
         page = context.new_page()
@@ -66,15 +67,20 @@ def check_screens(browser, url, width, directory):
         assert saved(page) == before
         options.first.click()
         expect(page.get_by_text("1カ月経過")).to_be_visible()
-        expect(event_image).to_have_count(0)
+        expect(button(page, "次へ")).to_have_count(0)
         check_layout(page)
         screenshot(page, directory, width, "turn-result")
-        button(page, "次へ").click()
         expect(event_image).to_have_attribute("src", f'assets/events/{saved(page)["pending"]}.png')
         for _ in range(9):
             options.first.click()
             after = saved(page)
             if after["career"] != "STUDENT":
+                banner = page.locator(".milestone-banner.is-revealing")
+                expect(banner.locator("h2")).to_be_focused()
+                effect = banner.evaluate("element => getComputedStyle(element, '::after').animationName")
+                assert effect == ("none" if width == 320 else "milestone-sweep")
+                check_layout(page)
+                screenshot(page, directory, width, "career-milestone")
                 button(page, "就活編を終える").click()
                 break
             if after["screen"] == "result":
@@ -135,8 +141,9 @@ def check_character_profile(browser, url):
             expected = {**before["stats"], field: before["stats"][field] + gain}
             assert after["stats"] == expected
             assert len(after["history"]) == 1
-            assert after["result"]["text"] == result_text
-            expect(page.locator(".event-text")).to_have_text(result_text)
+            assert after["screen"] == "event"
+            assert after["history"][-1]["text"] == result_text
+            expect(page.locator(".brief-result p")).to_have_text(result_text)
             expect(page.locator(".chip")).to_have_count(0)
             page.reload()
             assert saved(page) == after
@@ -183,6 +190,7 @@ def check_event_artwork(browser, url, directory):
                     expect(page.locator(".experience-panel")).to_contain_text("スタートアップでインターンを経験した")
                 if event_id == "ST007" and choice == 1:
                     expect(page.locator(".chip")).to_have_text("手元資金 +3万円")
+                    expect(page.get_by_role("heading", name="初めての売上")).to_be_visible()
                 if event_id == "ST002":
                     assert after["screen"] == "event" and after["pending"] != event_id
                     brief = page.locator(".brief-result")
@@ -225,8 +233,9 @@ def check_all_choices(browser, url):
             page.locator(f'[data-choice="{choice_id}"]').click()
             after = saved(page)
             assert len(after["history"]) == 1
-            brief = event_id == "ST002" or choice_id in ("ST004-C03", "ST005-C03")
-            assert after["screen"] == ("event" if brief else "result")
+            milestone = event_id in ("ST008", "ST009", "ST010") or choice_id == "ST007-C01"
+            assert after["screen"] == ("result" if milestone else "event")
+            expect(page.locator(".milestone-banner.is-revealing")).to_have_count(int(milestone))
             entry = after["history"][-1]
             assert entry["event"] == event_id
             assert entry["outcome"].startswith(choice_id + "-")
