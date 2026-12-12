@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#332947">
   <title>起業家人生 | 就活編</title>
   <link rel="stylesheet" href="ui.css">
+  <script src="src/phase2-data.js"></script>
+  <script src="src/phase2.js"></script>
+  <script src="src/phase2-view.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -90,7 +93,19 @@ function newSeed(){return typeof crypto!=='undefined'&&crypto.getRandomValues?cr
 let state=null;const app=document.getElementById('app'),reset=document.getElementById('reset');function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function warn(t){const n=document.getElementById('notice');n.textContent=t;n.classList.remove('hidden')}
 function save(){try{if(state)localStorage.setItem(KEY,JSON.stringify(state));else localStorage.removeItem(KEY)}catch(e){warn('このブラウザでは保存できません。ページを閉じると進行状況が失われる場合があります。')}}
-function load(){try{let x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&x.version===VERSION&&['profile','event','result','ending'].includes(x.screen)&&x.stats&&Array.isArray(x.history)?x:null}catch{return null}}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s?.version !== VERSION || !s.stats || !Array.isArray(s.history)) return null;
+    if (['profile', 'event', 'result', 'ending'].includes(s.screen)) return s;
+    if (['phase2-event', 'phase2-result', 'phase2-complete'].includes(s.screen)
+      && ['employee', 'founder'].includes(s.phase2?.route)
+      && Array.isArray(s.phase2.history)) return s;
+  } catch {
+    return null;
+  }
+  return null;
+}
 function advance(fn){fn();save();render()}
 
 function resolveChoice(s, id) {
@@ -388,11 +403,11 @@ function renderEnding(s) {
         ${summary.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}
       </dl>
       <p class="meta">${date(s.months)}｜${s.history.length}回の意思決定</p>
-      <div class="actions">${btn('もう一度プレイ', 'primary')}${btn('結果をコピー')}</div>
-      <p class="meta">就活編はここまで。次の章は開発中です。</p>
+      <div class="actions">${btn('第2章へ進む（試遊）', 'primary')}${btn('もう一度プレイ')}${btn('結果をコピー')}</div>
     </div>
   </section><div class="layout">${stats(s)}</div>${history(s)}`;
-  const [replay, copy] = app.querySelectorAll('.ending button');
+  const [nextChapter, replay, copy] = app.querySelectorAll('.ending button');
+  nextChapter.onclick = () => showScreen(() => advance(() => startPhase2(s)));
   replay.onclick = () => showScreen(() => advance(() => state = profile(newSeed())));
   copy.onclick = async () => {
     try {
@@ -409,6 +424,7 @@ function render() {
   if (toolbar.hidden) renderTitle();
   else if (state.screen === 'profile') renderProfile(state);
   else if (state.screen === 'ending') renderEnding(state);
+  else if (state.phase2) renderPhase2(state);
   else renderEvent(state);
   setArtwork();
 }
