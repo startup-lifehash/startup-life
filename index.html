@@ -10,8 +10,9 @@
   <script src="src/character-events.js?v=character-events"></script>
   <script src="src/phase2-data.js?v=career-years"></script>
   <script src="src/growth-data.js?v=career-years"></script>
-  <script src="src/phase2.js?v=career-years"></script>
-  <script src="src/phase2-view.js?v=career-years"></script>
+  <script src="src/outcome-data.js?v=career-outcomes"></script>
+  <script src="src/phase2.js?v=career-outcomes"></script>
+  <script src="src/phase2-view.js?v=career-outcomes"></script>
 </head>
 <body>
 <div class="wrap">
@@ -242,6 +243,7 @@ function experiences(s) {
     (s.flags.paid_pilot || broughtInCustomers) && '顧客から代金を受け取った',
     months.some(entry => entry.choiceId === 'GR001-C01') && '顧客が使い続ける理由を確かめた',
     months.some(entry => entry.company?.raised > 0) && '外部の出資者から資金を調達した',
+    months.some(entry => entry.company?.sale) && '会社の株式を売却し、経営を引き渡した',
     investorChoiceById(s.phase2?.investorMeeting?.choiceId)?.decision === 'redirect' && '条件の合わない投資家との交渉を切り上げた',
   ].filter(Boolean);
 }
