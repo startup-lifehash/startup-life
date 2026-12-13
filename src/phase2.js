@@ -61,10 +61,9 @@ function phase2AgeMonths(s) {
 
 function laterLifeEventId(s) {
   if (phase2ElapsedMonths(s) < LISTING_DATA.settings.horizonMonths) return null;
-  const { firstLifeAge, secondLifeAge, earlyRetirementAge } = RETIREMENT_DATA.settings;
+  const { firstLifeAge, secondLifeAge } = RETIREMENT_DATA.settings;
   const age = phase2AgeMonths(s) / 12;
-  if (age >= earlyRetirementAge) return 'RT001';
-  if (age >= secondLifeAge) return s.company ? 'LC105' : 'LC106';
+  if (age >= secondLifeAge) return s.company ? 'LC101' : 'LC106';
   if (age >= firstLifeAge) return 'LC104';
   if (s.company) return 'LC101';
   return { employee: 'LC102', advisor: 'AD001', ceo: 'AD002' }[s.phase2.route] ?? 'LC103';
@@ -280,13 +279,8 @@ function phase2Event(s) {
   const decisions = s.phase2.history.length;
   const last = s.phase2.history.at(-1);
   const route = s.phase2.route;
-  const atRetirementAge = phase2AgeMonths(s) >= RETIREMENT_DATA.settings.retirementAge * 12;
   const employment = route === 'employee' ? phase2EmploymentPeriod(s) : null;
-  if (employment && (employment.remaining <= 0 || atRetirementAge)) return { id: 'WK006', ...phase2EventById('WK006') };
-  if (atRetirementAge) {
-    const event = phase2EventById('RT001');
-    return { id: 'RT001', ...event, choices: event.choices.filter(choice => choice.action === 'retire') };
-  }
+  if (employment && (employment.remaining <= 0)) return { id: 'WK006', ...phase2EventById('WK006') };
   let id;
   if (s.company) {
     const needsCash = s.stats.cash < 0 || s.company.cash <= phase2Burn(s.company);
@@ -592,8 +586,8 @@ function phase2Statement(s, choice) {
   if (choice.id.startsWith('AD')) step = OUTCOME_DATA.settings.advisorStepMonths;
   if (elapsed >= LISTING_DATA.settings.horizonMonths) {
     const ageMonths = phase2AgeMonths(s);
-    const { firstLifeAge, secondLifeAge, earlyRetirementAge, retirementAge } = RETIREMENT_DATA.settings;
-    const nextAge = [firstLifeAge, secondLifeAge, earlyRetirementAge, retirementAge].find(age => age * 12 > ageMonths);
+    const { firstLifeAge, secondLifeAge } = RETIREMENT_DATA.settings;
+    const nextAge = [firstLifeAge, secondLifeAge, LIFE_END_AGE].find(age => age * 12 > ageMonths) ?? LIFE_END_AGE;
     step = nextAge * 12 - ageMonths;
     if (choice.id.startsWith('FD004-')) step = Math.min(step, laterStepMonths);
   }
@@ -606,8 +600,9 @@ function phase2Statement(s, choice) {
     choice.id.startsWith('CO002-') && established;
   const maxMonths = immediate ? 1 : elapsed >= LISTING_DATA.settings.horizonMonths
     ? step : Math.min(step, Math.max(1, until - elapsed));
-  const workingMonths = s.phase2.route === 'employee'
-    ? Math.min(maxMonths, Math.max(1, phase2EmploymentPeriod(s).remaining)) : maxMonths;
+  const untilEnding = Math.max(1, LIFE_END_AGE * 12 - phase2AgeMonths(s));
+  const workingMonths = Math.min(untilEnding, maxMonths, s.phase2.route === 'employee'
+    ? Math.max(1, phase2EmploymentPeriod(s).remaining) : Infinity);
   let statement = phase2PeriodStatement(s, choice, workingMonths);
   // Surface the next cash decision before a time jump would exhaust either account.
   while (statement.elapsedMonths > 1 && (s.stats.cash >= 0 && statement.personal.after < 0 || statement.company?.after < 0)) {
@@ -697,6 +692,9 @@ function choosePhase2(s, id, investorChoiceId) {
   if (company?.personalGuarantee) s.stats.debt = phase2Round((s.stats.debt ?? 0) + company.personalGuarantee);
   if (company && elapsedMonths > 0) {
     if (company.sale) company.sale.employees = phase2Employees(s.company);
+    if (choice.action === 'delegate' && ['rescue', 'rescueShrink', 'stepDown', 'stepDownShrink', 'oust'].includes(choice.effect)) {
+      company.departure = { cash: company.after, employees: company.employees };
+    }
     if (company.closing || company.sale) {
       s.company = null;
     } else {
@@ -763,7 +761,7 @@ function choosePhase2(s, id, investorChoiceId) {
 }
 
 function phase2Finished(s) {
-  return s.career === 'RETIRED';
+  return Boolean(s.phase2?.ending) || s.career === 'RETIRED';
 }
 
 function startsInvestorMeeting(s, choice) {
@@ -782,7 +780,8 @@ function resolvePhase2Choice(s, id) {
     return;
   }
   choosePhase2(s, id);
-  if (s.screen === 'phase2-result' && !phase2Milestone(s.phase2.history.at(-1))) nextPhase2(s);
+  if (finishAtAgeLimit(s)) return;
+  if (s.screen === 'phase2-result' && !phase2Milestone(s.phase2.history.at(-1)) && !lifeEndingOffer(s)) nextPhase2(s);
 }
 
 function finishInvestorMeeting(s, id) {
@@ -794,6 +793,11 @@ function finishInvestorMeeting(s, id) {
 }
 
 function nextPhase2(s) {
+  if (finishAtAgeLimit(s)) return;
+  if (s.screen === 'phase2-result') {
+    const offer = lifeEndingOffer(s);
+    if (offer) (s.phase2.endingOffers ??= []).push(offer.key);
+  }
   if (s.screen === 'phase2-result') s.screen = phase2Finished(s) ? 'phase2-complete' : 'phase2-event';
   else if (s.screen === 'phase2-complete' && !phase2Finished(s)) s.screen = 'phase2-event';
 }

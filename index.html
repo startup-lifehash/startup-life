@@ -19,7 +19,8 @@
   <script src="src/hard-things.js?v=company-size"></script>
   <script src="src/career-life-data.js?v=career-life"></script>
   <script src="src/career-life.js?v=company-runway"></script>
-  <script src="src/phase2.js?v=growth-scale"></script>
+  <script src="src/life-ending.js?v=milestones"></script>
+  <script src="src/phase2.js?v=milestones"></script>
   <script src="src/phase2-view.js?v=growth-scale"></script>
 </head>
 <body>
@@ -527,6 +528,7 @@ state = loadLegacyGame();
 if (state) {
   migrateHappiness(state);
   migratePostSaleCareer(state);
+  if (state.phase2) finishAtAgeLimit(state);
 }
 render();
 </script></body></html>
