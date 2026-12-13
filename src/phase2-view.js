@@ -18,6 +18,7 @@ function phase2Rows(rows) {
 
 function phase2Accounts(s) {
   const accounts = [['個人の現預金', phase2Balance(s.stats.cash)]];
+  if (s.stats.debt) accounts.push(['個人の債務', phase2Balance(s.stats.debt)]);
   if (s.company) accounts.push(['法人の現預金', phase2Balance(s.company.cash)]);
   const runway = s.company ? phase2Runway(s.company) : null;
   return `<dl class="phase2-accounts">${phase2Rows(accounts)}</dl>
@@ -88,7 +89,9 @@ function phase2EventView(s, hasRecap) {
   let deal = null;
   let offer = null;
   let pendingOffer = false;
+  const hardThing = HARD_THINGS_DATA.events[event.id];
   const options = event.choices.map(choice => {
+    if (hardThing) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
     const { company, reason } = phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, event, choice));
     const riskyFunding = !reason && riskySeedApplication(s, choice);
     if (riskyFunding) pendingOffer = true;
@@ -106,6 +109,9 @@ function phase2EventView(s, hasRecap) {
   }).join('');
   const notes = `${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
     ${varietyExperience(s, VARIETY_DATA.events[event.id]) ? `<p class="milestone-context">${esc(event.experienceNote)}</p>` : ''}
+    ${hardThing && hardThingContext(s, hardThing) ? `<p class="milestone-context">${esc(hardThing.note)}</p>` : ''}
+    ${event.id === 'HT006' ? `<p class="milestone-context">現条件での創業者の受取見込み ${phase2LargeMoney(
+      phase2Statement(s, hardThingChoice(s, event, event.choices[0], event.choices[0].outcomes[0])).company.sale.proceeds)}（税引前）</p>` : ''}
     ${customerStrategy ? `<p class="milestone-context">以前の判断「${esc(recordedPhase2Choice(customerStrategy).label)}」</p>` : ''}
     ${!deal && !pendingOffer && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
@@ -115,7 +121,7 @@ function phase2EventView(s, hasRecap) {
       : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード出資を打診できます。'}<br>${deal.round === 'series_a' ? 'シリーズAの条件' : 'シード出資が決まった場合'}　
       ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     ${offer ? `<p class="milestone-context">全株式の買取額 ${phase2LargeMoney(offer.sale.equityValue)}<br>
-      持分${esc(offer.ownershipBefore)}%の受取額 ${phase2LargeMoney(offer.sale.proceeds)}（税引前）</p>` : ''}`;
+      ${offer.sale.preferredPayment ? `優先株主への先払い ${phase2LargeMoney(offer.sale.preferredPayment)}<br>` : ''}創業者の受取額 ${phase2LargeMoney(offer.sale.proceeds)}（税引前）</p>` : ''}`;
   return illustratedPhase2Event(event, options, { hasRecap, notes });
 }
 
@@ -138,12 +144,14 @@ function phase2Ledger(entry) {
     ...(personal.saleProceeds ? [['買い手からの株式売却代金', phase2Delta(personal.saleProceeds)]] : []),
     ['生活費', phase2Delta(-personal.livingCost)],
     ...(personal.expense ? [['個人で負担した検証費', phase2Delta(-personal.expense)]] : []),
+    ...(company?.personalGuarantee ? [['会社から引き継いだ個人債務', phase2Money(company.personalGuarantee)]] : []),
     ...(personal.capital ? [['法人への出資', phase2Delta(-personal.capital)]] : []),
     ['期間の終わりの現預金', phase2Money(personal.after)],
   ];
   const companyRows = company ? [
     ['期間のはじめの現預金', phase2Money(company.before)],
     ...(company.capital ? [['個人からの出資', phase2Delta(company.capital)]] : []),
+    ...(company.loan ? [['法人での借入', phase2Delta(company.loan)]] : []),
     ...(company.raised ? [['外部の出資', phase2Delta(company.raised)]] : []),
     ['売上', phase2Money(company.revenue)],
     ['事業費', phase2Delta(-company.expense)],
@@ -171,7 +179,7 @@ function phase2ResultView(s) {
   const milestone = phase2Milestone(entry);
   const elapsedMonths = entry.elapsedMonths ?? 1;
   return `<section class="panel phase2-panel${milestone ? ' phase2-milestone' : ''}">
-    ${milestone ? milestoneBanner(milestone, entry.company?.closing || ['RK001', 'RK002'].includes(entry.eventId)) : '<h2 tabindex="-1">選択の結果</h2>'}
+    ${milestone ? milestoneBanner(milestone, entry.company?.closing || ['RK001', 'RK002'].includes(entry.eventId) || entry.hardThingEffect && entry.eventOutcome === 'loss') : '<h2 tabindex="-1">選択の結果</h2>'}
     <p class="meta">${elapsedMonths ? phase2Duration(elapsedMonths) + '経過・' : ''}${esc(choice.label)}</p>
     <p>${esc(choice.result)}</p>
     ${elapsedMonths ? phase2Ledger(entry) : ''}
@@ -214,7 +222,7 @@ function retirementView(s) {
   const sales = history.filter(entry => entry.company?.sale).length;
   const closures = history.filter(entry => entry.company?.closing).length;
   const successor = history.some(entry => recordedPhase2Choice(entry).action === 'delegate');
-  const setbacks = history.filter(entry => RECOVERY_DATA.events[entry.eventId]);
+  const setbacks = history.filter(entry => RECOVERY_DATA.events[entry.eventId] || HARD_THINGS_DATA.events[entry.eventId]);
   const lifeChoices = history.filter(entry => ['LF001', 'LF002', 'LC104', 'LC106'].includes(entry.eventId));
   const careerRows = [
     ['最後の仕事', esc(phase2Route(s))],
@@ -242,7 +250,7 @@ function retirementView(s) {
       <dl class="phase2-summary">${phase2Rows(careerRows)}</dl>
       <h3>生活と資産</h3>
       <dl class="phase2-summary">${phase2Rows(lifeRows)}</dl>
-      ${setbacks.length ? `<h3>仕事の立て直し</h3>
+      ${setbacks.length ? `<h3>事業で直面した出来事</h3>
         <ul>${setbacks.map(entry => `<li>${esc(phase2EventById(entry.eventId).title)}。 ${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
       ${lifeChoices.length ? `<h3>生活に関する選択</h3>
         <ul>${lifeChoices.map(entry => `<li>${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
