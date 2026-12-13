@@ -13,7 +13,10 @@ function hardThingEventId(s, fallback, needsCash) {
   const history = phase2CompanyHistory(all);
   const last = history.at(-1);
   const has = (...ids) => history.some(entry => ids.includes(entry.choiceId));
-  const used = id => incidents.some(entry => entry.eventId === id);
+  const staff = phase2Employees(s.company);
+  const { minimumTeam, managerTeam } = CAREER_LIFE_DATA.settings;
+  const requiredStaff = { HT007: minimumTeam, HT009: managerTeam, HT015: minimumTeam };
+  const used = id => staff < (requiredStaff[id] ?? 0) || incidents.some(entry => entry.eventId === id);
   const draw = key => recoveryRoll(s, s.months, key);
   const anchor = id => !used(id) && draw(id) < settings.anchorChance ? id : null;
   const previousLoss = last?.eventOutcome === 'loss';

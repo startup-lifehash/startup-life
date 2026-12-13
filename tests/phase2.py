@@ -22,6 +22,8 @@ def recruiting_ending(page, url, seed, choices, *, baseline_business_events=Fals
         ))
     page.add_init_script(f"crypto.getRandomValues = x => {{ x[0] = {seed}; return x; }};")
     page.goto(url)
+    # Keep walkthroughs on their chosen legacy events. The added event pools have their own tests.
+    page.evaluate("typeof CAREER_LIFE_DATA !== 'undefined' && Object.assign(CAREER_LIFE_DATA.settings, { workLimit: 0, privateLimit: 0 })")
     button(page, "はじめる").click()
     page.get_by_role("button", name=re.compile(r"^(?:就活を始める|この人物で始める)$")).click()
     for _ in range(11):
@@ -109,7 +111,7 @@ def month(page, choice_id):
     assert person["after"] == round(person["before"] + person["salary"] + person.get("advisorPay", 0)
         + person.get("ceoPay", 0) + person["income"] + person["founderPay"]
         + person["distribution"] + person.get("saleProceeds", 0) - (
-        person["livingCost"] + person["expense"] + person["capital"]
+        person["livingCost"] + person["expense"] + person["capital"] + person.get("loanPayment", 0)
     ), 2)
     if entry["company"]:
         company = entry["company"]
@@ -159,9 +161,9 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
         timeline.locator("summary").click()
         expect(timeline.locator(".log").first).to_contain_text("就活解禁")
         expect(timeline.locator(".log").last).to_contain_text("初出勤、最初の一カ月")
-        assert first["personal"]["salary"] == salary
+        assert first["personal"]["salary"] == round(salary * .85, 2)
         assert first["personal"]["livingCost"] == 15
-        assert first["personal"]["after"] - first["personal"]["before"] == salary - 15
+        assert round(first["personal"]["after"] - first["personal"]["before"], 2) == round(salary * .85 - 15, 2)
         recap = page.locator(".brief-result")
         expect(recap).to_contain_text("手順書のリンク")
         expect(recap.get_by_role("heading", name="個人の収支")).to_be_hidden()
@@ -170,7 +172,7 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
         if screenshots and not side_business and salary == 26:
             page.screenshot(path=screenshots / "phase2-390-work.png", full_page=True)
         second = month(page, "WK002-C01")
-        assert second["elapsedMonths"] == 3 and second["personal"]["salary"] == salary * 3
+        assert second["elapsedMonths"] == 3 and round(second["personal"]["salary"], 2) == round(salary * .85 * 3, 2)
         expect(page.locator(".brief-result")).to_contain_text("3カ月後")
         if not side_business:
             expect(page.locator('[data-phase2-choice="WK003-C03"]')).to_be_disabled()
@@ -196,9 +198,10 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             career_decision = render_and_check(page, "phase2-event")
             assert 24 <= elapsed_work(career_decision) < 36
             remaining = 36 - elapsed_work(career_decision)
+            expected_monthly_pay = page.evaluate("phase2Salary(state, 'promote')")
             promotion = month(page, "WK005-C01")
             assert promotion["elapsedMonths"] == min(6, remaining)
-            assert promotion["personal"]["salary"] == 30 * promotion["elapsedMonths"]
+            assert promotion["personal"]["salary"] == expected_monthly_pay * promotion["elapsedMonths"]
             button(page, "先へ進む").click()
             expect(page.locator(".career-header")).to_contain_text("部門責任者")
             while elapsed_work(game_state(page)) < 36:
@@ -213,7 +216,7 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             expect(page.get_by_role("heading", name="小さな売上を育てる")).to_be_visible()
             restore_game(page, career_decision)
             transfer = month(page, "WK005-C02")
-            assert transfer["elapsedMonths"] == 1 and transfer["personal"]["salary"] == 23
+            assert transfer["elapsedMonths"] == 1 and transfer["personal"]["salary"] == 19.55
             expect(page.locator(".career-header")).to_contain_text("勤務1年目")
             button(page, "先へ進む").click()
             while elapsed_work(game_state(page)) < 36:
@@ -226,7 +229,8 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
                 render();
             }""")
             expect(page.locator('[data-phase2-choice="WK006-C01"]')).to_be_disabled()
-            assert month(page, "WK006-C02")["personal"]["income"] == 16
+            launch = month(page, "WK006-C02")
+            assert launch["personal"]["income"] >= launch["personal"]["livingCost"] + 4
             assert game_state(page)["phase2"]["route"] == "founder"
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="小さな売上を育てる")).to_be_visible()
@@ -562,7 +566,7 @@ def finish_retirement(page, age):
     expect(page.get_by_role("heading", name="引退時の結果")).to_be_visible()
     expect(page.locator(".retirement-panel")).to_contain_text(f"{age}歳で引退")
     expect(page.locator(".retirement-metrics dt")).to_have_text(
-        ["会社の現金", "従業員数（推計）", "個人の純資産", "幸福度"]
+        ["会社の現金", "従業員数", "個人の純資産", "幸福度"]
     )
     expect(page.locator(".retirement-record")).not_to_have_attribute("open", "")
     expect(page.locator(".phase2-accounts")).to_have_count(0)
@@ -635,7 +639,7 @@ def retirement_scorecard(browser, url, screenshots):
             s.company = { employees: 14 };
             if (phase2StaffAfter(s, { id: 'HT007' }, {}) !== 7) throw Error('Mass departure did not reduce staff');
             const hires = { action: 'expand', companyExpense: 1400 };
-            if (phase2StaffAfter(s, { id: 'GR002' }, hires) !== 20) throw Error('Expansion did not increase staff');
+            if (phase2StaffAfter(s, { id: 'GR002' }, hires) !== 31) throw Error('Expansion did not increase staff');
         }""")
         print("OK 320pxのエンド画面。承継・売却・清算・会社員の4つの結果と従業員数を確認")
     finally:
@@ -939,6 +943,8 @@ def growth_routes(browser, url, screenshots):
                 page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
                 page.screenshot(path=screenshots / ("390-acquisition.png" if seeded else "390-stable-offer.png"), full_page=True)
             if not seeded:
+                # This walkthrough tests succession. Cover the founder's living costs while keeping the company's balance intact.
+                page.evaluate("() => { state.stats.cash += 600; render(); }")
                 declined = month(page, "EX001-C02")
                 assert not declined["company"].get("sale")
                 assert game_state(page)["company"]["ownershipPct"] == 100

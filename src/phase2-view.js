@@ -19,13 +19,23 @@ function phase2Rows(rows) {
 function phase2Accounts(s) {
   const accounts = [['個人の現預金', phase2Balance(s.stats.cash)]];
   if (s.stats.debt) accounts.push(['個人の債務', phase2Balance(s.stats.debt)]);
-  if (s.company) accounts.push(['法人の現預金', phase2Balance(s.company.cash)]);
+  if (s.company) accounts.push(['会社の現金', phase2Balance(s.company.cash)], ['従業員数', `${phase2Employees(s.company)}人`]);
+  if (s.phase2.route === 'employee') {
+    const monthly = phase2Salary(s, 'keep');
+    const recovering = s.phase2.history.some(entry => entry.choiceId === 'RC001-C01');
+    const takeHome = recovering ? Math.max(monthly, phase2LivingCost(s, 1) + 2) : monthly;
+    accounts.push(['年換算の手取り', phase2Balance(takeHome * 12)]);
+  }
   const runway = s.company ? phase2Runway(s.company) : null;
+  const wellbeing = [['健康', s.stats.health], ['幸福度', s.stats.happiness]];
   return `<dl class="phase2-accounts">${phase2Rows(accounts)}</dl>
     ${s.company ? `<p class="cash-runway">
       <span>${runway === null ? '直近の月次収支で資金減少なし' : `法人資金はあと約${esc(runway.toFixed(1))}カ月（直近の赤字ベース）`}</span>
       <span>創業者持分 ${esc(s.company.ownershipPct)}%</span>
-    </p>` : ''}`;
+    </p>` : ''}
+    <dl class="career-wellbeing">${wellbeing.map(([label, value]) => `<div><dt>${label}</dt><dd>
+      <meter aria-label="${label}" min="0" max="100" value="${esc(value)}"></meter><span>${esc(value)}</span>
+    </dd></div>`).join('')}</dl>`;
 }
 
 function phase2Route(s) {
@@ -93,7 +103,7 @@ function phase2EventView(s, hasRecap) {
   let pendingOffer = false;
   const hardThing = HARD_THINGS_DATA.events[event.id];
   const options = event.choices.map(choice => {
-    if (hardThing) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
+    if (hardThing || CAREER_LIFE_DATA.events[event.id]) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
     const { company, reason } = phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, event, choice));
     const riskyFunding = !reason && riskySeedApplication(s, choice);
     if (riskyFunding) pendingOffer = true;
@@ -150,6 +160,7 @@ function phase2Ledger(entry) {
     ['生活費', phase2Delta(-personal.livingCost)],
     ...(personal.expense ? [['個人で負担した検証費', phase2Delta(-personal.expense)]] : []),
     ...(company?.personalGuarantee ? [['会社から引き継いだ個人債務', phase2Money(company.personalGuarantee)]] : []),
+    ...(personal.loanPayment ? [['奨学金の返済', phase2Delta(-personal.loanPayment)]] : []),
     ...(personal.capital ? [['法人への出資', phase2Delta(-personal.capital)]] : []),
     ['期間の終わりの現預金', phase2Money(personal.after)],
   ];
@@ -291,7 +302,7 @@ function retirementView(s) {
       <dl class="retirement-metrics retirement-company" aria-label="会社の結果">
         ${phase2Rows([
           ['会社の現金', company.cash === null ? '—' : phase2Balance(company.cash)],
-          ['従業員数（推計）', company.employees === null ? '—' : `${esc(company.employees)}人`],
+          ['従業員数', company.employees === null ? '—' : `${esc(company.employees)}人`],
         ])}
       </dl>
       <h3 class="retirement-metric-heading">引退時の暮らし</h3>
