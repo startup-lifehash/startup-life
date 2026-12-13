@@ -86,7 +86,7 @@ function phase2EventView(s, hasRecap) {
   let offer = null;
   let pendingOffer = false;
   const options = event.choices.map(choice => {
-    const { company, reason } = phase2Statement(s, resolvedRecoveryChoice(s, choice));
+    const { company, reason } = phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, event, choice));
     const riskyFunding = !reason && riskySeedApplication(s, choice);
     if (riskyFunding) pendingOffer = true;
     if (company?.raised && !reason) deal = company;
@@ -102,6 +102,7 @@ function phase2EventView(s, hasRecap) {
     </button>`;
   }).join('');
   const notes = `${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
+    ${varietyExperience(s, VARIETY_DATA.events[event.id]) ? `<p class="milestone-context">${esc(event.experienceNote)}</p>` : ''}
     ${customerStrategy ? `<p class="milestone-context">以前の判断「${esc(recordedPhase2Choice(customerStrategy).label)}」</p>` : ''}
     ${!deal && !pendingOffer && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
