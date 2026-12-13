@@ -41,6 +41,75 @@ def happiness_migration(browser, url):
     print("OK 旧データの幸福度移行、幸福度ゼロからの進行、320px・390pxの表示")
 
 
+def finance_dashboard(browser, url):
+    for width in (320, 390):
+        page = browser.new_page(viewport={"width": width, "height": 800})
+        try:
+            page.goto(url)
+            page.evaluate("""() => {
+                const s = profile(42);
+                s.screen = 'ending';
+                s.career = 'FOUNDER';
+                startPhase2(s);
+                s.stats.cash = 500;
+                s.stats.debt = 120;
+                s.company = {stage: 'EARLY', cash: 24000, employees: 48, ownershipPct: 80,
+                    monthlyExpense: 2200, monthlyRevenue: 400};
+                state = s;
+                render();
+            }""")
+            runway = page.locator(".cash-runway")
+            expect(runway).to_contain_text("月間バーン 1,800万円")
+            expect(runway).to_contain_text("残り約13.3カ月")
+            expect(page.locator(".phase2-accounts")).to_contain_text("48人")
+            details = page.locator(".account-details")
+            expect(details.get_by_text("個人の現預金")).to_be_hidden()
+            details.locator("summary").click()
+            expect(details.get_by_text("380万円")).to_be_visible()
+            for cash, revenue, status, label in (
+                (9000, 400, "warning", "残り約5カ月"),
+                (1799, 400, "critical", "残り1カ月未満"),
+                (0, 400, "critical", "資金が尽きています"),
+                (24000, 2200, "balanced", "月次収支は均衡"),
+                (24000, 3000, "balanced", "月間黒字 800万円"),
+            ):
+                page.evaluate("""([cash, monthlyRevenue]) => {
+                    Object.assign(state.company, {cash, monthlyRevenue});
+                    render();
+                }""", [cash, revenue])
+                expect(runway).to_have_attribute("data-status", status)
+                expect(runway).to_contain_text(label)
+                assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        finally:
+            page.close()
+    print("OK 経営画面の赤字・均衡・黒字、残り1カ月未満、個人資産の詳細を320px・390pxで確認")
+
+
+def employment_startup_finances(browser, url):
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        assert page.evaluate("""() => {
+            const s = profile(42);
+            s.career = 'EMPLOYEE';
+            s.employer = '大手・外資系企業';
+            s.screen = 'ending';
+            startPhase2(s);
+            s.stats.cash = 600;
+            s.phase2.launchLead = true;
+            const choice = phase2EventById('WK003').choices.find(c => c.action === 'independent');
+            if (!phase2Statement(s, choice).reason) return false;
+            s.phase2.hasCustomer = true;
+            const statement = phase2Statement(s, choice);
+            if (statement.reason) return false;
+            phase2ApplyCareer(s, choice);
+            return s.phase2.route === 'founder' && phase2HasCustomer(s) && s.stats.cash === 600;
+        }""")
+    finally:
+        page.close()
+    print("OK 勤務経験の旧フラグによる独立優遇を廃止し、貯金と取引実績を引き継ぐ")
+
+
 def recruiting_ending(page, url, seed, choices, *, baseline_business_events=False):
     if baseline_business_events:
         # Keep the fixed walkthroughs focused on the older financing and listing branches.
@@ -374,7 +443,7 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
             company = before["company"]
             assert before["stats"]["cash"] < 0 or company["cash"] <= company["monthlyExpense"] - company["monthlyRevenue"]
             expect(page.get_by_text("次の支払いが迫る")).to_be_visible()
-            expect(page.locator(".cash-runway")).to_contain_text("法人資金はあと約")
+            expect(page.locator(".cash-runway")).to_contain_text("月間バーン")
             if screenshots:
                 page.screenshot(path=screenshots / "phase2-crisis.png", full_page=True)
             closure = month(page, "CO002-C04")
@@ -1060,6 +1129,8 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(executable_path=args.chromium)
         try:
             happiness_migration(browser, url)
+            finance_dashboard(browser, url)
+            employment_startup_finances(browser, url)
             employee(browser, url, 42, {}, "大手・外資系企業", 26, False, args.screenshots)
             employee(browser, url, 42, {"ST009": 2}, "スタートアップ", 23, False, args.screenshots)
             employee(browser, url, 3, {"ST001": 3, "ST006": 2}, "大手・外資系企業", 26, True, args.screenshots)
