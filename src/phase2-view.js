@@ -64,10 +64,13 @@ function phase2LargeMoney(amount) {
   return `${amount < 0 ? '-' : ''}${units}億${remainder ? phase2Money(remainder) : '円'}`;
 }
 
+function phase2Scene(artwork) {
+  return scene('event', `${artwork}?v=career-tone`, { fallback: pointOfViewFallback });
+}
+
 function illustratedPhase2Event(event, options, { hasRecap = false, notes = '' } = {}) {
-  const artwork = event.art ?? `assets/events/${event.id}.png`;
   return `<section class="panel phase2-panel illustrated-event">
-    ${scene('event', artwork, { fallback: pointOfViewFallback })}
+    ${phase2Scene(event.art ?? `assets/events/${event.id}.png`)}
     <div class="phase2-event-content">
       <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>${esc(event.title)}</h2>
       <p>${esc(event.text)}</p>
@@ -172,7 +175,7 @@ function phase2ResultView(s) {
     <p class="meta">${elapsedMonths ? phase2Duration(elapsedMonths) + '経過・' : ''}${esc(choice.label)}</p>
     <p>${esc(choice.result)}</p>
     ${elapsedMonths ? phase2Ledger(entry) : ''}
-    <div class="actions">${btn(phase2Finished(s) ? 'ここまでの歩みを見る' : '先へ進む', 'primary')}</div>
+    <div class="actions">${btn(phase2Finished(s) ? '引退の結果を見る' : '先へ進む', 'primary')}</div>
   </section>`;
 }
 
@@ -195,7 +198,7 @@ function phase2CompleteView(s, hasRecap) {
     ...(lifeChoices.length ? [['生活で選んだこと', lifeChoices.map(entry => esc(recordedPhase2Choice(entry).label)).join('<br>')]] : []),
   ];
   return `<section class="panel phase2-panel">
-    <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>ここまでの歩み</h2>
+    <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>ここまでの記録</h2>
     <dl class="phase2-summary">${phase2Rows(rows)}</dl>
     <div class="actions">
       ${btn('続きを遊ぶ', 'primary')}
@@ -227,21 +230,21 @@ function retirementView(s) {
     ['個人の純資産', phase2LargeMoney(phase2Round(s.stats.cash - (s.stats.debt ?? 0)))],
     ['心身の健康', `${esc(s.stats.health)} / 100`],
     ['幸福度', `${esc(s.stats.happiness)} / 100`],
-    ['大切な人との関係', `${esc(s.stats.relationships)} / 100`],
+    ['人間関係', `${esc(s.stats.relationships)} / 100`],
     ['自由な時間', `${esc(s.stats.free_time)} / 100`],
   ];
   return `<section class="panel phase2-panel illustrated-event retirement-panel">
-    ${scene('event', 'assets/events/RT001.png', { fallback: pointOfViewFallback })}
+    ${phase2Scene('assets/events/RT001.png')}
     <div class="phase2-event-content">
-      <h2 tabindex="-1">人生の振り返り</h2>
+      <h2 tabindex="-1">引退時の結果</h2>
       <p class="meta">${Math.floor(phase2AgeMonths(s) / 12)}歳で引退</p>
       <h3>仕事と事業</h3>
       <dl class="phase2-summary">${phase2Rows(careerRows)}</dl>
-      <h3>暮らしと資産</h3>
+      <h3>生活と資産</h3>
       <dl class="phase2-summary">${phase2Rows(lifeRows)}</dl>
       ${setbacks.length ? `<h3>仕事の立て直し</h3>
         <ul>${setbacks.map(entry => `<li>${esc(phase2EventById(entry.eventId).title)}。 ${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
-      ${lifeChoices.length ? `<h3>暮らしで選んだこと</h3>
+      ${lifeChoices.length ? `<h3>生活に関する選択</h3>
         <ul>${lifeChoices.map(entry => `<li>${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
       <div class="actions">${btn('もう一度プレイ', 'primary')}</div>
     </div>
