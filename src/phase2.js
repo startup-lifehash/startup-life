@@ -178,10 +178,11 @@ function recoveryEventId(s) {
   const customerStrategy = latestCustomerStrategy(history);
   if (customerStrategy && s.months - customerStrategy.month <= customerLookbackMonths &&
     !history.some(entry => ['RK001', 'HT010'].includes(entry.eventId)) && customerContractEnds(s, customerStrategy)) return 'RK001';
-  if (!s.company.hasSuccessor && s.stats.health <= workloadHealthThreshold && !history.some(entry => entry.eventId === 'RK003')) {
+  if (!s.company.hasSuccessor && s.stats.happiness <= workloadHealthThreshold && !history.some(entry => entry.eventId === 'RK003')) {
     const demandingChoices = history.filter(entry => s.months - entry.month <= workloadLookbackMonths && workload.includes(entry.choiceId));
+    const incidentChance = Math.min(95, workloadIncidentChance + Math.floor((workloadHealthThreshold - s.stats.happiness) / 2));
     if (demandingChoices.length >= workloadMinimum &&
-      recoveryRoll(s, demandingChoices.at(-1).month, 'workload') < workloadIncidentChance) return 'RK003';
+      recoveryRoll(s, demandingChoices.at(-1).month, 'workload') < incidentChance) return 'RK003';
   }
   return null;
 }
@@ -620,10 +621,13 @@ function choosePhase2(s, id, investorChoiceId) {
     return;
   }
 
-  const previous = s.stats[choice.stat];
-  const next = Math.max(0, Math.min(100, previous + choice.delta));
-  s.stats[choice.stat] = next;
-  if (choice.happinessDelta) s.stats.happiness = Math.max(0, Math.min(100, s.stats.happiness + choice.happinessDelta));
+  const stat = wellbeingStat(choice.stat);
+  const previous = s.stats[stat];
+  const next = happinessValue(previous + choice.delta);
+  s.stats[stat] = next;
+  if (stat !== 'happiness' && choice.happinessDelta) {
+    s.stats.happiness = happinessValue(s.stats.happiness + choice.happinessDelta);
+  }
   if (choice.lifeSignal === 'lead' && choice.outcome === 'win') s.phase2.launchLead = true;
   s.stats.cash = personal.after;
   if (personal.loanPayment) s.stats.debt = phase2Round(s.stats.debt - personal.loanPayment);
@@ -677,7 +681,7 @@ function choosePhase2(s, id, investorChoiceId) {
     elapsedMonths,
     personal,
     company,
-    change: { field: choice.stat, delta: next - previous },
+    change: { field: stat, delta: next - previous },
   };
   const history = phase2CompanyHistory(s.phase2.history);
   if (s.company && !history.some(item => item.eventId === 'RK001') &&

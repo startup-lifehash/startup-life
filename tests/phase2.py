@@ -799,13 +799,13 @@ def financing_and_recovery(browser, url, screenshots):
         restore_game(page, stable)
         weary = page.evaluate("""() => {
             const snapshot = structuredClone(state);
-            snapshot.stats.health = 54;
+            snapshot.stats.happiness = 54;
             for (const [eventId, choiceId, delta] of [
                 ['OR001','OR001-C02',-8], ['LF002','LF002-C01',-7]
             ]) {
                 const last = snapshot.phase2.history.at(-1);
                 snapshot.phase2.history.push({...last, eventId, choiceId, month: state.months,
-                  change: {field: 'health', delta}});
+                  change: {field: 'happiness', delta}});
             }
             return snapshot;
         }""")
