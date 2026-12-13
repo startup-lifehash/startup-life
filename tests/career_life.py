@@ -1,0 +1,131 @@
+"""Exercise the new event pools through the same state transitions used by the UI."""
+import argparse
+
+from playwright.sync_api import expect, sync_playwright
+
+from phase1 import local_site
+
+
+def check(page):
+    result = page.evaluate("""() => {
+      const observed = new Set();
+      const savings = {};
+      const workCases = [['large', '大手・外資系企業'], ['startup', 'スタートアップ']];
+      const play = (s, choice) => {
+        const count = s.phase2.history.length;
+        choosePhase2(s, choice.id);
+        if (s.phase2.history.length === count && !s.company?.fundingRejected) throw Error('Blocked: ' + choice.id);
+        nextPhase2(s);
+      };
+      for (const [group, employer] of workCases) {
+        for (let seed = 1; seed <= 340; seed++) {
+          const s = profile(seed);
+          s.background = 'family-home';
+          s.career = 'EMPLOYEE';
+          s.employer = employer;
+          s.screen = 'ending';
+          const initial = s.stats.cash;
+          startPhase2(s);
+          for (let i = 0; i < 35 && s.phase2.route === 'employee'; i++) {
+            const event = phase2Event(s);
+            if (event.group === group) observed.add(event.id);
+            if (event.group && event.group !== 'private' && event.group !== group) throw Error('Wrong workplace');
+            if (event.id === 'WK006') {
+              if (phase2ElapsedMonths(s) > 36) throw Error('Employment overran its limit');
+              const earned = s.stats.cash - initial;
+              (savings[group] ??= []).push(earned);
+              play(s, event.choices[1]);
+              break;
+            }
+            const selection = event.id === 'WK005' ? event.choices[2] : event.choices[(i + seed) % 2];
+            play(s, selection);
+          }
+          if (s.phase2.route !== 'founder') throw Error('Employment never reached entrepreneurship');
+        }
+      }
+
+      const privateSeen = new Set();
+      for (let seed = 1; seed <= 600; seed++) {
+        const s = profile(seed);
+        s.career = 'FOUNDER';
+        s.screen = 'ending';
+        s.stats.cash = 2500;
+        s.flags.paid_pilot = true;
+        startPhase2(s);
+        for (let i = 0; i < 150 && !phase2Finished(s); i++) {
+          const event = phase2Event(s);
+          if (event.group === 'private') {
+            privateSeen.add(event.id);
+            if (event.condition && !s.phase2.history.some(entry => entry.lifeSignal === event.condition)) {
+              throw Error('Missing personal prerequisite');
+            }
+          }
+          const required = { HT007: 2, HT009: 4, HT015: 2 }[event.id];
+          if (required && phase2Employees(s.company) < required) throw Error('Invalid staff event ' + event.id);
+          const enabled = event.choices.filter(choice => HARD_THINGS_DATA.events[event.id] ||
+            !phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, event, choice)).reason);
+          if (!enabled.length) throw Error('No available choice: ' + event.id);
+          const priority = {
+            FD001: 'FD001-C02', FD002: 'FD002-C01', GR001: 'GR001-C01', GR002: seed % 2 ? 'GR002-C01' : 'GR002-C02',
+            GR003: 'GR003-C01', RC001: 'RC001-C02', RT001: 'RT001-C01', PL002: 'PL002-C01', PL006: 'PL006-C01',
+          }[event.id];
+          play(s, enabled.find(choice => choice.id === priority) ?? enabled[(i + seed) % enabled.length]);
+        }
+        if (!phase2Finished(s)) throw Error('No retirement: ' + seed);
+        const count = s.phase2.history.filter(entry => CAREER_LIFE_DATA.events[entry.eventId]?.group === 'private').length;
+        if (count > CAREER_LIFE_DATA.settings.privateLimit) throw Error('Private event cap');
+      }
+      const budget = Object.fromEntries(Object.entries(savings).map(([k,x]) =>
+        [k, Math.round(x.toSorted((a,b) => a-b)[Math.floor(x.length/2)])]));
+      return { work: [...observed], private: [...privateSeen], budget };
+    }""")
+    assert len(result["work"]) == 16, result
+    assert len(result["private"]) == 12, result
+    assert 100 <= result["budget"]["startup"] < result["budget"]["large"] < 600, result
+    print("OK 680通りの就職と600通りの起業で新規28件を確認。3年の現金増加中央値（万円）", result["budget"])
+
+    for group, employer in (("large", "大手・外資系企業"), ("startup", "スタートアップ")):
+        image = page.evaluate("""([group, employer]) => {
+          let s = profile(42);
+          s.career = 'EMPLOYEE';
+          s.employer = employer;
+          s.screen = 'ending';
+          startPhase2(s);
+          for (const id of ['WK001-C01', 'WK002-C01']) {
+            choosePhase2(s, id);
+            nextPhase2(s);
+          }
+          state = s;
+          atTitle = false;
+          render();
+          const event = phase2Event(s);
+          if (event.group !== group) throw Error('Workplace event missing');
+          return event.id;
+        }""", [group, employer])
+        expect(page.get_by_text("年換算の手取り", exact=True)).to_be_visible()
+        expect(page.get_by_text("幸福度", exact=True)).to_be_visible()
+        page.wait_for_function("""id => {
+          const image = document.querySelector(".illustrated-event .event-scene img");
+          return image?.getAttribute("src").includes(id + ".png") && image.naturalWidth === 480;
+        }""", arg=image)
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        page.locator("[data-phase2-choice]").first.click()
+        assert page.evaluate("(id) => state.phase2.history.at(-1).eventId === id", image)
+    print("OK 320pxで勤務先ごとのイベント、手取り・幸福度と挿絵を確認")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--chromium")
+    args = parser.parse_args()
+    with local_site() as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=args.chromium)
+        try:
+            page = browser.new_page(viewport={"width": 320, "height": 800}, is_mobile=True, has_touch=True)
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(url)
+            check(page)
+            assert not errors, errors
+        finally:
+            browser.close()
