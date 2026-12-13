@@ -16,23 +16,48 @@ function phase2Rows(rows) {
   return rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${value}</dd></div>`).join('');
 }
 
+function phase2RunwayView(company) {
+  const balance = phase2OperatingBalance(company);
+  const runway = phase2Runway(company);
+  if (runway === null) {
+    return `<p class="cash-runway" data-status="balanced"><strong>
+      ${balance > 0 ? `月間黒字 ${phase2LargeMoney(balance)}` : '月次収支は均衡'}
+    </strong><span>資金減少なし</span></p>`;
+  }
+  const status = runway < 3 ? 'critical' : runway < 6 ? 'warning' : 'deficit';
+  let duration = '資金が尽きています';
+  if (runway >= 1) duration = `残り約${Math.floor(runway * 10) / 10}カ月`;
+  else if (runway > 0) duration = '残り1カ月未満';
+  return `<p class="cash-runway" data-status="${status}">
+    <strong>月間バーン ${phase2LargeMoney(-balance)}</strong><span>${duration}</span>
+  </p>`;
+}
+
 function phase2Accounts(s) {
-  const accounts = [['個人の現預金', phase2Balance(s.stats.cash)]];
-  if (s.stats.debt) accounts.push(['個人の債務', phase2Balance(s.stats.debt)]);
-  if (s.company) accounts.push(['会社の現金', phase2Balance(s.company.cash)], ['従業員数', `${phase2Employees(s.company)}人`]);
+  const { company } = s;
+  const accounts = company
+    ? [['会社の現金', phase2Balance(company.cash)], ['従業員数', `${phase2Employees(company)}人`]]
+    : [['個人の現預金', phase2Balance(s.stats.cash)]];
   if (s.phase2.route === 'employee') {
     const monthly = phase2Salary(s, 'keep');
     const recovering = s.phase2.history.some(entry => entry.choiceId === 'RC001-C01');
     const takeHome = recovering ? Math.max(monthly, phase2LivingCost(s, 1) + 2) : monthly;
     accounts.push(['年換算の手取り', phase2Balance(takeHome * 12)]);
   }
-  const runway = s.company ? phase2Runway(s.company) : null;
-  return `<dl class="phase2-accounts">${phase2Rows(accounts)}</dl>
-    ${s.company ? `<p class="cash-runway">
-      <span>${runway === null ? '直近の月次収支で資金減少なし' : `法人資金はあと約${esc(runway.toFixed(1))}カ月（直近の赤字ベース）`}</span>
-      <span>創業者持分 ${esc(s.company.ownershipPct)}%</span>
-    </p>` : ''}
-    ${happinessMeter(s)}`;
+  const debt = s.stats.debt ?? 0;
+  const detailRows = [
+    ...(company ? [['個人の現預金', phase2LargeMoney(s.stats.cash)]] : []),
+    ...(debt ? [['個人の債務', phase2LargeMoney(debt)]] : []),
+    ['個人の純資産', phase2LargeMoney(phase2Round(s.stats.cash - debt))],
+    ...(company ? [['創業者持分', `${esc(company.ownershipPct)}%`]] : []),
+  ];
+  return `<dl class="phase2-accounts${company ? ' company-accounts' : ''}">${phase2Rows(accounts)}</dl>
+    ${company ? phase2RunwayView(company) : ''}
+    ${happinessMeter(s)}
+    ${company || debt ? `<details class="account-details">
+      <summary>${company ? '個人資産・持分' : '個人資産の内訳'}</summary>
+      <dl class="phase2-summary">${phase2Rows(detailRows)}</dl>
+    </details>` : ''}`;
 }
 
 function phase2Route(s) {
@@ -98,10 +123,12 @@ function phase2EventView(s, hasRecap) {
   let deal = null;
   let offer = null;
   let pendingOffer = false;
+  let needsPersonalFunds = s.company && event.choices.some(choice => choice.capital > 0);
   const hardThing = HARD_THINGS_DATA.events[event.id];
   const options = event.choices.map(choice => {
     if (hardThing || CAREER_LIFE_DATA.events[event.id]) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
     const { company, reason } = phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, event, choice));
+    if (s.company && reason === '個人資金が足りません') needsPersonalFunds = true;
     const riskyFunding = !reason && riskySeedApplication(s, choice);
     if (riskyFunding) pendingOffer = true;
     if (company?.raised && !reason) deal = company;
@@ -119,6 +146,7 @@ function phase2EventView(s, hasRecap) {
   const monthsToLaunch = s.phase2.route === 'employee' && event.id !== 'WK006'
     ? phase2EmploymentPeriod(s).remaining : 0;
   const notes = `${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。準備ができれば早めに独立できます。</p>` : ''}
+    ${needsPersonalFunds ? `<p class="milestone-context">個人の手元資金 ${phase2LargeMoney(s.stats.cash)}</p>` : ''}
     ${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
     ${varietyExperience(s, VARIETY_DATA.events[event.id]) ? `<p class="milestone-context">${esc(event.experienceNote)}</p>` : ''}
     ${hardThing && hardThingContext(s, hardThing) ? `<p class="milestone-context">${esc(hardThing.note)}</p>` : ''}
@@ -176,6 +204,9 @@ function phase2Ledger(entry) {
   return `${company?.raised ? `<p class="milestone-context">${phase2LargeMoney(company.raised)}を法人で調達　
     創業者持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%</p>` : ''}
   ${company?.sale ? `<p class="milestone-context">株式売却で ${phase2LargeMoney(company.sale.proceeds)}を受け取った（税引前）</p>` : ''}
+  ${company && (entry.compensationChanged || personal.capital || company.sale || company.closing)
+    ? `<p class="meta">${entry.compensationChanged ? `今回の月あたり役員報酬 ${phase2LargeMoney(
+      phase2Round(personal.founderPay / entry.elapsedMonths))}　` : ''}個人の手元資金 ${phase2LargeMoney(personal.after)}</p>` : ''}
   <details class="phase2-detail">
     <summary>収支の内訳</summary>
     <p class="meta">${phase2Duration(entry.elapsedMonths ?? 1)}分の収支</p>

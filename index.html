@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=happiness">
+  <link rel="stylesheet" href="ui.css?v=company-runway">
   <script src="src/starting-profiles.js?v=starting-backgrounds"></script>
   <script src="src/character-events.js?v=character-events"></script>
   <script src="src/phase2-data.js?v=employment-to-founder"></script>
@@ -18,9 +18,9 @@
   <script src="src/hard-things-data.js?v=hard-things"></script>
   <script src="src/hard-things.js?v=career-life"></script>
   <script src="src/career-life-data.js?v=career-life"></script>
-  <script src="src/career-life.js?v=happiness"></script>
-  <script src="src/phase2.js?v=happiness"></script>
-  <script src="src/phase2-view.js?v=happiness"></script>
+  <script src="src/career-life.js?v=company-runway"></script>
+  <script src="src/phase2.js?v=company-runway"></script>
+  <script src="src/phase2-view.js?v=company-runway"></script>
 </head>
 <body>
 <div class="wrap">
@@ -479,7 +479,7 @@ function renderCareerMilestone(s) {
     ? '在学中に始めた検証をもとに、事業を続ける道を選びました。'
     : 'ここから事業検証が始まります。')
     : sideBusiness ? '働きながら事業を育て、独立に備えます。'
-    : `${s.employer || '企業'}で経験と資金を蓄え、自分の事業を始める準備をします。`;
+    : `${s.employer || '企業'}で働き、起業に向けて資金を貯めます。`;
   const milestones = experiences(s);
   app.innerHTML = `<section class="ending">
     ${avatarId(s) === 'woman' ? scene('ending', pointOfViewFallback, { fallback: pointOfViewFallback, avatar: 'woman' })
