@@ -60,7 +60,7 @@ def check(page):
               throw Error('Missing personal prerequisite');
             }
           }
-          const required = { HT007: 2, HT009: 4, HT015: 2 }[event.id];
+          const required = { HT007: 7, HT009: 15, HT015: 5 }[event.id];
           if (required && phase2Employees(s.company) < required) throw Error('Invalid staff event ' + event.id);
           const enabled = event.choices.filter(choice => HARD_THINGS_DATA.events[event.id] ||
             !phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, event, choice)).reason);
