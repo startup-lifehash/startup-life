@@ -51,7 +51,7 @@ def check_hard_things(page):
       }
       return tally;
     }""")
-    assert set(f"HT{i:03}" for i in range(1, 19)) - {"HT009"} <= counts.keys(), counts
+    assert set(f"HT{i:03}" for i in range(1, 19)) <= counts.keys(), counts
     print("OK 700プレイが引退に到達。発生数", dict(sorted(counts.items())))
 
     sizes = page.evaluate("""() => {

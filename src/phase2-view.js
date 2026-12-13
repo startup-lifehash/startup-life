@@ -140,7 +140,8 @@ function phase2EventView(s, hasRecap) {
       else label = '投資家に出資を打診する';
     }
     return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled' : ''}>
-      <span>${esc(label)}</span>${reason ? `<small>${esc(reason)}</small>` : ''}
+      <span>${esc(label)}</span>${!reason && choice.staffTarget && company?.growthScale
+        ? `<small>採用後 ${esc(company.employees)}人</small>` : ''}${reason ? `<small>${esc(reason)}</small>` : ''}
     </button>`;
   }).join('');
   const monthsToLaunch = s.phase2.route === 'employee' && event.id !== 'WK006'
@@ -159,7 +160,7 @@ function phase2EventView(s, hasRecap) {
       創業者持分 ${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     ${deal && deal.round !== 'ipo' ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? esc(negotiation.result)
       : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード出資を打診できます。'}<br>${deal.round === 'series_a' ? 'シリーズAの条件' : 'シード出資が決まった場合'}　
-      ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
+      ${phase2LargeMoney(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     ${offer ? `<p class="milestone-context">全株式の買取額 ${phase2LargeMoney(offer.sale.equityValue)}<br>
       ${offer.sale.preferredPayment ? `優先株主への先払い ${phase2LargeMoney(offer.sale.preferredPayment)}<br>` : ''}創業者の受取額 ${phase2LargeMoney(offer.sale.proceeds)}（税引前）</p>` : ''}`;
   return illustratedPhase2Event(event, options, { hasRecap, notes });
@@ -201,7 +202,9 @@ function phase2Ledger(entry) {
     ...(company.payout ? [['株主への分配', phase2Delta(-company.payout)]] : []),
     ['期間の終わりの現預金', phase2Money(company.after)],
   ] : [];
-  return `${company?.raised ? `<p class="milestone-context">${phase2LargeMoney(company.raised)}を法人で調達　
+  const hiring = company?.growthScale && company.employees > (company.employeesBefore ?? company.employees);
+  return `${hiring ? `<p class="milestone-context">従業員 ${esc(company.employeesBefore)}人 → ${esc(company.employees)}人</p>` : ''}
+  ${company?.raised ? `<p class="milestone-context">${phase2LargeMoney(company.raised)}を法人で調達　
     創業者持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%</p>` : ''}
   ${company?.sale ? `<p class="milestone-context">株式売却で ${phase2LargeMoney(company.sale.proceeds)}を受け取った（税引前）</p>` : ''}
   ${company && (entry.compensationChanged || personal.capital || company.sale || company.closing)
