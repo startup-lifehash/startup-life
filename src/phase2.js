@@ -34,6 +34,8 @@ function phase2HasCustomer(s) {
 }
 
 function phase2EventById(id) {
+  if (SCALE_EVENTS[id]) return SCALE_EVENTS[id];
+  if (PRESSURE_EVENTS[id]) return PRESSURE_EVENTS[id];
   if (CAREER_LIFE_DATA.events[id]) return CAREER_LIFE_DATA.events[id];
   if (HARD_THINGS_DATA.events[id]) return HARD_THINGS_DATA.events[id];
   const varied = VARIETY_DATA.events[id];
@@ -97,7 +99,7 @@ function phase2EmploymentPeriod(s) {
 }
 
 function phase2CompanyHistory(history) {
-  const start = history.findLastIndex(entry => entry.company?.closing || entry.company?.sale) + 1;
+  const start = history.findLastIndex(entry => entry.company?.closing || entry.company?.sale || entry.company?.departure) + 1;
   return history.slice(start);
 }
 
@@ -206,6 +208,7 @@ function seedDeclineChance(s, choice) {
 }
 
 function resolvedPhase2Choice(s, event, choice) {
+  if (PRESSURE_EVENTS[event.id]) return pressureOutcome(s, event, choice);
   if (CAREER_LIFE_DATA.events[event.id]) return careerLifeChoice(s, event, choice);
   if (HARD_THINGS_DATA.events[event.id]) return hardThingChoice(s, event, choice);
   if (choice.outcomes) return resolvedVarietyChoice(s, event, choice);
@@ -289,7 +292,7 @@ function phase2Event(s) {
     else if (needsCash) id = 'CO002';
     else if (recovery) id = recovery;
     else if (last?.company?.round === 'seed' || last?.company?.raised && !s.company.seriesAFunded && !s.company.retentionConfirmed) id = 'CO003';
-    else id = laterLifeEventId(s) ?? listingEventId(s) ?? outcomeEventId(s) ?? growthEventId(s) ??
+    else id = nextScaleRound(s, phase2CompanyHistory(s.phase2.history)) ?? laterLifeEventId(s) ?? listingEventId(s) ?? outcomeEventId(s) ?? growthEventId(s) ??
       (s.company.seedFunded ? 'CO003' : decisions < 3 ? 'FD003' : 'CO001');
     if (id !== 'RK002' && id !== 'RT001') id = hardThingEventId(s, id, needsCash) ?? id;
   } else if (route === 'founder' && ['restart', 'independent'].includes(last && recordedPhase2Choice(last).action)) {
@@ -304,10 +307,10 @@ function phase2Event(s) {
   } else {
     id = laterLifeEventId(s) ?? listingEventId(s) ?? (decisions === 0 ? 'FD001' : decisions < 3 ? 'FD002' : 'FD004');
   }
-  id = careerLifeEventId(s, id);
+  id = nextPressureEvent(s, id) ?? careerLifeEventId(s, id);
   id = variedPhase2EventId(s, id);
   const event = phase2CompanyEvent(phase2EventById(id), s.company);
-  if (HARD_THINGS_DATA.events[id]) return { id, ...event };
+  if (HARD_THINGS_DATA.events[id] || SCALE_EVENTS[id] || PRESSURE_EVENTS[id]) return { id, ...event };
   if (id === 'EX002') return { id, ...event, choices: event.choices.filter(choice => choice.id !== 'EX002-C01') };
   if (!s.company || PHASE2_DATA.events[id]) return { id, ...event };
   const seeded = Boolean(s.company.seedFunded);
@@ -367,8 +370,11 @@ function phase2Milestone(entry) {
   if (hardMilestone) return hardMilestone;
   if (entry.eventId === 'RK001') return '取引先との契約を失った';
   if (entry.eventId === 'RK002') return '出資を見送られた';
+  if (SCALE_ROUNDS[entry.company?.round]) return SCALE_ROUNDS[entry.company.round].name + '調達が決まった';
   if (entry.company?.round === 'series_a') return 'シリーズA調達が決まった';
+  if (entry.company?.round === 'down') return '前回より低い評価額で調達した';
   if (entry.company?.raised) return '外部調達が決まった';
+  if (entry.hardThingEffect === 'oust') return '創業者がCEOを退任した';
   if (entry.choiceId === 'GR001-C01') return '継続利用を確認した';
   if (['FD002-C01', 'FD004-C03'].includes(entry.choiceId)) return '法人を設立した';
   const careerMilestones = {
@@ -417,6 +423,7 @@ function phase2Employees(company) {
 }
 
 function phase2GrowthScale(company, choice) {
+  if (SCALE_ROUNDS[choice.action]) return SCALE_ROUNDS[choice.action].scale;
   if (choice.action === 'series_a') return 'series-a';
   if (choice.action === 'fund') return 'seed';
   return company?.growthScale;
@@ -436,7 +443,7 @@ function phase2StaffAfter(s, event, choice) {
     if (choice.staffTarget) return Math.max(employees, choice.staffTarget);
     if (choice.id === 'CO002-C01') return Math.floor(employees / 2);
     if (choice.action === 'expand') {
-      const limit = scale === 'series-a' ? 55 : 22;
+      const limit = { seed: 22, 'series-a': 55, 'series-b': 200, 'series-c': 400 }[scale];
       return Math.max(employees, Math.min(limit, employees + 4));
     }
     return employees;
@@ -449,7 +456,7 @@ function phase2StaffAfter(s, event, choice) {
 }
 
 function isHardThingChoice(choice) {
-  return Boolean(choice.effect && HARD_THINGS_DATA.effects[choice.effect]);
+  return Boolean(choice.effect && (HARD_THINGS_DATA.effects[choice.effect] || ['pressure', 'oust'].includes(choice.effect)));
 }
 
 function phase2CompanyStatement(s, choice, customerBonus, months) {
@@ -459,14 +466,17 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const { ipoRaise, ipoPreMoney } = LISTING_DATA.settings;
   const before = s.company?.cash ?? 0;
   const ownershipBefore = s.company?.ownershipPct ?? 100;
-  const specialRound = choice.raise ? { amount: choice.raise, preMoney: s.company.seedFunded ? seriesAPreMoney : preMoney } : null;
-  const round = specialRound ?? {
+  const specialRound = choice.raise ? { amount: choice.raise, preMoney: choice.preMoney ?? (s.company.seedFunded ? seriesAPreMoney : preMoney) } : null;
+  const bigRound = SCALE_ROUNDS[choice.action];
+  const ipoAmount = ({ 'series-b': 150000, 'series-c': 500000 })[s.company?.growthScale] ?? ipoRaise;
+  const ipoValue = Math.max(ipoPreMoney, Math.round((s.company?.valuation ?? 0) * 1.25));
+  const round = bigRound ?? specialRound ?? {
     fund: { amount: investment, preMoney },
     series_a: { amount: seriesAInvestment, preMoney: seriesAPreMoney },
-    list_ipo: { amount: ipoRaise, preMoney: ipoPreMoney },
+    list_ipo: { amount: ipoAmount, preMoney: ipoValue },
   }[choice.action];
   const raised = round?.amount ?? 0;
-  const roundName = { fund: 'seed', series_a: 'series_a', list_ipo: 'ipo' }[choice.action];
+  const roundName = bigRound ? choice.action : { fund: 'seed', series_a: 'series_a', list_ipo: 'ipo' }[choice.action];
   const closing = choice.action === 'close';
   const selling = choice.action === 'sell';
   const customerStrategy = choice.id.startsWith('RK001-') && !closing
@@ -479,8 +489,10 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const employees = closingCostsOnly ? 0 : phase2StaffAfter(s, { id: choice.id.split('-')[0] }, choice);
   const payroll = scale ? employees * 60 : 0;
   const alreadyAtScale = isHardThingChoice(choice) || Boolean(CAREER_LIFE_DATA.events[choice.id.split('-')[0]]);
-  const revenueFactor = !scale || alreadyAtScale || choice.action === 'fund' ? 1 : scale === 'series-a' ? 10 : 2.5;
-  const costFactor = scale === 'series-a' && !alreadyAtScale ? 2 : 1;
+  const revenueFactor = alreadyAtScale || choice.action === 'fund' ? 1
+    : ({ seed: 2.5, 'series-a': 10, 'series-b': 22, 'series-c': 45 }[scale] ?? 1);
+  const costFactor = alreadyAtScale ? 1
+    : ({ 'series-a': 2, 'series-b': 4, 'series-c': 7 }[scale] ?? 1);
   const revenue = (choice.companyRevenue + customerBonus + retainedRevenue) * revenueFactor * months;
   const runningCost = scale && alreadyAtScale ? Math.max(payroll, choice.companyExpense)
     : choice.companyExpense * costFactor + payroll;
@@ -507,7 +519,7 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const founderPayout = phase2Round(payout * ownershipBefore / 100);
   const { seriesAEquityValue, stableEquityValue } = OUTCOME_DATA.settings;
   const offer = s.company?.stage === 'GROWTH' && s.company.seriesAFunded
-    ? (s.company.growthScale === 'series-a' ? GROWTH_DATA.settings.scaledSaleValue : seriesAEquityValue)
+    ? ({ 'series-a': GROWTH_DATA.settings.scaledSaleValue, 'series-b': 1250000, 'series-c': 3600000 }[s.company.growthScale] ?? seriesAEquityValue)
     : stableEquityValue;
   const equityValue = Math.max(0, (choice.distressedOffer ?? offer) - debtAfter);
   const preferredClaim = (s.company?.liquidationPreference ?? 0) * (choice.preferenceRatio ?? 100) / 100;
@@ -520,7 +532,7 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
     ...(loan ? { loan } : {}),
     ...(debt ? { debtAfter, guaranteedDebt } : {}),
     ...(closing && guaranteedDebt ? { personalGuarantee: guaranteedDebt } : {}),
-    ...(roundName ? { round: roundName } : {}),
+    ...(roundName || choice.preMoney ? { round: roundName ?? 'down', valuation: round.preMoney + raised } : {}),
     employees,
     ...(scale ? { growthScale: scale, employeesBefore: phase2Employees(s.company) } : {}),
     ...(selling ? { sale: { equityValue, proceeds, ...(preferredPayment ? { preferredPayment } : {}) } } : {}),
@@ -593,9 +605,10 @@ function phase2Statement(s, choice) {
   }
   if (CAREER_LIFE_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, 6);
   if (HARD_THINGS_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, HARD_THINGS_DATA.settings.decisionMonths);
+  if (PRESSURE_EVENTS[choice.id.split('-')[0]]) step = Math.min(step, 3);
   if (choice.id.startsWith('RK')) step = Math.min(step, RECOVERY_DATA.settings.recoveryMonths);
   const immediate = !elapsed || choice.capital || phase2CareerChange(choice) ||
-    choice.action === 'list_ipo' || choice.action === 'series_a' ||
+    choice.action === 'list_ipo' || choice.action === 'series_a' || SCALE_ROUNDS[choice.action] ||
     s.phase2.history.at(-1)?.company?.round === 'seed' && choice.id.startsWith('CO003-') ||
     choice.id.startsWith('CO002-') && established;
   const maxMonths = immediate ? 1 : elapsed >= LISTING_DATA.settings.horizonMonths
@@ -665,7 +678,7 @@ function phase2ApplyCareer(s, choice) {
 }
 
 function choosePhase2(s, id, investorChoiceId) {
-  if (s.screen !== 'phase2-event' || phase2Finished(s)) return;
+  if (s.screen !== 'phase2-event' || phase2Finished(s) || finishAtAgeLimit(s)) return;
   const event = phase2Event(s);
   const selected = event.choices.find(item => item.id === id);
   if (!selected) return;
@@ -695,7 +708,7 @@ function choosePhase2(s, id, investorChoiceId) {
     if (choice.action === 'delegate' && ['rescue', 'rescueShrink', 'stepDown', 'stepDownShrink', 'oust'].includes(choice.effect)) {
       company.departure = { cash: company.after, employees: company.employees };
     }
-    if (company.closing || company.sale) {
+    if (company.closing || company.sale || company.departure) {
       s.company = null;
     } else {
       s.company = {
@@ -705,6 +718,7 @@ function choosePhase2(s, id, investorChoiceId) {
         monthlyRevenue: company.revenue / elapsedMonths,
         monthlyExpense: phase2Round((company.expense + company.founderPay) / elapsedMonths),
         ownershipPct: company.ownershipAfter,
+        ...(company.valuation ? { valuation: company.valuation } : {}),
         employees: company.employees,
         ...(company.growthScale ? { growthScale: company.growthScale } : {}),
         ...(!s.company ? {
@@ -729,7 +743,7 @@ function choosePhase2(s, id, investorChoiceId) {
       if (company.revenue > 0) s.phase2.hasCustomer = true;
     }
   }
-  phase2ApplyCareer(s, choice);
+  phase2ApplyCareer(s, company?.departure ? { ...choice, action: 'close' } : choice);
 
   s.months += elapsedMonths;
   const entry = {
@@ -741,6 +755,11 @@ function choosePhase2(s, id, investorChoiceId) {
     ...(choice.recoveryOutcome ? { recoveryOutcome: choice.recoveryOutcome } : {}),
     ...(choice.outcome ? { eventOutcome: choice.outcome } : {}),
     ...(CAREER_LIFE_DATA.events[event.id] ? { lifeSignal: choice.lifeSignal, lifeResult: choice.result, resolvedAction: choice.action } : {}),
+    ...(PRESSURE_EVENTS[event.id] ? {
+      lifeResult: choice.result, lifeSignal: choice.lifeSignal, resolvedAction: choice.action,
+      ...(choice.cancelIpo ? { cancelIpo: true } : {}),
+      ...(choice.effect === 'oust' ? { hardThingEffect: 'oust' } : {}),
+    } : {}),
     ...(HARD_THINGS_DATA.events[event.id] ? {
       resolvedAction: choice.action, hardThingEffect: choice.effect,
       ...(choice.cancelIpo ? { cancelIpo: true } : {}),

@@ -126,7 +126,7 @@ function phase2EventView(s, hasRecap) {
   let needsPersonalFunds = s.company && event.choices.some(choice => choice.capital > 0);
   const hardThing = HARD_THINGS_DATA.events[event.id];
   const options = event.choices.map(choice => {
-    if (hardThing || CAREER_LIFE_DATA.events[event.id]) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
+    if (hardThing || CAREER_LIFE_DATA.events[event.id] || PRESSURE_EVENTS[event.id]) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
     const { company, reason } = phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, event, choice));
     if (s.company && reason === '個人資金が足りません') needsPersonalFunds = true;
     const riskyFunding = !reason && riskySeedApplication(s, choice);
@@ -158,9 +158,10 @@ function phase2EventView(s, hasRecap) {
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
     ${deal?.round === 'ipo' ? `<p class="milestone-context">上場時に新株発行で法人へ${phase2LargeMoney(deal.raised)}<br>
       創業者持分 ${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
-    ${deal && deal.round !== 'ipo' ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? esc(negotiation.result)
+    ${deal && deal.round !== 'ipo' && !SCALE_ROUNDS[deal.round] ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? esc(negotiation.result)
       : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード出資を打診できます。'}<br>${deal.round === 'series_a' ? 'シリーズAの条件' : 'シード出資が決まった場合'}　
       ${phase2LargeMoney(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
+    ${SCALE_ROUNDS[deal?.round] ? `<p class="milestone-context">創業者持分 ${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     ${offer ? `<p class="milestone-context">全株式の買取額 ${phase2LargeMoney(offer.sale.equityValue)}<br>
       ${offer.sale.preferredPayment ? `優先株主への先払い ${phase2LargeMoney(offer.sale.preferredPayment)}<br>` : ''}創業者の受取額 ${phase2LargeMoney(offer.sale.proceeds)}（税引前）</p>` : ''}`;
   return illustratedPhase2Event(event, options, { hasRecap, notes });
@@ -278,14 +279,15 @@ function retirementCompany(s) {
   if (s.company) {
     return {
       outcome: s.company.hasSuccessor ? '後継者に会社を託した' : '会社を残して引退した',
-      timing: '引退時の会社',
+      timing: '終了時の会社',
       cash: s.company.cash,
       employees: phase2Employees(s.company),
     };
   }
   const history = s.phase2.history;
-  const exitIndex = history.findLastIndex(entry => entry.company?.closing || entry.company?.sale);
+  const exitIndex = history.findLastIndex(entry => entry.company?.closing || entry.company?.sale || entry.company?.departure);
   const exit = history[exitIndex]?.company;
+  if (exit?.departure) return { outcome: '代表を退任した', timing: '最後の会社の退任時', ...exit.departure };
   if (exit?.sale) {
     const lastOperatingPeriod = history.slice(0, exitIndex).findLast(entry => entry.company);
     const hasPreviousCompany = lastOperatingPeriod && !lastOperatingPeriod.company.closing && !lastOperatingPeriod.company.sale;
@@ -316,7 +318,7 @@ function retirementView(s) {
   const sales = history.filter(entry => entry.company?.sale).length;
   const closures = history.filter(entry => entry.company?.closing).length;
   const successor = history.some(entry => recordedPhase2Choice(entry).action === 'delegate');
-  const setbacks = history.filter(entry => RECOVERY_DATA.events[entry.eventId] || HARD_THINGS_DATA.events[entry.eventId]);
+  const setbacks = history.filter(entry => RECOVERY_DATA.events[entry.eventId] || HARD_THINGS_DATA.events[entry.eventId] || PRESSURE_EVENTS[entry.eventId]);
   const lifeChoices = history.filter(entry => ['LF001', 'LF002', 'LC104', 'LC106'].includes(entry.eventId));
   const careerRows = [
     ['最後の仕事', esc(phase2Route(s))],
@@ -326,7 +328,7 @@ function retirementView(s) {
     ...(sales ? [['売却した事業', `${sales}社`]] : []),
     ...(closures ? [['撤退した事業', `${closures}社`]] : []),
     ...(successor ? [['会社の引き継ぎ', '後継者に経営を任せた']] : []),
-    ...(s.company ? [['引退時の創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
+    ...(s.company ? [['終了時の創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
   ];
   const lifeRows = [
     ['人間関係', `${esc(s.stats.relationships)} / 100`],
@@ -338,7 +340,7 @@ function retirementView(s) {
   const reason = facts.reason;
   const label = {
     ipo: '株式を上場した', sale: '会社を売却した', closure: '事業をたたんだ',
-    oust: '代表を退任した', fire: '早期引退を選んだ', strain: '一線を退いた', age: '60歳の振り返り',
+    oust: '代表を退任した', fire: '早期引退を選んだ', strain: '一線を退いた', age: '人生の振り返り',
   }[reason];
   const artwork = `assets/endings/${reason === 'strain' ? 'fire' : reason}.png`;
   const shareText = `${title}｜${facts.age}歳・${label}｜個人の純資産 ${phase2Balance(personalAssets)}｜幸福度 ${facts.happiness}/100`;
