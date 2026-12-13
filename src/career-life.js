@@ -32,7 +32,10 @@ function careerLifeChoice(s, event, choice) {
   const { settings } = CAREER_LIFE_DATA;
   const history = s.phase2.history;
   const company = s.company;
-  const supported = history.some(entry => ['delegated', 'boundary'].includes(entry.lifeSignal)) ||
+  const careerStart = phase2CareerStartMonth(s);
+  const supported = history.some(entry => ['delegated', 'boundary'].includes(entry.lifeSignal) &&
+    (CAREER_LIFE_DATA.events[entry.eventId]?.group === 'private' ||
+      s.phase2.route === 'employee' && entry.month >= careerStart)) ||
     phase2CompanyHistory(history).some(entry => ['OR001-C01', 'LC101-C01', 'LC105-C01'].includes(entry.choiceId));
   const pastWorkFirst = history.filter(entry => entry.lifeSignal === 'workFirst').length;
   const privateEvent = event.group === 'private';

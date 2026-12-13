@@ -12,13 +12,17 @@ function startPhase2(s) {
   s.screen = 'phase2-event';
 }
 
+function phase2OperatingBalance(company) {
+  return phase2Round(company.monthlyRevenue - company.monthlyExpense);
+}
+
 function phase2Burn(company) {
-  return Math.max(0, company.monthlyExpense - company.monthlyRevenue);
+  return Math.max(0, -phase2OperatingBalance(company));
 }
 
 function phase2Runway(company) {
   const burn = phase2Burn(company);
-  return burn > 0 ? company.cash / burn : null;
+  return burn > 0 ? Math.max(0, company.cash) / burn : null;
 }
 
 function phase2HasCustomer(s) {
@@ -560,7 +564,7 @@ function phase2Statement(s, choice) {
   const startsWithoutPilot = choice.id.startsWith('WK006-') || choice.lifeSignal === 'layoff';
   const requiresReserve = choice.action === 'independent' && choice.id !== 'WK006-C02' && choice.lifeSignal !== 'layoff';
   if (choice.action === 'independent' && !startsWithoutPilot &&
-    !s.flags.side_business && !phase2HasCustomer(s) && !s.phase2.launchLead) {
+    !s.flags.side_business && !phase2HasCustomer(s)) {
     reason = '副業または試験導入を経験すると選べます';
   } else if (choice.action === 'fund' && s.company?.seedFunded) {
     reason = 'この法人ではシード調達済みです';
@@ -621,6 +625,9 @@ function choosePhase2(s, id, investorChoiceId) {
     return;
   }
 
+  const compensationChanged = Boolean(s.company && company && elapsedMonths > 0 &&
+    !company.sale && !company.closing &&
+    phase2Round(company.founderPay / elapsedMonths) !== phase2Round(s.company.lastFounderPay ?? 0));
   const stat = wellbeingStat(choice.stat);
   const previous = s.stats[stat];
   const next = happinessValue(previous + choice.delta);
@@ -628,7 +635,6 @@ function choosePhase2(s, id, investorChoiceId) {
   if (stat !== 'happiness' && choice.happinessDelta) {
     s.stats.happiness = happinessValue(s.stats.happiness + choice.happinessDelta);
   }
-  if (choice.lifeSignal === 'lead' && choice.outcome === 'win') s.phase2.launchLead = true;
   s.stats.cash = personal.after;
   if (personal.loanPayment) s.stats.debt = phase2Round(s.stats.debt - personal.loanPayment);
   if (company?.personalGuarantee) s.stats.debt = phase2Round((s.stats.debt ?? 0) + company.personalGuarantee);
@@ -679,6 +685,7 @@ function choosePhase2(s, id, investorChoiceId) {
     } : {}),
     month: s.months,
     elapsedMonths,
+    ...(compensationChanged ? { compensationChanged } : {}),
     personal,
     company,
     change: { field: stat, delta: next - previous },
