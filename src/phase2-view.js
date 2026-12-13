@@ -27,15 +27,12 @@ function phase2Accounts(s) {
     accounts.push(['年換算の手取り', phase2Balance(takeHome * 12)]);
   }
   const runway = s.company ? phase2Runway(s.company) : null;
-  const wellbeing = [['健康', s.stats.health], ['幸福度', s.stats.happiness]];
   return `<dl class="phase2-accounts">${phase2Rows(accounts)}</dl>
     ${s.company ? `<p class="cash-runway">
       <span>${runway === null ? '直近の月次収支で資金減少なし' : `法人資金はあと約${esc(runway.toFixed(1))}カ月（直近の赤字ベース）`}</span>
       <span>創業者持分 ${esc(s.company.ownershipPct)}%</span>
     </p>` : ''}
-    <dl class="career-wellbeing">${wellbeing.map(([label, value]) => `<div><dt>${label}</dt><dd>
-      <meter aria-label="${label}" min="0" max="100" value="${esc(value)}"></meter><span>${esc(value)}</span>
-    </dd></div>`).join('')}</dl>`;
+    ${happinessMeter(s)}`;
 }
 
 function phase2Route(s) {
@@ -286,7 +283,6 @@ function retirementView(s) {
     ...(s.company ? [['引退時の創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
   ];
   const lifeRows = [
-    ['心身の健康', `${esc(s.stats.health)} / 100`],
     ['人間関係', `${esc(s.stats.relationships)} / 100`],
     ['自由な時間', `${esc(s.stats.free_time)} / 100`],
   ];

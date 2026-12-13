@@ -6,11 +6,39 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from phase1 import game_state, local_site, render_and_check, restore_game
+from phase1 import after_happiness_migration, game_state, local_site, render_and_check, restore_game
 
 
 def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
+
+
+def happiness_migration(browser, url):
+    for width in (320, 390):
+        page = browser.new_page(viewport={"width": width, "height": 800})
+        try:
+            page.goto(url)
+            page.evaluate("""() => {
+                const legacy = profile(42);
+                legacy.stats.health = 30;
+                legacy.stats.happiness = 69;
+                nextEvent(legacy);
+                localStorage.setItem(KEY, JSON.stringify(legacy));
+            }""")
+            page.reload()
+            stats = game_state(page)["stats"]
+            assert stats["happiness"] == 50 and "health" not in stats
+            page.evaluate("() => { state.stats.happiness = 0; render(); }")
+            meter = page.get_by_role("meter", name="幸福度")
+            expect(meter).to_have_count(1)
+            expect(meter).to_have_attribute("value", "0")
+            assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+            page.locator("[data-choice]").first.click()
+            assert len(game_state(page)["history"]) == 1
+            assert 0 <= game_state(page)["stats"]["happiness"] <= 100
+        finally:
+            page.close()
+    print("OK 旧データの幸福度移行、幸福度ゼロからの進行、320px・390pxの表示")
 
 
 def recruiting_ending(page, url, seed, choices, *, baseline_business_events=False):
@@ -307,6 +335,7 @@ def cash_limit_and_old_save(browser, url, legacy_html):
             ))
             ending = recruiting_ending(page, old_url, 1, {"ST001": 3, "ST009": 3})
             page.goto(url)
+            ending = after_happiness_migration(ending)
             assert game_state(page) == ending
             expect(button(page, "事業検証へ")).to_be_visible()
             page.evaluate("() => { state.screen = 'result'; render(); }")
@@ -799,13 +828,13 @@ def financing_and_recovery(browser, url, screenshots):
         restore_game(page, stable)
         weary = page.evaluate("""() => {
             const snapshot = structuredClone(state);
-            snapshot.stats.health = 54;
+            snapshot.stats.happiness = 54;
             for (const [eventId, choiceId, delta] of [
                 ['OR001','OR001-C02',-8], ['LF002','LF002-C01',-7]
             ]) {
                 const last = snapshot.phase2.history.at(-1);
                 snapshot.phase2.history.push({...last, eventId, choiceId, month: state.months,
-                  change: {field: 'health', delta}});
+                  change: {field: 'happiness', delta}});
             }
             return snapshot;
         }""")
@@ -1030,6 +1059,7 @@ if __name__ == "__main__":
     with local_site() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chromium)
         try:
+            happiness_migration(browser, url)
             employee(browser, url, 42, {}, "大手・外資系企業", 26, False, args.screenshots)
             employee(browser, url, 42, {"ST009": 2}, "スタートアップ", 23, False, args.screenshots)
             employee(browser, url, 3, {"ST001": 3, "ST006": 2}, "大手・外資系企業", 26, True, args.screenshots)

@@ -36,8 +36,9 @@ function careerLifeChoice(s, event, choice) {
     phase2CompanyHistory(history).some(entry => ['OR001-C01', 'LC101-C01', 'LC105-C01'].includes(entry.choiceId));
   const pastWorkFirst = history.filter(entry => entry.lifeSignal === 'workFirst').length;
   const privateEvent = event.group === 'private';
-  const peopleImpact = ['relationships', 'happiness'].includes(choice.stat);
-  let chance = 55 + (s.stats.health >= 70 ? 8 : 0) + (s.stats.network >= 25 ? 6 : 0);
+  const peopleImpact = ['relationships', 'happiness'].includes(wellbeingStat(choice.stat));
+  let chance = 55 + (s.stats.happiness >= 70 ? 8 : 0) + (s.stats.network >= 25 ? 6 : 0);
+  if (s.stats.happiness < 40) chance -= Math.ceil((40 - s.stats.happiness) / 2);
   if (privateEvent && choice.lifeSignal === 'privateFirst' && supported) chance += company?.employees >= 2 ? 20 : 10;
   if (privateEvent && choice.lifeSignal === 'workFirst') chance -= Math.min(18, pastWorkFirst * 6);
   const success = recoveryRoll(s, s.months, choice.id) < Math.min(90, Math.max(15, chance));
@@ -54,7 +55,7 @@ function careerLifeChoice(s, event, choice) {
     personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,
     companyRevenue: (company?.monthlyRevenue ?? 0) * revenueFactor, companyExpense: operatingExpense,
     delta: delta - extraStrain,
-    happinessDelta: choice.stat === 'happiness' ? 0 : (success ? 3 : -3) - extraStrain,
+    happinessDelta: wellbeingStat(choice.stat) === 'happiness' ? 0 : (success ? 3 : -3) - extraStrain,
     outcome: success ? 'win' : 'loss',
     personBonus: payout ? settings.optionPayout : leaving && success ? 30 : 0,
   };

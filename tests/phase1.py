@@ -41,6 +41,14 @@ def game_state(page):
     return page.evaluate("state")
 
 
+def after_happiness_migration(snapshot):
+    stats = snapshot["stats"].copy()
+    if "health" in stats:
+        health = stats.pop("health")
+        stats["happiness"] = (health + stats.get("happiness", health) + 1) // 2
+    return {**snapshot, "stats": stats}
+
+
 def restore_game(page, snapshot):
     page.evaluate("snapshot => { state = snapshot; render(); }", snapshot)
 
