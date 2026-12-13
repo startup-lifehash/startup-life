@@ -9,7 +9,9 @@ const PHASE2_DATA = {
     "graduationMonth": 9,
     "investment": 2000,
     "preMoney": 8000,
-    "founderSalary": 30
+    "founderSalary": 30,
+    "initialEmploymentMonths": 36,
+    "recoveryEmploymentMonths": 12
   },
   "events": {
     "WK001": {
@@ -462,8 +464,8 @@ const PHASE2_DATA = {
       "choices": [
         {
           "id": "RC001-C01",
-          "label": "再就職して毎月の収入を立て直す",
-          "result": "別の職場で勤務を始めた。経験を持ち込み、安定した収入を確保した。",
+          "label": "再就職して、再起業の準備をする",
+          "result": "別の職場で働き始めた。毎月の収入を確保しながら、次に試す事業の準備を進める。",
           "personIncome": 0,
           "personExpense": 0,
           "capital": 0,
@@ -539,6 +541,43 @@ const PHASE2_DATA = {
           "delta": 4,
           "sideBusiness": false,
           "action": "close",
+          "customerBonus": 0
+        }
+      ]
+    },
+    "WK006": {
+      "title": "次は、自分の事業を始める",
+      "text": "働きながら貯めた資金と、現場で見つけた課題がある。退職後の最初の仕事を決めよう。小さく試して反応を見るか、受託で生活費を確保しながら検証を進めるか。",
+      "art": "assets/events/FD001.png",
+      "choices": [
+        {
+          "id": "WK006-C01",
+          "label": "小さな有料の試験導入から始める",
+          "result": "退職後、少額の試験導入を受けた。次に何を直すか、実際に使った相手に聞ける。",
+          "personIncome": 4,
+          "personExpense": 2,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "skill.product",
+          "delta": 4,
+          "sideBusiness": false,
+          "action": "independent",
+          "customerBonus": 0
+        },
+        {
+          "id": "WK006-C02",
+          "label": "受託で生活費を確保しながら始める",
+          "result": "受託を一件引き受けた。作業時間と別に、自分の事業を検証する時間も先に確保した。",
+          "personIncome": 16,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "skill.management",
+          "delta": 3,
+          "sideBusiness": false,
+          "action": "independent",
           "customerBonus": 0
         }
       ]

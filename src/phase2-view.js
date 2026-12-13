@@ -109,7 +109,10 @@ function phase2EventView(s, hasRecap) {
       <span>${esc(label)}</span>${reason ? `<small>${esc(reason)}</small>` : ''}
     </button>`;
   }).join('');
-  const notes = `${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
+  const monthsToLaunch = s.phase2.route === 'employee' && event.id !== 'WK006'
+    ? phase2EmploymentPeriod(s).remaining : 0;
+  const notes = `${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。準備ができれば早めに独立できます。</p>` : ''}
+    ${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
     ${varietyExperience(s, VARIETY_DATA.events[event.id]) ? `<p class="milestone-context">${esc(event.experienceNote)}</p>` : ''}
     ${hardThing && hardThingContext(s, hardThing) ? `<p class="milestone-context">${esc(hardThing.note)}</p>` : ''}
     ${event.id === 'HT006' ? `<p class="milestone-context">現条件での創業者の受取見込み ${phase2LargeMoney(
