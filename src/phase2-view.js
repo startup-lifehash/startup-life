@@ -66,7 +66,9 @@ function phase2LargeMoney(amount) {
 }
 
 function phase2Scene(artwork) {
-  return scene('event', `${artwork}?v=career-tone`, { fallback: pointOfViewFallback });
+  const retirementArtwork = ['assets/events/LC105.png', 'assets/events/RT001.png'].includes(artwork);
+  const version = retirementArtwork ? 'retirement-results' : 'career-tone';
+  return scene('event', `${artwork}?v=${version}`, { fallback: pointOfViewFallback });
 }
 
 function illustratedPhase2Event(event, options, { hasRecap = false, notes = '' } = {}) {
@@ -215,7 +217,42 @@ function phase2CompleteView(s, hasRecap) {
   </section>`;
 }
 
+function retirementCompany(s) {
+  if (s.company) {
+    return {
+      outcome: s.company.hasSuccessor ? '後継者に会社を託した' : '会社を残して引退した',
+      timing: '引退時の会社',
+      cash: s.company.cash,
+      employees: phase2Employees(s.company),
+    };
+  }
+  const history = s.phase2.history;
+  const exitIndex = history.findLastIndex(entry => entry.company?.closing || entry.company?.sale);
+  const exit = history[exitIndex]?.company;
+  if (exit?.sale) {
+    const lastOperatingPeriod = history.slice(0, exitIndex).findLast(entry => entry.company);
+    const hasPreviousCompany = lastOperatingPeriod && !lastOperatingPeriod.company.closing && !lastOperatingPeriod.company.sale;
+    const previousExpenses = hasPreviousCompany
+      ? lastOperatingPeriod.company.expense / Math.max(1, lastOperatingPeriod.elapsedMonths ?? 1) : null;
+    return {
+      outcome: '会社を売却した',
+      timing: '最後の会社の売却時',
+      cash: exit.after,
+      employees: exit.sale.employees ?? (previousExpenses === null ? null : estimatedEmployees(previousExpenses)),
+    };
+  }
+  if (exit?.closing) return { outcome: '事業をたたんだ', timing: '最後の会社の清算後', cash: 0, employees: 0 };
+  const outcome = {
+    employee: '会社員として引退した',
+    advisor: '顧問として引退した',
+    ceo: '招かれた会社のCEOとして引退した',
+    founder: '法人化せずに事業を続けた',
+  }[s.phase2.route] ?? '仕事を終えて引退した';
+  return { outcome, timing: '経営した法人なし', cash: null, employees: null };
+}
+
 function retirementView(s) {
+  const company = retirementCompany(s);
   const history = s.phase2.history;
   const incorporated = history.filter(entry => ['FD002-C01', 'FD004-C03'].includes(entry.choiceId)).length;
   const listings = history.filter(entry => entry.company?.round === 'ipo').length;
@@ -235,26 +272,41 @@ function retirementView(s) {
     ...(s.company ? [['引退時の創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
   ];
   const lifeRows = [
-    ['個人の純資産', phase2LargeMoney(phase2Round(s.stats.cash - (s.stats.debt ?? 0)))],
     ['心身の健康', `${esc(s.stats.health)} / 100`],
-    ['幸福度', `${esc(s.stats.happiness)} / 100`],
     ['人間関係', `${esc(s.stats.relationships)} / 100`],
     ['自由な時間', `${esc(s.stats.free_time)} / 100`],
   ];
+  const personalAssets = phase2Round(s.stats.cash - (s.stats.debt ?? 0));
+  const score = s.stats.happiness;
   return `<section class="panel phase2-panel illustrated-event retirement-panel">
     ${phase2Scene('assets/events/RT001.png')}
     <div class="phase2-event-content">
       <h2 tabindex="-1">引退時の結果</h2>
+      <p class="retirement-outcome">${esc(company.outcome)}</p>
       <p class="meta">${Math.floor(phase2AgeMonths(s) / 12)}歳で引退</p>
-      <h3>仕事と事業</h3>
-      <dl class="phase2-summary">${phase2Rows(careerRows)}</dl>
-      <h3>生活と資産</h3>
-      <dl class="phase2-summary">${phase2Rows(lifeRows)}</dl>
-      ${setbacks.length ? `<h3>事業で直面した出来事</h3>
-        <ul>${setbacks.map(entry => `<li>${esc(phase2EventById(entry.eventId).title)}。 ${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
-      ${lifeChoices.length ? `<h3>生活に関する選択</h3>
-        <ul>${lifeChoices.map(entry => `<li>${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
+      <h3 class="retirement-metric-heading">${esc(company.timing)}</h3>
+      <dl class="retirement-metrics retirement-company" aria-label="会社の結果">
+        ${phase2Rows([
+          ['会社の現金', company.cash === null ? '—' : phase2Balance(company.cash)],
+          ['従業員数（推計）', company.employees === null ? '—' : `${esc(company.employees)}人`],
+        ])}
+      </dl>
+      <h3 class="retirement-metric-heading">引退時の暮らし</h3>
+      <dl class="retirement-metrics retirement-personal">
+        ${phase2Rows([
+          ['個人の純資産', phase2Balance(personalAssets)],
+          ['幸福度', `${esc(score)}<small> / 100</small>`],
+        ])}
+      </dl>
       <div class="actions">${btn('もう一度プレイ', 'primary')}</div>
+      <details class="retirement-record">
+        <summary>仕事と暮らしの記録</summary>
+        <dl class="phase2-summary">${phase2Rows([...careerRows, ...lifeRows])}</dl>
+        ${setbacks.length ? `<h3>事業で直面した出来事</h3>
+          <ul>${setbacks.map(entry => `<li>${esc(phase2EventById(entry.eventId).title)}。 ${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
+        ${lifeChoices.length ? `<h3>生活に関する選択</h3>
+          <ul>${lifeChoices.map(entry => `<li>${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
+      </details>
     </div>
   </section>`;
 }
@@ -265,14 +317,16 @@ function renderPhase2(s) {
   const investorMeeting = eventScreen && pendingInvestorMeeting(s);
   const previous = s.phase2.history.at(-1);
   const showRecap = !resultScreen && !investorMeeting && previous && !phase2Milestone(previous);
-  app.innerHTML = `<div class="career-header"><span>${phase2Finished(s) ? '引退' : esc(phase2Route(s))}</span>
+  const finalScreen = s.screen === 'phase2-complete' && phase2Finished(s);
+  const status = finalScreen ? '' : `<div class="career-header"><span>${phase2Finished(s) ? '引退' : esc(phase2Route(s))}</span>
     <span>${phase2CareerTime(s)}</span></div>
-    ${phase2Accounts(s)}
-    ${showRecap ? briefResult(eventScreen ? `${phase2Duration(previous.elapsedMonths ?? 1)}後` : '最後の選択の結果',
+    ${phase2Accounts(s)}`;
+  app.innerHTML = `${status}
+    ${showRecap && !finalScreen ? briefResult(eventScreen ? `${phase2Duration(previous.elapsedMonths ?? 1)}後` : '最後の選択の結果',
       date(previous.month), recordedPhase2Choice(previous).result, phase2Ledger(previous)) : ''}
     ${investorMeeting ? investorMeetingView()
       : eventScreen ? phase2EventView(s, showRecap) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s, showRecap)}
-    ${experiencePanel(experiences(s))}${history(s)}`;
+    ${finalScreen ? '' : experiencePanel(experiences(s))}${history(s)}`;
   if (investorMeeting) {
     for (const button of app.querySelectorAll('[data-investor-choice]')) {
       button.onclick = () => showScreen(() => advance(() => finishInvestorMeeting(s, button.dataset.investorChoice)), true);

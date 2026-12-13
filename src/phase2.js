@@ -374,6 +374,28 @@ function phase2CompanyStage(s, choice) {
   return stages[choice.action] ?? s.company?.stage ?? 'EARLY';
 }
 
+// Staff figures are estimates for the ending. They do not change operating costs.
+function estimatedEmployees(monthlyOperatingExpense) {
+  return Math.floor(Math.max(0, monthlyOperatingExpense) / 70);
+}
+
+function phase2Employees(company) {
+  if (!company) return 0;
+  return company.employees ?? estimatedEmployees((company.monthlyExpense ?? 0) - (company.lastFounderPay ?? 0));
+}
+
+function phase2StaffAfter(s, event, choice) {
+  const employees = phase2Employees(s.company);
+  const staffingBudget = estimatedEmployees(choice.companyExpense);
+  if (event.id === 'HT007') return Math.floor(employees / 2);
+  if (['shrink', 'rescueShrink', 'stepDownShrink', 'ipoCancel'].includes(choice.effect) ||
+      ['GR003-C03', 'OR001-C03'].includes(choice.id)) return Math.min(employees, staffingBudget);
+  if (['expand', 'series_a'].includes(choice.action) || ['CO003-C01', 'CO003-C02'].includes(choice.id)) {
+    return Math.max(employees, staffingBudget);
+  }
+  return employees;
+}
+
 function phase2CompanyStatement(s, choice, customerBonus, months) {
   if (!s.company && !choice.capital) return null;
   const { investment, preMoney, founderSalary } = PHASE2_DATA.settings;
@@ -568,6 +590,7 @@ function choosePhase2(s, id, investorChoiceId) {
   s.stats.cash = personal.after;
   if (company?.personalGuarantee) s.stats.debt = phase2Round((s.stats.debt ?? 0) + company.personalGuarantee);
   if (company && elapsedMonths > 0) {
+    if (company.sale) company.sale.employees = phase2Employees(s.company);
     if (company.closing || company.sale) {
       s.company = null;
     } else {
@@ -578,6 +601,7 @@ function choosePhase2(s, id, investorChoiceId) {
         monthlyRevenue: company.revenue / elapsedMonths,
         monthlyExpense: phase2Round((company.expense + company.founderPay) / elapsedMonths),
         ownershipPct: company.ownershipAfter,
+        employees: phase2StaffAfter(s, event, choice),
         lastFounderPay: company.founderPay / elapsedMonths,
         ...(company.debtAfter !== undefined ? { debt: company.debtAfter, guaranteedDebt: company.guaranteedDebt } : {}),
         ...(choice.bridgePreference ? {
