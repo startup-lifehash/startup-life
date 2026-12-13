@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from phase1 import game_state, local_site, render_and_check, restore_game
+from phase1 import after_happiness_migration, game_state, local_site, render_and_check, restore_game
 
 
 def button(page, name):
@@ -335,6 +335,7 @@ def cash_limit_and_old_save(browser, url, legacy_html):
             ))
             ending = recruiting_ending(page, old_url, 1, {"ST001": 3, "ST009": 3})
             page.goto(url)
+            ending = after_happiness_migration(ending)
             assert game_state(page) == ending
             expect(button(page, "事業検証へ")).to_be_visible()
             page.evaluate("() => { state.screen = 'result'; render(); }")

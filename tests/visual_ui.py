@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from phase1 import game_state, local_site
+from phase1 import after_happiness_migration, game_state, local_site
 
 
 def button(page, name):
@@ -372,7 +372,7 @@ def check_legacy_save(browser, url, legacy_html):
         assert before["screen"] in ("result", "event")
         page.goto(url)
         expect(page.get_by_text("1カ月経過")).to_be_visible()
-        assert game_state(page) == before
+        assert game_state(page) == after_happiness_migration(before)
         if before["screen"] == "result":
             button(page, "次へ").click()
         assert game_state(page)["history"] == before["history"]
