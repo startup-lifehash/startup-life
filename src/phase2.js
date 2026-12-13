@@ -30,6 +30,12 @@ function phase2HasCustomer(s) {
 }
 
 function phase2EventById(id) {
+  const varied = VARIETY_DATA.events[id];
+  if (varied?.fallback === 'WK003') {
+    const independent = PHASE2_DATA.events.WK003.choices.find(choice => choice.action === 'independent');
+    return { ...varied, choices: [...varied.choices, { ...independent, id: `${id}-C03` }] };
+  }
+  if (varied) return varied;
   return RECOVERY_DATA.events[id] ?? RETIREMENT_DATA.events[id] ?? LISTING_DATA.events[id] ?? OUTCOME_DATA.events[id] ??
     GROWTH_DATA.events[id] ?? PHASE2_DATA.events[id];
 }
@@ -87,6 +93,59 @@ function recoveryRoll(s, month, key) {
   return random({ rng }) * 100;
 }
 
+function varietyExperience(s, event) {
+  return event?.priorChoices.some(id => s.phase2.history.some(entry => entry.choiceId === id));
+}
+
+function variedPhase2EventId(s, fallback) {
+  if (fallback !== 'WK003' && fallback !== 'GR004') return fallback;
+  const settings = VARIETY_DATA.settings;
+  const business = fallback === 'GR004';
+  if (phase2ElapsedMonths(s) < (business ? settings.businessMinMonths : settings.employeeMinMonths)) return fallback;
+  const careerStart = business ? null : phase2CareerStartMonth(s);
+  const history = business ? phase2CompanyHistory(s.phase2.history)
+    : s.phase2.history.filter(entry => entry.month >= careerStart);
+  if (!history.some(entry => entry.eventId === fallback)) return fallback;
+
+  const revenue = s.company?.seedFunded ? 'fundedRevenue' : 'companyRevenue';
+  const expense = s.company?.seedFunded ? 'fundedExpense' : 'companyExpense';
+  const candidates = [[fallback, settings.fallbackWeight]];
+  for (const [id, event] of Object.entries(VARIETY_DATA.events)) {
+    if (event.fallback !== fallback || history.filter(entry => entry.eventId === id).length >= settings.maxAppearances) continue;
+    if (business && event.choices.some(choice => choice.outcomes.some(
+      outcome => s.company.cash + outcome[revenue] - outcome[expense] < 0
+    ))) continue;
+    candidates.push([id, event.weight]);
+  }
+  const recent = history.filter(entry => entry.eventId === fallback || VARIETY_DATA.events[entry.eventId]?.fallback === fallback)
+    .slice(-settings.recentEvents).map(entry => entry.eventId);
+  const fresh = candidates.filter(([id]) => !recent.includes(id));
+  const pool = fresh.length ? fresh : candidates.filter(([id]) => id !== recent.at(-1));
+  if (!pool.length) return fallback;
+  let draw = recoveryRoll(s, s.months, `variety-${fallback}`) * pool.reduce((sum, [, weight]) => sum + weight, 0) / 100;
+  for (const [id, weight] of pool) {
+    draw -= weight;
+    if (draw < 0) return id;
+  }
+  return fallback;
+}
+
+function resolvedVarietyChoice(s, event, choice) {
+  const bonus = varietyExperience(s, event) ? VARIETY_DATA.settings.experienceBonus : 0;
+  let draw = recoveryRoll(s, s.months, choice.id);
+  const outcome = choice.outcomes.find(option => {
+    draw -= option.weight + (option.outcome === 'win' ? bonus : option.outcome === 'loss' ? -bonus : 0);
+    return draw < 0;
+  }) ?? choice.outcomes.at(-1);
+  return {
+    ...choice,
+    ...outcome,
+    ...(outcome.effect === 'pivot' ? { action: 'pivot' } : {}),
+    ...(outcome.effect === 'side_business' ? { sideBusiness: true } : {}),
+    ...(s.company?.seedFunded ? { companyRevenue: outcome.fundedRevenue, companyExpense: outcome.fundedExpense } : {}),
+  };
+}
+
 function latestCustomerStrategy(history) {
   const { concentrate, diversify } = RECOVERY_DATA.triggers;
   return history.findLast(entry => concentrate.includes(entry.choiceId) || diversify.includes(entry.choiceId));
@@ -130,7 +189,8 @@ function seedDeclineChance(s, choice) {
   return s.company?.retentionConfirmed ? seedProvenDeclineChance : seedDefaultDeclineChance;
 }
 
-function resolvedRecoveryChoice(s, choice) {
+function resolvedPhase2Choice(s, event, choice) {
+  if (choice.outcomes) return resolvedVarietyChoice(s, event, choice);
   const alternative = RECOVERY_DATA.alternatives[choice.id];
   if (!alternative || recoveryRoll(s, s.months, choice.id) >= alternative.chance) return choice;
   const { id: recoveryOutcome, chance, ...effects } = alternative;
@@ -228,6 +288,7 @@ function phase2Event(s) {
   } else {
     id = laterLifeEventId(s) ?? listingEventId(s) ?? (decisions === 0 ? 'FD001' : decisions < 3 ? 'FD002' : 'FD004');
   }
+  id = variedPhase2EventId(s, id);
   const event = phase2EventById(id);
   if (id === 'EX002') return { id, ...event, choices: event.choices.filter(choice => choice.id !== 'EX002-C01') };
   if (!s.company || PHASE2_DATA.events[id]) return { id, ...event };
@@ -243,6 +304,8 @@ function phase2Event(s) {
 
 function recordedPhase2Choice(entry) {
   const choice = phase2EventById(entry.eventId).choices.find(item => item.id === entry.choiceId);
+  const outcome = choice.outcomes?.find(item => item.outcome === entry.eventOutcome);
+  if (outcome) return { ...choice, result: outcome.result };
   if (entry.recoveryOutcome) {
     const alternative = RECOVERY_DATA.alternatives[choice.id];
     if (alternative?.id === entry.recoveryOutcome) return { ...choice, result: alternative.result };
@@ -362,7 +425,7 @@ function phase2PeriodStatement(s, choice, months) {
   const incomeMonths = choice.id.startsWith('WK004-') ? 1 : months;
   const lateLifeChoice = RETIREMENT_DATA.events[choice.id.split('-')[0]];
   const personIncome = lateLifeChoice && s.phase2.route !== 'founder' ? 0 : choice.personIncome;
-  const income = (personIncome + (company ? 0 : customerBonus)) * incomeMonths;
+  const income = (personIncome + (company ? 0 : customerBonus)) * incomeMonths + (choice.personBonus ?? 0);
   const expense = choice.personExpense * incomeMonths;
   const founderPay = company?.founderPay ?? 0;
   const distribution = company?.founderPayout ?? 0;
@@ -462,7 +525,7 @@ function choosePhase2(s, id, investorChoiceId) {
   const event = phase2Event(s);
   const selected = event.choices.find(item => item.id === id);
   if (!selected) return;
-  const choice = resolvedRecoveryChoice(s, selected);
+  const choice = resolvedPhase2Choice(s, event, selected);
   const { personal, company, elapsedMonths, reason } = phase2Statement(s, choice);
   if (reason) return;
   if (choice.action === 'fund' && seedDeclineChance(s, choice) > recoveryRoll(s, s.months, 'seed-funding')) {
@@ -505,6 +568,7 @@ function choosePhase2(s, id, investorChoiceId) {
     choiceId: id,
     ...(investorChoiceId ? { investorChoiceId } : {}),
     ...(choice.recoveryOutcome ? { recoveryOutcome: choice.recoveryOutcome } : {}),
+    ...(choice.outcome ? { eventOutcome: choice.outcome } : {}),
     month: s.months,
     elapsedMonths,
     personal,
