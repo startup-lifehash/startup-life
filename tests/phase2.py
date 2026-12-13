@@ -65,7 +65,8 @@ def month(page, choice_id):
     event_id = choice_id.split("-")[0]
     illustration = page.locator(".illustrated-event .event-scene img")
     asset_version = "retirement-results" if event_id in {"LC105", "RT001"} else "career-tone"
-    expect(illustration).to_have_attribute("src", f"assets/events/{event_id}.png?v={asset_version}")
+    artwork_id = "FD001" if event_id == "WK006" else event_id
+    expect(illustration).to_have_attribute("src", f"assets/events/{artwork_id}.png?v={asset_version}")
     page.wait_for_function("document.querySelector('.illustrated-event .event-scene img')?.naturalWidth > 0")
     for label in page.locator("[data-phase2-choice]").all_text_contents():
         assert "万円" not in label and "法人残高" not in label
@@ -73,7 +74,7 @@ def month(page, choice_id):
     acted = game_state(page)
     elapsed = acted["phase2"]["history"][-1]["elapsedMonths"]
     milestone = choice_id in {
-        "FD002-C01", "FD004-C03", "WK003-C03", "CO001-C03", "CO002-C03",
+        "FD002-C01", "FD004-C03", "WK003-C03", "WK006-C01", "WK006-C02", "CO001-C03", "CO002-C03",
         "CO001-C04", "CO002-C04", "CO003-C03", "RC001-C01", "RC001-C02",
         "GR001-C01", "GR003-C01", "GR003-C04",
         "EX001-C01", "EX002-C02", "EX002-C03", "WK005-C01", "WK005-C02",
@@ -190,48 +191,45 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             pilot = month(page, "WK004-C02")
             assert pilot["elapsedMonths"] == 6 and pilot["personal"]["income"] == 4
             assert game_state(page)["flags"]["side_business"]
-            while elapsed_work(game_state(page)) < 36:
+            while page.evaluate("phase2Event(state).id") != "WK005":
                 regular_work(page)
             career_decision = render_and_check(page, "phase2-event")
-            assert elapsed_work(career_decision) == 36
-            expect(page.locator(".career-header")).to_contain_text("25歳・勤務4年目")
+            assert 24 <= elapsed_work(career_decision) < 36
+            remaining = 36 - elapsed_work(career_decision)
             promotion = month(page, "WK005-C01")
-            assert promotion["elapsedMonths"] == 12
-            assert promotion["personal"]["salary"] == 30 * 12
+            assert promotion["elapsedMonths"] == min(6, remaining)
+            assert promotion["personal"]["salary"] == 30 * promotion["elapsedMonths"]
             button(page, "先へ進む").click()
             expect(page.locator(".career-header")).to_contain_text("部門責任者")
-            while elapsed_work(game_state(page)) < 72:
-                assert regular_work(page)["personal"]["salary"] == 30 * 12
-            page.evaluate("() => { state.screen = 'phase2-complete'; render(); }")
-            old = render_and_check(page, "phase2-complete")
-            assert elapsed_work(old) == 72
-            button(page, "続きを遊ぶ").click()
-            assert render_and_check(page, "phase2-event") == {**old, "screen": "phase2-event"}
-            life = month(page, "LF001-C02")
-            assert life["elapsedMonths"] == 24 and life["personal"]["salary"] == 30 * 24
-            assert life["change"]["field"] == "relationships" and life["change"]["delta"] == 8
-            while elapsed_work(game_state(page)) < 120:
-                assert regular_work(page)["personal"]["salary"] == 30 * 12
-            page.evaluate("() => { state.screen = 'phase2-complete'; render(); }")
-            old = render_and_check(page, "phase2-complete")
-            assert elapsed_work(old) == 120
-            expect(page.locator(".phase2-summary")).to_contain_text("10年")
-            expect(page.locator(".phase2-summary")).to_contain_text("同僚に作業を頼み、予約どおり会う")
-            button(page, "続きを遊ぶ").click()
-            assert render_and_check(page, "phase2-event") == {**old, "screen": "phase2-event"}
-            assert month(page, "LC102-C01")["elapsedMonths"] == 96
-            assert month(page, "LC104-C01")["elapsedMonths"] == 120
-            assert month(page, "LC106-C02")["elapsedMonths"] == 120
-            early = game_state(page)
-            finish_retirement(page, 60)
-            restore_game(page, early)
-            assert month(page, "RT001-C02")["elapsedMonths"] == 60
-            expect(page.locator('[data-phase2-choice="RT001-C02"]')).to_have_count(0)
-            finish_retirement(page, 65)
+            while elapsed_work(game_state(page)) < 36:
+                regular_work(page)
+            expect(page.get_by_role("heading", name="次は、自分の事業を始める")).to_be_visible()
+            assert elapsed_work(game_state(page)) == 36
+            assert page.locator("[data-phase2-choice]").count() == 2
+            launch = month(page, "WK006-C01")
+            assert launch["personal"]["salary"] == 0 and launch["personal"]["income"] == 4
+            assert game_state(page)["phase2"]["hasCustomer"]
+            button(page, "先へ進む").click()
+            expect(page.get_by_role("heading", name="小さな売上を育てる")).to_be_visible()
             restore_game(page, career_decision)
             transfer = month(page, "WK005-C02")
             assert transfer["elapsedMonths"] == 1 and transfer["personal"]["salary"] == 23
-            expect(page.locator(".career-header")).to_contain_text("25歳・勤務1年目")
+            expect(page.locator(".career-header")).to_contain_text("勤務1年目")
+            button(page, "先へ進む").click()
+            while elapsed_work(game_state(page)) < 36:
+                regular_work(page)
+            assert elapsed_work(game_state(page)) == 36
+            page.evaluate("""() => {
+                state.flags.side_business = false;
+                state.phase2.hasCustomer = false;
+                state.stats.cash = -10;
+                render();
+            }""")
+            expect(page.locator('[data-phase2-choice="WK006-C01"]')).to_be_disabled()
+            assert month(page, "WK006-C02")["personal"]["income"] == 16
+            assert game_state(page)["phase2"]["route"] == "founder"
+            button(page, "先へ進む").click()
+            expect(page.get_by_role("heading", name="小さな売上を育てる")).to_be_visible()
         print(f"OK 勤務: {employer}{'・副業' if side_business else ''}")
     finally:
         page.close()
@@ -369,6 +367,17 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
         resumed = render_and_check(page, "phase2-event")
         assert resumed["phase2"]["history"][-1]["choiceId"] == ("RC001-C02" if restart else "RC001-C01")
         assert any(entry["company"] and entry["company"]["closing"] for entry in resumed["phase2"]["history"])
+        if not restart:
+            assert page.evaluate("phase2EmploymentPeriod(state).remaining") == 11
+            for _ in range(12):
+                event = page.evaluate("phase2Event(state).id")
+                if event == "WK006":
+                    break
+                choice = page.locator('[data-phase2-choice]:enabled').first.get_attribute("data-phase2-choice")
+                month(page, choice)
+            assert page.evaluate("phase2EmploymentPeriod(state).remaining") == 0
+            month(page, "WK006-C02")
+            assert game_state(page)["career"] == "FOUNDER"
         print(f"OK 清算と{'再起業' if restart else '再就職'}")
     finally:
         page.close()

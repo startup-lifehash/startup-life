@@ -83,6 +83,15 @@ function phase2CareerStartMonth(s) {
   return lastChange?.month ?? phase2StartMonth(s);
 }
 
+function phase2EmploymentPeriod(s) {
+  // Switching employers keeps the original deadline. A new period begins after a business closes.
+  const reemployment = s.phase2.history.findLast(entry => recordedPhase2Choice(entry).action === 'reemploy');
+  const start = reemployment ? reemployment.month - (reemployment.elapsedMonths ?? 1) : phase2StartMonth(s);
+  const { initialEmploymentMonths, recoveryEmploymentMonths } = PHASE2_DATA.settings;
+  const elapsed = s.months - start;
+  return { elapsed, remaining: (reemployment ? recoveryEmploymentMonths : initialEmploymentMonths) - elapsed };
+}
+
 function phase2CompanyHistory(history) {
   const start = history.findLastIndex(entry => entry.company?.closing || entry.company?.sale) + 1;
   return history.slice(start);
@@ -232,9 +241,6 @@ function outcomeEventId(s) {
   const history = s.phase2.history;
   if (s.phase2.route === 'between' && history.at(-1)?.company?.sale) return 'EX002';
   if (phase2ElapsedMonths(s) < GROWTH_DATA.settings.horizonMonths) return null;
-  if (s.phase2.route === 'employee') {
-    return s.months - phase2CareerStartMonth(s) >= 12 && !history.some(entry => entry.eventId === 'WK005') ? 'WK005' : null;
-  }
   if (!s.company?.retentionConfirmed) return null;
   const companyEvents = phase2CompanyHistory(history);
   const { stage, seriesAFunded, monthlyRevenue, monthlyExpense } = s.company;
@@ -267,6 +273,8 @@ function phase2Event(s) {
   const last = s.phase2.history.at(-1);
   const route = s.phase2.route;
   const atRetirementAge = phase2AgeMonths(s) >= RETIREMENT_DATA.settings.retirementAge * 12;
+  const employment = route === 'employee' ? phase2EmploymentPeriod(s) : null;
+  if (employment && (employment.remaining <= 0 || atRetirementAge)) return { id: 'WK006', ...phase2EventById('WK006') };
   if (atRetirementAge) {
     const event = phase2EventById('RT001');
     return { id: 'RT001', ...event, choices: event.choices.filter(choice => choice.action === 'retire') };
@@ -282,15 +290,15 @@ function phase2Event(s) {
     else id = laterLifeEventId(s) ?? listingEventId(s) ?? outcomeEventId(s) ?? growthEventId(s) ??
       (s.company.seedFunded ? 'CO003' : decisions < 3 ? 'FD003' : 'CO001');
     if (id !== 'RK002' && id !== 'RT001') id = hardThingEventId(s, id, needsCash) ?? id;
+  } else if (route === 'founder' && ['restart', 'independent'].includes(last && recordedPhase2Choice(last).action)) {
+    id = 'FD004';
   } else if (route === 'between' || (route === 'founder' && s.stats.cash < 0)) {
     id = outcomeEventId(s) ?? 'RC001';
   } else if (route === 'advisor' || route === 'ceo') {
     id = laterLifeEventId(s) ?? (route === 'advisor' ? 'AD001' : 'AD002');
   } else if (route === 'employee') {
-    id = laterLifeEventId(s) ?? listingEventId(s) ?? outcomeEventId(s) ?? growthEventId(s) ??
-      (decisions === 0 ? 'WK001' : decisions === 1 ? 'WK002' : 'WK003');
-  } else if (last && recordedPhase2Choice(last).action === 'restart') {
-    id = 'FD004';
+    const promotion = employment.elapsed >= 24 && !s.phase2.history.some(entry => entry.eventId === 'WK005');
+    id = promotion ? 'WK005' : growthEventId(s) ?? (decisions === 0 ? 'WK001' : decisions === 1 ? 'WK002' : 'WK003');
   } else {
     id = laterLifeEventId(s) ?? listingEventId(s) ?? (decisions === 0 ? 'FD001' : decisions < 3 ? 'FD002' : 'FD004');
   }
@@ -516,14 +524,17 @@ function phase2Statement(s, choice) {
     choice.action === 'list_ipo' || choice.id.startsWith('CO002-') && established;
   const maxMonths = immediate ? 1 : elapsed >= LISTING_DATA.settings.horizonMonths
     ? step : Math.min(step, Math.max(1, until - elapsed));
-  let statement = phase2PeriodStatement(s, choice, maxMonths);
+  const workingMonths = s.phase2.route === 'employee'
+    ? Math.min(maxMonths, Math.max(1, phase2EmploymentPeriod(s).remaining)) : maxMonths;
+  let statement = phase2PeriodStatement(s, choice, workingMonths);
   // Surface the next cash decision before a time jump would exhaust either account.
   while (statement.elapsedMonths > 1 && (statement.personal.after < 0 || statement.company?.after < 0)) {
     statement = phase2PeriodStatement(s, choice, statement.elapsedMonths - 1);
   }
   const { personal, company } = statement;
   let reason = '';
-  if (choice.action === 'independent' && !s.flags.side_business && !phase2HasCustomer(s)) {
+  if (choice.action === 'independent' && !choice.id.startsWith('WK006-') &&
+    !s.flags.side_business && !phase2HasCustomer(s)) {
     reason = '副業または試験導入を経験すると選べます';
   } else if (choice.action === 'fund' && s.company?.seedFunded) {
     reason = 'この法人ではシード調達済みです';
@@ -532,7 +543,7 @@ function phase2Statement(s, choice) {
   } else if (choice.action === 'series_a' && (!s.company?.seedFunded || !s.company.retentionConfirmed ||
     s.company.stage !== 'GROWTH' || s.company.seriesAFunded)) {
     reason = 'シード調達を済ませ、顧客の継続利用を確認して拡大に進むと選べます';
-  } else if ((choice.personExpense || choice.capital || choice.action === 'independent') && personal.after < 0) {
+  } else if ((choice.personExpense || choice.capital || choice.action === 'independent' && choice.id !== 'WK006-C02') && personal.after < 0) {
     reason = '個人資金が足りません';
   } else if (company && company.after < 0) {
     reason = '法人資金が足りません';
@@ -543,7 +554,7 @@ function phase2Statement(s, choice) {
 function phase2ApplyCareer(s, choice) {
   if (choice.action === 'retire') s.career = 'RETIRED';
   if (choice.sideBusiness) s.flags.side_business = true;
-  if (choice.action === 'pilot') s.phase2.hasCustomer = true;
+  if (choice.action === 'pilot' || choice.id === 'WK006-C01') s.phase2.hasCustomer = true;
   if (phase2CareerChange(choice)) delete s.phase2.leadsDepartment;
   if (choice.action === 'promote') s.phase2.leadsDepartment = true;
   if (choice.action === 'close' || choice.action === 'sell') {
