@@ -469,7 +469,10 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const specialRound = choice.raise ? { amount: choice.raise, preMoney: choice.preMoney ?? (s.company.seedFunded ? seriesAPreMoney : preMoney) } : null;
   const bigRound = SCALE_ROUNDS[choice.action];
   const ipoAmount = ({ 'series-b': 150000, 'series-c': 500000 })[s.company?.growthScale] ?? ipoRaise;
-  const ipoValue = Math.max(ipoPreMoney, Math.round((s.company?.valuation ?? 0) * 1.25));
+  const profitableLateStage = s.company?.growthScale === 'series-c' &&
+    s.company.monthlyRevenue >= 20000 && s.company.monthlyRevenue >= s.company.monthlyExpense * 1.1;
+  const publicMarketValue = profitableLateStage ? s.company.monthlyRevenue * 12 * 40 : 0;
+  const ipoValue = Math.max(ipoPreMoney, Math.round((s.company?.valuation ?? 0) * 1.25), Math.round(publicMarketValue));
   const round = bigRound ?? specialRound ?? {
     fund: { amount: investment, preMoney },
     series_a: { amount: seriesAInvestment, preMoney: seriesAPreMoney },

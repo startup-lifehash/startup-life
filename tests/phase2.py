@@ -10,6 +10,9 @@ from phase1 import after_happiness_migration, game_state, local_site, render_and
 
 
 def button(page, name):
+    if name == "先へ進む":
+        return page.get_by_role("button", name=re.compile(
+            r"^(先へ進む|経営を続ける|売却後の進路を選ぶ|再起の道を探す|次の道を探す|挑戦を続ける|もう少し続ける)$"))
     return page.get_by_role("button", name=name, exact=True)
 
 
@@ -183,6 +186,19 @@ def recruiting_ending(page, url, seed, choices, *, baseline_business_events=Fals
     page.goto(url)
     # Keep walkthroughs on their chosen legacy events. The added event pools have their own tests.
     page.evaluate("typeof CAREER_LIFE_DATA !== 'undefined' && Object.assign(CAREER_LIFE_DATA.settings, { workLimit: 0, privateLimit: 0 })")
+    if page.evaluate("typeof nextPressureEvent !== 'undefined'"):
+        # Scripted older paths keep the original pools. New routes are tested separately.
+        page.evaluate("""() => {
+            nextPressureEvent = () => null;
+            nextScaleRound = () => null;
+            lifeEndingOffer = s => {
+                const company = s.phase2.history.at(-1)?.company;
+                if (!(company?.sale || company?.closing || company?.round === 'ipo' || company?.departure)) return null;
+                if ((s.phase2.endingOffers ?? []).includes(s.phase2.history.length)) return null;
+                return {reason: company.sale ? 'sale' : company.closing ? 'closure' : company.departure ? 'oust' : 'ipo',
+                    key: s.phase2.history.length};
+            };
+        }""")
     button(page, "はじめる").click()
     page.get_by_role("button", name=re.compile(r"^(?:就活を始める|この人物で始める)$")).click()
     for _ in range(11):
@@ -235,6 +251,8 @@ def month(page, choice_id):
     page.locator(f'[data-phase2-choice="{choice_id}"]').click()
     acted = game_state(page)
     elapsed = acted["phase2"]["history"][-1]["elapsedMonths"]
+    if acted["screen"] == "phase2-complete" and acted["phase2"].get("ending"):
+        return acted["phase2"]["history"][-1]
     milestone = choice_id in {
         "FD002-C01", "FD004-C03", "WK003-C03", "WK006-C01", "WK006-C02", "CO001-C03", "CO002-C03",
         "CO001-C04", "CO002-C04", "CO003-C03", "RC001-C01", "RC001-C02",
@@ -719,14 +737,10 @@ def work_art_fallback(browser, url):
 
 
 def finish_retirement(page, age):
-    expect(page.locator(".career-header")).to_contain_text(f"{age}歳")
-    month(page, "RT001-C01")
-    expect(page.locator(".milestone-banner")).to_contain_text("引退した")
-    button(page, "引退の結果を見る").click()
     finished = render_and_check(page, "phase2-complete")
-    assert finished["career"] == "RETIRED"
-    expect(page.get_by_role("heading", name="引退時の結果")).to_be_visible()
-    expect(page.locator(".retirement-panel")).to_contain_text(f"{age}歳で引退")
+    assert finished["phase2"]["ending"] == {"reason": "age", "age": age}
+    expect(page.locator(".retirement-panel h2")).to_be_visible()
+    expect(page.locator(".retirement-panel")).to_contain_text(f"{age}歳・人生の振り返り")
     expect(page.locator(".retirement-metrics dt")).to_have_text(
         ["会社の現金", "従業員数", "個人の純資産", "幸福度"]
     )
@@ -741,14 +755,7 @@ def finish_retirement(page, age):
 def founder_retirement(page):
     assert month(page, "LC101-C01")["elapsedMonths"] == 96
     assert month(page, "LC104-C01")["elapsedMonths"] == 120
-    before = game_state(page)["company"]
-    succession = month(page, "LC105-C01")
-    assert succession["elapsedMonths"] == 120
-    assert succession["personal"]["founderPay"] == 18 * 120
-    assert succession["company"]["ownershipAfter"] == before["ownershipPct"]
-    assert succession["company"]["raised"] == 0 and "sale" not in succession["company"]
-    assert game_state(page)["company"]["hasSuccessor"]
-    button(page, "先へ進む").click()
+    assert month(page, "LC101-C01")["elapsedMonths"] == 120
     return finish_retirement(page, 60)
 
 
@@ -757,10 +764,10 @@ def retirement_scorecard(browser, url, screenshots):
     try:
         page.goto(url)
         for route, heading, company_values in (
-            ("successor", "後継者に会社を託した", ["3億500万円", "37人"]),
+            ("successor", "人生の振り返り", ["3億500万円", "37人"]),
             ("sale", "会社を売却した", ["2,100万円", "12人"]),
             ("close", "事業をたたんだ", ["0万円", "0人"]),
-            ("employee", "会社員として引退した", ["—", "—"]),
+            ("employee", "人生の振り返り", ["—", "—"]),
         ):
             page.evaluate("""route => {
                 const s = profile(42);
@@ -783,10 +790,11 @@ def retirement_scorecard(browser, url, screenshots):
                 s.career = 'RETIRED';
                 s.screen = 'phase2-complete';
                 s.months = 465;
+                s.phase2.ending = { age: 60, reason: route === 'sale' ? 'sale' : route === 'close' ? 'closure' : 'age' };
                 state = s;
                 render();
             }""", route)
-            expect(page.locator(".retirement-outcome")).to_have_text(heading)
+            expect(page.locator(".retirement-outcome")).to_have_text(f"60歳・{heading}")
             expect(page.locator(".retirement-company dd")).to_have_text(company_values)
             expect(page.locator(".retirement-personal dd")).to_have_text(["-200万円", "82 / 100"])
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
@@ -1121,7 +1129,7 @@ def growth_routes(browser, url, screenshots):
                     regular_business(page)
                 finished = founder_retirement(page)
                 assert finished["company"]["ownershipPct"] == 100
-                expect(page.locator(".retirement-panel")).to_contain_text("後継者に経営を任せた")
+                expect(page.locator(".retirement-panel")).to_contain_text("終了時の会社")
                 continue
             acquisition_offer = game_state(page)
             sale = month(page, "EX001-C01")

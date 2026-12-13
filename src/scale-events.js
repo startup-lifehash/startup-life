@@ -77,7 +77,10 @@ function nextPressureEvent(s, fallback) {
   const history = s.phase2.history;
   const previous = history.filter(entry => PRESSURE_EVENTS[entry.eventId]);
   if (previous.length >= 6 || s.months - (previous.at(-1)?.month ?? -Infinity) < 12) return null;
-  const audit = fallback === 'IP002' && recoveryRoll(s, s.months, 'pressure-audit') < 28;
+  const latest = previous.at(-1);
+  const auditChance = latest?.eventId === 'PS026' && latest.eventOutcome === 'loss' &&
+    s.months - latest.month <= 30 ? 48 : 28;
+  const audit = fallback === 'IP002' && recoveryRoll(s, s.months, 'pressure-audit') < auditChance;
   const regular = ['CO001', 'CO003', 'FD004', 'GR002', 'GR003', 'GR004', 'LF002', 'AD001', 'AD002',
     'LC101', 'LC103', 'LC104', 'LC106'].includes(fallback);
   if (!audit && !regular) return null;
@@ -87,10 +90,16 @@ function nextPressureEvent(s, fallback) {
     !previous.some(entry => entry.eventId === id) &&
     (audit ? id === 'PS028' : event.prerequisite !== 'audit') &&
     eligiblePressureEvent(s, event, context));
+  const followups = {
+    PS002: 'PS001', PS007: 'PS012', PS009: 'PS011', PS014: 'PS016',
+    PS017: 'PS018', PS020: 'PS023', PS021: 'PS024', PS026: 'PS028', PS029: 'PS031',
+  };
+  const followup = latest?.eventOutcome === 'loss' && s.months - latest.month <= 30
+    ? followups[latest.eventId] : null;
   const weighted = candidates.flatMap(([id, event]) => {
     const priority = event.prerequisite === 'private' ? Math.min(3, context.neglected) :
       Number(Boolean(context[event.prerequisite])) * 2;
-    return Array(1 + priority).fill(id);
+    return Array(1 + priority + (id === followup ? 4 : 0)).fill(id);
   });
   if (!weighted.length) return null;
   return weighted[Math.floor(recoveryRoll(s, s.months, 'pressure-pick') * weighted.length / 100)];
