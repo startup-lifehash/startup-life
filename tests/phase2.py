@@ -110,6 +110,68 @@ def employment_startup_finances(browser, url):
     print("OK 勤務経験の旧フラグによる独立優遇を廃止し、貯金と取引実績を引き継ぐ")
 
 
+def hiring_after_funding(browser, url):
+    page = browser.new_page(viewport={"width": 390, "height": 820}, is_mobile=True)
+    try:
+        page.goto(url)
+        result = page.evaluate("""() => {
+            const s = profile(42);
+            s.screen = 'ending';
+            s.career = 'FOUNDER';
+            startPhase2(s);
+            s.stats.cash = 600;
+            s.phase2.hasCustomer = true;
+            s.company = {cash: 500, stage: 'EARLY', employees: 0, monthlyExpense: 10,
+                monthlyRevenue: 18, ownershipPct: 100};
+            const seed = phase2CompanyStatement(s, PHASE2_DATA.events.CO001.choices.find(c => c.action === 'fund'), 0, 1);
+            if (seed.raised !== 8000 || seed.ownershipAfter !== 80 || seed.revenue >= seed.raised) {
+                throw Error('Seed equity or cash flow');
+            }
+            Object.assign(s.company, {cash: seed.after, seedFunded: true, growthScale: 'seed',
+                ownershipPct: 80, retentionConfirmed: true, stage: 'GROWTH'});
+            const scenario = (source, choice) => {
+                const statement = phase2Statement(source, choice);
+                const { company: c, elapsedMonths } = statement;
+                const monthly = {cash: c.after, monthlyRevenue: c.revenue / elapsedMonths,
+                    monthlyExpense: (c.expense + c.founderPay) / elapsedMonths};
+                if (statement.reason || c.after !== phase2Round(
+                    c.before + c.raised + c.capital + c.revenue - c.expense - c.founderPay)) {
+                    throw Error('Cash does not reconcile for ' + choice.id);
+                }
+                return {employees: c.employees, expense: monthly.monthlyExpense,
+                    runway: phase2Runway(monthly), raised: c.raised, ownership: c.ownershipAfter};
+            };
+            const seedPlans = PHASE2_DATA.events.CO003.choices.slice(0, 2).map(c => scenario(s, c));
+            s.months = 30;
+            s.phase2.history = [{eventId: 'GR002', choiceId: 'GR002-C01', month: 22, elapsedMonths: 11,
+                personal: {before: 600, after: 600, salary: 0, livingCost: 12}}];
+            s.company.employees = 12;
+            s.company.cash = 5000;
+            const round = phase2Event(s);
+            const seriesA = round.choices.filter(c => c.action === 'series_a').map(c => scenario(s, c));
+            state = s;
+            render();
+            return {seedPlans, seriesA};
+        }""")
+        fast, cautious = result["seedPlans"]
+        assert (fast["employees"], cautious["employees"]) == (20, 8)
+        assert fast["expense"] > cautious["expense"] and fast["runway"] < cautious["runway"]
+        fast, cautious = result["seriesA"]
+        assert (fast["employees"], cautious["employees"]) == (50, 25)
+        assert fast["expense"] > cautious["expense"] and fast["runway"] is not None
+        assert cautious["runway"] is None or fast["runway"] < cautious["runway"]
+        assert fast["raised"] == cautious["raised"] == 30000 and fast["ownership"] == cautious["ownership"] == 64
+        expect(page.locator('[data-phase2-choice="GR003-C01"]')).to_contain_text("採用後 50人")
+        expect(page.locator('[data-phase2-choice="GR003-C05"]')).to_contain_text("採用後 25人")
+        month(page, "GR003-C01")
+        expect(page.locator(".phase2-accounts")).to_contain_text("50人")
+        expect(page.locator(".cash-runway")).to_contain_text("月間バーン")
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    finally:
+        page.close()
+    print("OK 8000万円・3億円と20人／8人・50人／25人の資金、持分、固定費、残り月数")
+
+
 def recruiting_ending(page, url, seed, choices, *, baseline_business_events=False):
     if baseline_business_events:
         # Keep the fixed walkthroughs focused on the older financing and listing branches.
@@ -176,7 +238,7 @@ def month(page, choice_id):
     milestone = choice_id in {
         "FD002-C01", "FD004-C03", "WK003-C03", "WK006-C01", "WK006-C02", "CO001-C03", "CO002-C03",
         "CO001-C04", "CO002-C04", "CO003-C03", "RC001-C01", "RC001-C02",
-        "GR001-C01", "GR003-C01", "GR003-C04",
+        "GR001-C01", "GR003-C01", "GR003-C04", "GR003-C05",
         "EX001-C01", "EX002-C02", "EX002-C03", "WK005-C01", "WK005-C02",
         "AD001-C02", "AD001-C03", "AD002-C02", "AD002-C03",
         "IP002-C01", "LC105-C01", "RT001-C01", "RK003-C01",
@@ -372,9 +434,9 @@ def founder(browser, url, *, leave, screenshots):
                 month(page, "FD004-C02")
         else:
             month(page, "CO001-C02")
-            expect(page.get_by_text("シード出資が決まった場合", exact=False)).to_contain_text("2,000万円")
+            expect(page.get_by_text("シード出資が決まった場合", exact=False)).to_contain_text("8,000万円")
             funding = month(page, "CO001-C03")
-            assert funding["company"]["raised"] == 2000
+            assert funding["company"]["raised"] == 8000
             assert funding["company"]["ownershipBefore"] == 100
             assert funding["company"]["ownershipAfter"] == 80
             assert funding["personal"]["income"] == 0
@@ -386,7 +448,8 @@ def founder(browser, url, *, leave, screenshots):
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="シード資金を、どこに張る？")).to_be_visible()
             expansion = month(page, "CO003-C01")
-            assert expansion["company"]["expense"] == 430 * expansion["elapsedMonths"]
+            assert expansion["company"]["expense"] == (430 + 20 * 60) * expansion["elapsedMonths"]
+            assert expansion["company"]["employees"] == 20
             assert expansion["company"]["raised"] == 0
             assert game_state(page)["company"]["ownershipPct"] == 80
         assert elapsed_work(render_and_check(page, "phase2-event")) >= 6
@@ -570,7 +633,7 @@ def investor_routes(browser, url, screenshots):
             expect(offer).to_be_enabled()
             if mentor_choice == 2:
                 expect(page.locator(".milestone-context")).to_contain_text("先輩が紹介してくれた投資家")
-                assert month(page, "CO001-C03")["company"]["raised"] == 2000
+                assert month(page, "CO001-C03")["company"]["raised"] == 8000
                 assert "investorMeeting" not in game_state(page)["phase2"]
                 continue
 
@@ -597,12 +660,12 @@ def investor_routes(browser, url, screenshots):
                     assert after["phase2"]["history"] == before["phase2"]["history"]
                     expect(offer).to_have_text("別の投資家にシード出資を打診する")
                     expect(page.locator(".history .log").last).to_contain_text("交渉を切り上げ")
-                    assert month(page, "CO001-C03")["company"]["raised"] == 2000
+                    assert month(page, "CO001-C03")["company"]["raised"] == 8000
                 else:
                     after = render_and_check(page, "phase2-result")
                     entry = after["phase2"]["history"][-1]
                     assert after["months"] == before["months"] + entry["elapsedMonths"]
-                    assert entry["company"]["raised"] == 2000 and entry["company"]["ownershipAfter"] == 80
+                    assert entry["company"]["raised"] == 8000 and entry["company"]["ownershipAfter"] == 80
                     assert entry["investorChoiceId"] == choice_id
         finally:
             page.close()
@@ -862,7 +925,7 @@ def financing_and_recovery(browser, url, screenshots):
         assert not game_state(page)["company"]["seedFunded"]
         sample_roll(page, risky, "seed-funding", 70, 100)
         funded_choice = offer.get_attribute("data-phase2-choice")
-        assert month(page, funded_choice)["company"]["raised"] == 2000
+        assert month(page, funded_choice)["company"]["raised"] == 8000
         assert game_state(page)["company"]["ownershipPct"] == 80
 
         stable = {**proof, "months": proof["months"] + 15,
@@ -996,26 +1059,29 @@ def growth_routes(browser, url, screenshots):
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="販路を広げるか、黒字を積むか")).to_be_visible()
             if seeded:
-                assert month(page, "GR002-C01")["elapsedMonths"] == 6
+                assert month(page, "GR002-C01")["elapsedMonths"] in (3, 6)
                 assert game_state(page)["company"]["stage"] == "GROWTH"
                 expect(page.locator(".career-header")).to_contain_text("23歳・創業2年目")
-                expect(page.locator(".milestone-context")).to_contain_text("5,000万円")
-                expect(page.locator(".milestone-context")).to_contain_text("80% → 64%")
+                expect(page.locator(".phase2-event-content .milestone-context")).to_contain_text("3億円")
+                expect(page.locator(".phase2-event-content .milestone-context")).to_contain_text("80% → 64%")
                 if screenshots:
                     page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
                     page.screenshot(path=screenshots / "390-series-a.png", full_page=True)
                 investment = month(page, "GR003-C01")
                 assert investment["company"]["round"] == "series_a"
-                assert investment["company"]["raised"] == 5000
-                assert investment["elapsedMonths"] == 6
+                assert investment["company"]["raised"] == 30000
+                assert investment["elapsedMonths"] == 1
                 assert investment["company"]["ownershipAfter"] == 64
                 assert investment["personal"]["income"] == 0
                 assert game_state(page)["company"]["seriesAFunded"]
                 button(page, "先へ進む").click()
-                expect(page.locator(".career-header")).to_contain_text("24歳・創業3年目")
-                month(page, "GR002-C01")
-                expect(page.locator('[data-phase2-choice="GR003-C01"]')).to_have_count(0)
-                month(page, "GR003-C02")
+                assert game_state(page)["company"]["employees"] == 50
+                while elapsed_work(game_state(page)) < 36:
+                    expect(page.locator('[data-phase2-choice="GR003-C01"], [data-phase2-choice="GR003-C05"]')).to_have_count(0)
+                    if page.locator('[data-phase2-choice="GR002-C01"]').count():
+                        month(page, "GR002-C01")
+                    else:
+                        month(page, "GR003-C02")
             else:
                 stable = month(page, "GR002-C02")
                 assert game_state(page)["company"]["stage"] == "STABLE"
@@ -1038,7 +1104,7 @@ def growth_routes(browser, url, screenshots):
             milestone = month(page, "OR001-C01") if seeded else renew_customer_contract(page, "OR002-C02")
             assert milestone["elapsedMonths"] == 12
             expect(page.locator(".career-header")).to_contain_text("26歳・創業5年目")
-            expect(page.locator(".milestone-context")).to_contain_text("5億1,200万円" if seeded else "3億円")
+            expect(page.locator(".phase2-event-content .milestone-context")).to_contain_text("16億円" if seeded else "3億円")
             if screenshots:
                 page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
                 page.screenshot(path=screenshots / ("390-acquisition.png" if seeded else "390-stable-offer.png"), full_page=True)
@@ -1061,7 +1127,7 @@ def growth_routes(browser, url, screenshots):
             sale = month(page, "EX001-C01")
             assert sale["elapsedMonths"] == 1
             assert sale["company"]["sale"] == {
-                "equityValue": 80000, "proceeds": 51200, "employees": acquisition_offer["company"]["employees"],
+                "equityValue": 250000, "proceeds": 160000, "employees": acquisition_offer["company"]["employees"],
             }
             expect(page.locator(".milestone-banner")).to_contain_text("会社の株式を売却した")
             button(page, "先へ進む").click()
@@ -1132,6 +1198,7 @@ if __name__ == "__main__":
         try:
             happiness_migration(browser, url)
             finance_dashboard(browser, url)
+            hiring_after_funding(browser, url)
             employment_startup_finances(browser, url)
             employee(browser, url, 42, {}, "大手・外資系企業", 26, False, args.screenshots)
             employee(browser, url, 42, {"ST009": 2}, "スタートアップ", 23, False, args.screenshots)

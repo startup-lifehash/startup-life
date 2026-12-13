@@ -127,8 +127,9 @@ function variedPhase2EventId(s, fallback) {
   const candidates = [[fallback, settings.fallbackWeight]];
   for (const [id, event] of Object.entries(VARIETY_DATA.events)) {
     if (event.fallback !== fallback || history.filter(entry => entry.eventId === id).length >= settings.maxAppearances) continue;
-    if (business && event.choices.some(choice => choice.outcomes.some(
-      outcome => s.company.cash + outcome[revenue] - outcome[expense] < 0
+    if (business && event.choices.some(choice => choice.outcomes.some(outcome =>
+      phase2Statement(s, { ...choice, ...outcome, companyRevenue: outcome[revenue],
+        companyExpense: outcome[expense] }).reason
     ))) continue;
     candidates.push([id, event.weight]);
   }
@@ -293,7 +294,7 @@ function phase2Event(s) {
     if (recovery === 'RK001' || recovery === 'RK002') id = recovery;
     else if (needsCash) id = 'CO002';
     else if (recovery) id = recovery;
-    else if (last?.company?.raised && !s.company.seriesAFunded && !s.company.retentionConfirmed) id = 'CO003';
+    else if (last?.company?.round === 'seed' || last?.company?.raised && !s.company.seriesAFunded && !s.company.retentionConfirmed) id = 'CO003';
     else id = laterLifeEventId(s) ?? listingEventId(s) ?? outcomeEventId(s) ?? growthEventId(s) ??
       (s.company.seedFunded ? 'CO003' : decisions < 3 ? 'FD003' : 'CO001');
     if (id !== 'RK002' && id !== 'RT001') id = hardThingEventId(s, id, needsCash) ?? id;
@@ -320,9 +321,14 @@ function phase2Event(s) {
     (choice.action !== 'series_a' || (seeded && !s.company.seriesAFunded)) &&
     (choice.action !== 'fund' || !seeded)
   );
-  return { id, ...event, choices: seeded ? choices.map(choice => ({
+  const availableChoices = seeded ? choices.map(choice => ({
     ...choice, companyRevenue: choice.fundedRevenue, companyExpense: choice.fundedExpense,
-  })) : choices };
+  })) : choices;
+  if (s.company.growthScale && !CAREER_LIFE_DATA.events[id] && availableChoices.every(choice =>
+    phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, { ...event, id }, choice)).reason)) {
+    return { ...phase2EventById('CO002'), id: 'CO002' };
+  }
+  return { id, ...event, choices: availableChoices };
 }
 
 function phase2CompanyEvent(event, company) {
@@ -416,18 +422,40 @@ function phase2Employees(company) {
   return company.employees ?? estimatedEmployees((company.monthlyExpense ?? 0) - (company.lastFounderPay ?? 0));
 }
 
+function phase2GrowthScale(company, choice) {
+  if (choice.action === 'series_a') return 'series-a';
+  if (choice.action === 'fund') return 'seed';
+  return company?.growthScale;
+}
+
 function phase2StaffAfter(s, event, choice) {
   const employees = phase2Employees(s.company);
+  const scale = phase2GrowthScale(s.company, choice);
   const staffingBudget = estimatedEmployees(choice.companyExpense);
   const { minimumTeam, managerTeam } = CAREER_LIFE_DATA.settings;
   if (event.id === 'HT007' && choice.outcome === 'loss') return Math.floor(employees / 2);
   if (['shrink', 'rescueShrink', 'stepDownShrink', 'ipoCancel'].includes(choice.effect) ||
-      ['GR003-C03', 'OR001-C03'].includes(choice.id)) return Math.min(employees, staffingBudget);
+      ['GR003-C03', 'OR001-C03'].includes(choice.id)) {
+    return scale ? Math.floor(employees * 0.7) : Math.min(employees, staffingBudget);
+  }
+  if (scale) {
+    if (choice.staffTarget) return Math.max(employees, choice.staffTarget);
+    if (choice.id === 'CO002-C01') return Math.floor(employees / 2);
+    if (choice.action === 'expand') {
+      const limit = scale === 'series-a' ? 55 : 22;
+      return Math.max(employees, Math.min(limit, employees + 4));
+    }
+    return employees;
+  }
   if (['expand', 'series_a', 'list_ipo'].includes(choice.action) || ['CO003-C01', 'CO003-C02'].includes(choice.id)) {
     const teamFloor = choice.action === 'list_ipo' ? managerTeam : minimumTeam;
     return Math.max(employees, staffingBudget, teamFloor);
   }
   return employees;
+}
+
+function isHardThingChoice(choice) {
+  return Boolean(choice.effect && HARD_THINGS_DATA.effects[choice.effect]);
 }
 
 function phase2CompanyStatement(s, choice, customerBonus, months) {
@@ -444,6 +472,7 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
     list_ipo: { amount: ipoRaise, preMoney: ipoPreMoney },
   }[choice.action];
   const raised = round?.amount ?? 0;
+  const roundName = { fund: 'seed', series_a: 'series_a', list_ipo: 'ipo' }[choice.action];
   const closing = choice.action === 'close';
   const selling = choice.action === 'sell';
   const customerStrategy = choice.id.startsWith('RK001-') && !closing
@@ -451,13 +480,21 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const diversified = RECOVERY_DATA.triggers.diversify.includes(customerStrategy?.choiceId);
   const { diversifiedRevenuePerMonth, diversifiedFundedRevenuePerMonth } = RECOVERY_DATA.settings;
   const retainedRevenue = diversified ? (s.company.seedFunded ? diversifiedFundedRevenuePerMonth : diversifiedRevenuePerMonth) : 0;
-  const revenue = (choice.companyRevenue + customerBonus + retainedRevenue) * months;
+  const closingCostsOnly = closing || selling;
+  const scale = phase2GrowthScale(s.company, choice);
+  const employees = closingCostsOnly ? 0 : phase2StaffAfter(s, { id: choice.id.split('-')[0] }, choice);
+  const payroll = scale ? employees * 60 : 0;
+  const alreadyAtScale = isHardThingChoice(choice) || Boolean(CAREER_LIFE_DATA.events[choice.id.split('-')[0]]);
+  const revenueFactor = !scale || alreadyAtScale || choice.action === 'fund' ? 1 : scale === 'series-a' ? 10 : 2.5;
+  const costFactor = scale === 'series-a' && !alreadyAtScale ? 2 : 1;
+  const revenue = (choice.companyRevenue + customerBonus + retainedRevenue) * revenueFactor * months;
+  const runningCost = scale && alreadyAtScale ? Math.max(payroll, choice.companyExpense)
+    : choice.companyExpense * costFactor + payroll;
   const loan = choice.guaranteedLoan ?? 0;
   const available = before + choice.capital + raised + revenue + loan;
-  const isHardThing = Boolean(choice.effect && HARD_THINGS_DATA.effects[choice.effect]);
   // A failed guaranteed loan has already been spent on outstanding operating bills.
-  const expensesDue = choice.effect === 'bankFail' ? available : choice.companyExpense * months;
-  const expense = isHardThing ? Math.min(Math.max(0, available), expensesDue) : expensesDue;
+  const expensesDue = choice.effect === 'bankFail' ? available : runningCost * months;
+  const expense = isHardThingChoice(choice) ? Math.min(Math.max(0, available), expensesDue) : expensesDue;
   const operatingCash = phase2Round(available - expense);
   const stablePay = phase2CompanyStage(s, choice) === 'STABLE'
     ? Math.min(stableFounderSalary * months, Math.max(0, revenue - expense)) : 0;
@@ -475,7 +512,9 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const payout = closing ? phase2Round(Math.max(0, cash - debtPaid)) : 0;
   const founderPayout = phase2Round(payout * ownershipBefore / 100);
   const { seriesAEquityValue, stableEquityValue } = OUTCOME_DATA.settings;
-  const offer = s.company?.stage === 'GROWTH' && s.company.seriesAFunded ? seriesAEquityValue : stableEquityValue;
+  const offer = s.company?.stage === 'GROWTH' && s.company.seriesAFunded
+    ? (s.company.growthScale === 'series-a' ? GROWTH_DATA.settings.scaledSaleValue : seriesAEquityValue)
+    : stableEquityValue;
   const equityValue = Math.max(0, (choice.distressedOffer ?? offer) - debtAfter);
   const preferredClaim = (s.company?.liquidationPreference ?? 0) * (choice.preferenceRatio ?? 100) / 100;
   const preferredPayment = phase2Round(Math.min(equityValue, preferredClaim));
@@ -487,8 +526,9 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
     ...(loan ? { loan } : {}),
     ...(debt ? { debtAfter, guaranteedDebt } : {}),
     ...(closing && guaranteedDebt ? { personalGuarantee: guaranteedDebt } : {}),
-    ...(choice.action === 'series_a' || choice.action === 'list_ipo'
-      ? { round: choice.action === 'list_ipo' ? 'ipo' : 'series_a' } : {}),
+    ...(roundName ? { round: roundName } : {}),
+    employees,
+    ...(scale ? { growthScale: scale, employeesBefore: phase2Employees(s.company) } : {}),
     ...(selling ? { sale: { equityValue, proceeds, ...(preferredPayment ? { preferredPayment } : {}) } } : {}),
     after: phase2Round(cash - debtPaid - payout), ownershipBefore,
     ownershipAfter: selling ? 0 : ownershipAfter,
@@ -561,7 +601,9 @@ function phase2Statement(s, choice) {
   if (HARD_THINGS_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, HARD_THINGS_DATA.settings.decisionMonths);
   if (choice.id.startsWith('RK')) step = Math.min(step, RECOVERY_DATA.settings.recoveryMonths);
   const immediate = !elapsed || choice.capital || phase2CareerChange(choice) ||
-    choice.action === 'list_ipo' || choice.id.startsWith('CO002-') && established;
+    choice.action === 'list_ipo' || choice.action === 'series_a' ||
+    s.phase2.history.at(-1)?.company?.round === 'seed' && choice.id.startsWith('CO003-') ||
+    choice.id.startsWith('CO002-') && established;
   const maxMonths = immediate ? 1 : elapsed >= LISTING_DATA.settings.horizonMonths
     ? step : Math.min(step, Math.max(1, until - elapsed));
   const workingMonths = s.phase2.route === 'employee'
@@ -665,7 +707,8 @@ function choosePhase2(s, id, investorChoiceId) {
         monthlyRevenue: company.revenue / elapsedMonths,
         monthlyExpense: phase2Round((company.expense + company.founderPay) / elapsedMonths),
         ownershipPct: company.ownershipAfter,
-        employees: phase2StaffAfter(s, event, choice),
+        employees: company.employees,
+        ...(company.growthScale ? { growthScale: company.growthScale } : {}),
         ...(!s.company ? {
           cofounder: s.flags.cofounder_agreed || s.flags.cofounder_unaligned || s.flags.part_time_cofounder ? 'active' : null,
         } : {}),
