@@ -13,6 +13,34 @@ def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
 
 
+def happiness_migration(browser, url):
+    for width in (320, 390):
+        page = browser.new_page(viewport={"width": width, "height": 800})
+        try:
+            page.goto(url)
+            page.evaluate("""() => {
+                const legacy = profile(42);
+                legacy.stats.health = 30;
+                legacy.stats.happiness = 69;
+                nextEvent(legacy);
+                localStorage.setItem(KEY, JSON.stringify(legacy));
+            }""")
+            page.reload()
+            stats = game_state(page)["stats"]
+            assert stats["happiness"] == 50 and "health" not in stats
+            page.evaluate("() => { state.stats.happiness = 0; render(); }")
+            meter = page.get_by_role("meter", name="幸福度")
+            expect(meter).to_have_count(1)
+            expect(meter).to_have_attribute("value", "0")
+            assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+            page.locator("[data-choice]").first.click()
+            assert len(game_state(page)["history"]) == 1
+            assert 0 <= game_state(page)["stats"]["happiness"] <= 100
+        finally:
+            page.close()
+    print("OK 旧データの幸福度移行、幸福度ゼロからの進行、320px・390pxの表示")
+
+
 def recruiting_ending(page, url, seed, choices, *, baseline_business_events=False):
     if baseline_business_events:
         # Keep the fixed walkthroughs focused on the older financing and listing branches.
@@ -1030,6 +1058,7 @@ if __name__ == "__main__":
     with local_site() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chromium)
         try:
+            happiness_migration(browser, url)
             employee(browser, url, 42, {}, "大手・外資系企業", 26, False, args.screenshots)
             employee(browser, url, 42, {"ST009": 2}, "スタートアップ", 23, False, args.screenshots)
             employee(browser, url, 3, {"ST001": 3, "ST006": 2}, "大手・外資系企業", 26, True, args.screenshots)
