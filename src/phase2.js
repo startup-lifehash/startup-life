@@ -311,7 +311,7 @@ function phase2Event(s) {
   }
   id = careerLifeEventId(s, id);
   id = variedPhase2EventId(s, id);
-  const event = phase2EventById(id);
+  const event = phase2CompanyEvent(phase2EventById(id), s.company);
   if (HARD_THINGS_DATA.events[id]) return { id, ...event };
   if (id === 'EX002') return { id, ...event, choices: event.choices.filter(choice => choice.id !== 'EX002-C01') };
   if (!s.company || PHASE2_DATA.events[id]) return { id, ...event };
@@ -325,8 +325,20 @@ function phase2Event(s) {
   })) : choices };
 }
 
+function phase2CompanyEvent(event, company) {
+  if (!company || !event.smallTeam || phase2Employees(company) >= event.smallTeam.below) return event;
+  const { title, art, text, choices } = event.smallTeam;
+  return {
+    ...event, art: art ?? event.art, teamCopy: true, title: title ?? event.title, text,
+    choices: event.choices.filter(choice => choices[choice.id] !== null).map(choice => ({
+      ...choice, ...choices[choice.id],
+    })),
+  };
+}
+
 function recordedPhase2Choice(entry) {
   const choice = phase2EventById(entry.eventId).choices.find(item => item.id === entry.choiceId);
+  if (entry.teamChoice) return { ...choice, ...entry.teamChoice };
   if (entry.lifeResult) return { ...choice, result: entry.lifeResult, action: entry.resolvedAction ?? choice.action };
   const outcome = choice.outcomes?.find(item => item.outcome === entry.eventOutcome);
   if (outcome) return { ...choice, result: outcome.result, action: entry.resolvedAction ?? choice.action };
@@ -408,7 +420,7 @@ function phase2StaffAfter(s, event, choice) {
   const employees = phase2Employees(s.company);
   const staffingBudget = estimatedEmployees(choice.companyExpense);
   const { minimumTeam, managerTeam } = CAREER_LIFE_DATA.settings;
-  if (event.id === 'HT007') return Math.floor(employees / 2);
+  if (event.id === 'HT007' && choice.outcome === 'loss') return Math.floor(employees / 2);
   if (['shrink', 'rescueShrink', 'stepDownShrink', 'ipoCancel'].includes(choice.effect) ||
       ['GR003-C03', 'OR001-C03'].includes(choice.id)) return Math.min(employees, staffingBudget);
   if (['expand', 'series_a', 'list_ipo'].includes(choice.action) || ['CO003-C01', 'CO003-C02'].includes(choice.id)) {
@@ -592,6 +604,9 @@ function phase2ApplyCareer(s, choice) {
     s.phase2.route = 'between';
     s.phase2.hasCustomer = false;
     s.flags.side_business = false;
+    delete s.flags.cofounder_agreed;
+    delete s.flags.cofounder_unaligned;
+    delete s.flags.part_time_cofounder;
   }
   if (choice.action === 'independent' || choice.action === 'restart') {
     s.career = 'FOUNDER';
@@ -651,6 +666,11 @@ function choosePhase2(s, id, investorChoiceId) {
         monthlyExpense: phase2Round((company.expense + company.founderPay) / elapsedMonths),
         ownershipPct: company.ownershipAfter,
         employees: phase2StaffAfter(s, event, choice),
+        ...(!s.company ? {
+          cofounder: s.flags.cofounder_agreed || s.flags.cofounder_unaligned || s.flags.part_time_cofounder ? 'active' : null,
+        } : {}),
+        ...(event.id === 'HT001' || choice.id === 'HT003-C02' && choice.outcome === 'loss'
+          ? { cofounder: 'departed' } : {}),
         lastFounderPay: company.founderPay / elapsedMonths,
         ...(company.debtAfter !== undefined ? { debt: company.debtAfter, guaranteedDebt: company.guaranteedDebt } : {}),
         ...(choice.bridgePreference ? {
@@ -674,6 +694,8 @@ function choosePhase2(s, id, investorChoiceId) {
   const entry = {
     eventId: event.id,
     choiceId: id,
+    ...(event.teamCopy && event.smallTeam.choices[id]
+      ? { teamChoice: { label: selected.label, result: selected.result } } : {}),
     ...(investorChoiceId ? { investorChoiceId } : {}),
     ...(choice.recoveryOutcome ? { recoveryOutcome: choice.recoveryOutcome } : {}),
     ...(choice.outcome ? { eventOutcome: choice.outcome } : {}),

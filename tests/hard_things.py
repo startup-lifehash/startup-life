@@ -17,6 +17,7 @@ def check_hard_things(page):
         s.screen = 'ending';
         s.stats.cash = 480;
         s.flags.paid_pilot = true;
+        s.flags.cofounder_agreed = seed % 2 === 0;
         startPhase2(s);
         for (let i = 0; i < 125 && !phase2Finished(s); i++) {
           const event = phase2Event(s);
@@ -50,8 +51,44 @@ def check_hard_things(page):
       }
       return tally;
     }""")
-    assert set(f"HT{i:03}" for i in range(1, 19)) <= counts.keys(), counts
-    print("OK 700プレイで全18件が出現し、引退に到達。発生数", dict(sorted(counts.items())))
+    assert set(f"HT{i:03}" for i in range(1, 19)) - {"HT009"} <= counts.keys(), counts
+    print("OK 700プレイが引退に到達。発生数", dict(sorted(counts.items())))
+
+    sizes = page.evaluate("""() => {
+      const candidates = (employees, cofounder, funding, fallback) => {
+        const s = profile(42);
+        s.career = 'FOUNDER';
+        s.screen = 'ending';
+        startPhase2(s);
+        s.months = 40;
+        s.company = {employees, cofounder, seedFunded: funding, retentionConfirmed: true};
+        s.phase2.history.push({eventId: 'GR002', choiceId: 'GR002-C01', month: 30, elapsedMonths: 24});
+        return [...new Set(Array.from({length: 600}, (_, i) =>
+          hardThingEventId({...s, seed: i + 1}, fallback, false)))];
+      };
+      return {
+        small: candidates(2, null, false, 'GR004'),
+        cofounder: candidates(2, 'active', false, 'GR004'),
+        beforeDeparture: candidates(6, null, true, 'GR004'),
+        departure: candidates(7, null, true, 'GR004'),
+        beforeManagement: candidates(14, null, true, 'GR004'),
+        management: candidates(15, null, true, 'GR004'),
+        soloSale: candidates(2, null, false, 'EX001'),
+        cofounderSale: candidates(2, 'active', false, 'EX001'),
+        departedSale: candidates(2, 'departed', false, 'EX001'),
+        noAuditYet: candidates(15, null, true, 'IP002'),
+      };
+    }""")
+    assert not {"HT001", "HT007", "HT009", "HT012", "HT013", "HT015", "HT018"} & set(sizes["small"])
+    assert {"HT011", "HT016"} <= set(sizes["small"])
+    assert "HT001" in sizes["cofounder"]
+    assert "HT007" not in sizes["beforeDeparture"] and "HT007" in sizes["departure"]
+    assert "HT009" not in sizes["beforeManagement"] and "HT009" in sizes["management"]
+    assert set(sizes["soloSale"]) == {None}
+    assert {"HT002", "HT003"} <= set(sizes["cofounderSale"])
+    assert "HT002" in sizes["departedSale"] and "HT003" not in sizes["departedSale"]
+    assert "HT008" not in sizes["noAuditYet"]
+    print("OK 従業員2人・人数境界・共同創業者の退任前後・外部株主と監査の条件を確認")
 
     rows = page.evaluate("""() => {
       const s = profile(42);
@@ -118,6 +155,7 @@ def check_hard_things(page):
         }
         const branch = make(seed);
         branch.company.cash = 4000;
+        branch.company.employees = 2;
         branch.phase2.history.push({eventId: 'HT007', choiceId: 'HT007-C01', month: 42, eventOutcome: 'loss'});
         outcomes.add(phase2Event(branch).id);
       }
@@ -134,7 +172,7 @@ def check_hard_things(page):
         startPhase2(s);
         s.stats.cash = 700;
         s.company = {
-          cash: 4000, monthlyRevenue: 375, monthlyExpense: 340,
+          cash: 4000, monthlyRevenue: 375, monthlyExpense: 340, employees: 15,
           stage: 'GROWTH', seedFunded: true, retentionConfirmed: true, ownershipPct: 80,
         };
         s.phase2.history = [{

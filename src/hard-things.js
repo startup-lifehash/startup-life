@@ -14,28 +14,42 @@ function hardThingEventId(s, fallback, needsCash) {
   const last = history.at(-1);
   const has = (...ids) => history.some(entry => ids.includes(entry.choiceId));
   const staff = phase2Employees(s.company);
-  const { minimumTeam, managerTeam } = CAREER_LIFE_DATA.settings;
-  const requiredStaff = { HT007: minimumTeam, HT009: managerTeam, HT015: minimumTeam };
-  const used = id => staff < (requiredStaff[id] ?? 0) || incidents.some(entry => entry.eventId === id);
+  const cofounder = s.company.cofounder !== undefined ? s.company.cofounder
+    : history.some(entry => entry.eventId === 'HT001' ||
+      entry.choiceId === 'HT003-C02' && entry.eventOutcome === 'loss') ? 'departed'
+    : s.flags.cofounder_agreed || s.flags.cofounder_unaligned || s.flags.part_time_cofounder ? 'active' : null;
+  const outsideShareholders = s.company.seedFunded || s.company.liquidationPreference > 0;
+  const requiredStaff = { HT007: 7, HT009: 15, HT010: 1, HT012: 5, HT015: 5, HT017: 2 };
+  const requirements = {
+    HT001: cofounder === 'active',
+    HT002: Boolean(cofounder),
+    HT003: cofounder === 'active',
+    HT004: outsideShareholders,
+    HT008: Boolean(s.company.ipoPrepared),
+    HT013: outsideShareholders,
+    HT018: outsideShareholders,
+  };
+  const available = (id, continuingIncident = false) => !incidents.some(entry => entry.eventId === id) &&
+    requirements[id] !== false && (continuingIncident || staff >= (requiredStaff[id] ?? 0));
   const draw = key => recoveryRoll(s, s.months, key);
-  const anchor = id => !used(id) && draw(id) < settings.anchorChance ? id : null;
+  const anchor = id => available(id) && draw(id) < settings.anchorChance ? id : null;
   const previousLoss = last?.eventOutcome === 'loss';
   const chains = { HT009: 'HT007', HT007: 'HT012', HT012: 'HT004', HT015: 'HT007' };
   const followup = previousLoss && chains[last?.eventId];
-  if (followup && !used(followup) && (followup !== 'HT004' || s.company.seedFunded) &&
+  if (followup && available(followup, followup === 'HT012') &&
     draw(followup + '-followup') < settings.anchorChance) return followup;
 
   if (needsCash) {
-    if (!s.company.seedFunded) return !s.company.debt ? anchor('HT014') : null;
     return anchor('HT004') ?? (!s.company.debt ? anchor('HT014') : null);
   }
   if (fallback === 'EX001') {
-    if (s.company.liquidationPreference && !used('HT006')) return 'HT006';
+    if (s.company.liquidationPreference && available('HT006')) return 'HT006';
     if (s.company.liquidationPreference) return null;
-    if (has('HT001-C01', 'HT001-C02') && !used('HT002')) return 'HT002';
+    if (has('HT001-C01', 'HT001-C02') && available('HT002')) return 'HT002';
     if (last?.eventId === 'HT002' || last?.eventId === 'HT003') return null;
-    if (!used('HT002') && !used('HT003')) return anchor(draw('sale-diligence') < 50 ? 'HT002' : 'HT003');
-    return null;
+    const diligence = ['HT002', 'HT003'].filter(id => available(id));
+    if (!diligence.length) return null;
+    return anchor(diligence[Math.floor(draw('sale-diligence') * diligence.length / 100)]);
   }
   if (fallback === 'IP002' && anchor('HT008')) return 'HT008';
 
@@ -58,9 +72,9 @@ function hardThingEventId(s, fallback, needsCash) {
   const expansion = has('CO003-C01', 'GR002-C01', 'GR003-C01', 'OR001-C01', 'OR001-C02');
   const eligible = {
     routine: true, expansion, claim: expansion && has('CO003-C01', 'GR002-C01'),
-    investor: s.company.seedFunded, options: expansion,
+    investor: outsideShareholders, options: expansion,
   };
-  const candidates = Object.entries(events).filter(([id, event]) => !used(id) && eligible[event.gate]);
+  const candidates = Object.entries(events).filter(([id, event]) => available(id) && eligible[event.gate]);
   if (!candidates.length) return null;
   const weighted = candidates.flatMap(([id, event]) => Array(hardThingContext(s, event, history) < 0 ? 2 : 1).fill(id));
   return weighted[Math.floor(draw('hard-things-pick') * weighted.length / 100)];

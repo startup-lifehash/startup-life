@@ -165,7 +165,8 @@ def month(page, choice_id):
     illustration = page.locator(".illustrated-event .event-scene img")
     asset_version = "retirement-results" if event_id in {"LC105", "RT001"} else "career-tone"
     artwork_id = "FD001" if event_id == "WK006" else event_id
-    expect(illustration).to_have_attribute("src", f"assets/events/{artwork_id}.png?v={asset_version}")
+    artwork = page.evaluate("phase2Event(state).art") or f"assets/events/{artwork_id}.png"
+    expect(illustration).to_have_attribute("src", f"{artwork}?v={asset_version}")
     page.wait_for_function("document.querySelector('.illustrated-event .event-scene img')?.naturalWidth > 0")
     for label in page.locator("[data-phase2-choice]").all_text_contents():
         assert "万円" not in label and "法人残高" not in label
@@ -735,7 +736,7 @@ def retirement_scorecard(browser, url, screenshots):
         page.evaluate("""() => {
             const s = profile(42);
             s.company = { employees: 14 };
-            if (phase2StaffAfter(s, { id: 'HT007' }, {}) !== 7) throw Error('Mass departure did not reduce staff');
+            if (phase2StaffAfter(s, { id: 'HT007' }, { outcome: 'loss' }) !== 7) throw Error('Mass departure did not reduce staff');
             const hires = { action: 'expand', companyExpense: 1400 };
             if (phase2StaffAfter(s, { id: 'GR002' }, hires) !== 31) throw Error('Expansion did not increase staff');
         }""")
@@ -898,6 +899,7 @@ def financing_and_recovery(browser, url, screenshots):
         weary = page.evaluate("""() => {
             const snapshot = structuredClone(state);
             snapshot.stats.happiness = 54;
+            snapshot.company.employees = 5;
             for (const [eventId, choiceId, delta] of [
                 ['OR001','OR001-C02',-8], ['LF002','LF002-C01',-7]
             ]) {
