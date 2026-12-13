@@ -1,0 +1,131 @@
+const SCALE_ROUNDS = {
+  series_b: { name: 'シリーズB', amount: 150000, preMoney: 600000, scale: 'series-b' },
+  series_c: { name: 'シリーズC', amount: 500000, preMoney: 2000000, scale: 'series-c' },
+};
+
+function investmentPlan(id, label, result, action, staffTarget, companyRevenue, companyExpense) {
+  return {
+    id, label, result, action, staffTarget, companyRevenue, companyExpense,
+    personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0, stat: 'happiness', delta: 2,
+  };
+}
+
+const SCALE_EVENTS = {
+  GX001: {
+    title: '全国展開、採用欄が先に埋まる',
+    text: 'シリーズBの条件が届いた。事業計画では全国進出が来期。貸しオフィスの内覧は今週。どこまで先に人を入れる？',
+    art: 'assets/events/GX001.png',
+    choices: [
+      investmentPlan('GX001-C01', '15億円で全国の拠点を一気に立ち上げる', '先に拠点を押さえた。売上は各地で別々に立つが、人件費は同じ日に引き落とされる。', 'series_b', 180, 405, 560),
+      investmentPlan('GX001-C02', '15億円を受け、採算が見える拠点から採用する', '責任者から先に迎えた。次の拠点を決める会議には、各拠点の月次収支を持っていく。', 'series_b', 110, 365, 380),
+      investmentPlan('GX001-C03', '調達を見送り、既存の市場に集中する', '新拠点を見送った。今いる拠点には、追加の問い合わせを誰が引き取るか連絡した。', 'keep', 0, 440, 310),
+    ],
+  },
+  GX002: {
+    title: '海外の売上、まだ国内のスライド',
+    text: 'シリーズCの条件に海外の売上目標が入った。現在あるのは現地の商談と、翻訳済みの事業計画。採用の速度をどう決める？',
+    art: 'assets/events/GX002.png',
+    choices: [
+      investmentPlan('GX002-C01', '50億円で複数の国に同時進出する', '現地チームの採用が始まった。時差で会議は分散した。給与日だけは重なった。', 'series_c', 360, 440, 610),
+      investmentPlan('GX002-C02', '50億円を受け、実績が出た市場に絞る', '最初の顧客を取った市場に責任者を置いた。二国目は契約が決まってからにする。', 'series_c', 240, 425, 370),
+      investmentPlan('GX002-C03', '追加調達せず、今の組織を整える', '海外進出の計画を一段縮めた。次回の取締役会には、契約を取った国だけ載せる。', 'keep', 0, 445, 310),
+    ],
+  },
+};
+
+function nextScaleRound(s, history) {
+  const { company } = s;
+  if (!company?.seriesAFunded || !company.retentionConfirmed || company.stage !== 'GROWTH' ||
+    company.hasSuccessor || company.listed) return null;
+  const round = history.findLast(entry => ['series_a', 'series_b'].includes(entry.company?.round));
+  if (!round) return null;
+  const next = company.growthScale === 'series-b' ? 'GX002' : company.growthScale === 'series-a' ? 'GX001' : null;
+  if (!next || history.some(entry => entry.eventId === next)) return null;
+  const delay = next === 'GX001' ? 12 : 18;
+  return s.months - round.month >= delay && company.monthlyRevenue >= (next === 'GX001' ? 2500 : 6500)
+    ? next : null;
+}
+
+function pressureContext(s) {
+  const history = s.phase2.history;
+  const companyHistory = phase2CompanyHistory(history);
+  const company = s.company;
+  const lastHiring = companyHistory.findLast(entry =>
+    (entry.company?.employees ?? 0) - (entry.company?.employeesBefore ?? 0) >= 10);
+  const neglected = history.filter(entry => ['workFirst', 'boundaryLoss'].includes(entry.lifeSignal) ||
+    ['LF002-C01', 'LC104-C02'].includes(entry.choiceId)).length;
+  return {
+    staff: phase2Employees(company), neglected,
+    speed: Boolean(lastHiring && s.months - lastHiring.month <= 36),
+    lean: companyHistory.slice(-6).filter(entry =>
+      ['GR003-C02', 'CO003-C02', 'GX001-C03', 'GX002-C03'].includes(entry.choiceId)).length >= 2,
+    board: Boolean(company?.seedFunded && company.ownershipPct <= 55 && !company.hasSuccessor),
+    valuation: (company?.valuation ?? 0) >= 750000 && phase2Burn(company) > 0,
+    audit: Boolean(company?.ipoPrepared),
+  };
+}
+
+function eligiblePressureEvent(s, event, context) {
+  const { staff } = context;
+  if (event.prerequisite === 'private') return s.phase2.route !== 'employee' && phase2ElapsedMonths(s) >= 18;
+  if (!s.company || staff < event.min || (event.max !== null && staff > event.max)) return false;
+  if (['board', 'valuation', 'audit'].includes(event.prerequisite)) return context[event.prerequisite];
+  return true;
+}
+
+function nextPressureEvent(s, fallback) {
+  const history = s.phase2.history;
+  const previous = history.filter(entry => PRESSURE_EVENTS[entry.eventId]);
+  if (previous.length >= 6 || s.months - (previous.at(-1)?.month ?? -Infinity) < 12) return null;
+  const latest = previous.at(-1);
+  const auditChance = latest?.eventId === 'PS026' && latest.eventOutcome === 'loss' &&
+    s.months - latest.month <= 30 ? 48 : 28;
+  const audit = fallback === 'IP002' && recoveryRoll(s, s.months, 'pressure-audit') < auditChance;
+  const regular = ['CO001', 'CO003', 'FD004', 'GR002', 'GR003', 'GR004', 'LF002', 'AD001', 'AD002',
+    'LC101', 'LC103', 'LC104', 'LC106'].includes(fallback);
+  if (!audit && !regular) return null;
+  const context = pressureContext(s);
+  if (!audit && recoveryRoll(s, s.months, 'pressure') >= (context.speed ? 58 : 42)) return null;
+  const candidates = Object.entries(PRESSURE_EVENTS).filter(([id, event]) =>
+    !previous.some(entry => entry.eventId === id) &&
+    (audit ? id === 'PS028' : event.prerequisite !== 'audit') &&
+    eligiblePressureEvent(s, event, context));
+  const followups = {
+    PS002: 'PS001', PS007: 'PS012', PS009: 'PS011', PS014: 'PS016',
+    PS017: 'PS018', PS020: 'PS023', PS021: 'PS024', PS026: 'PS028', PS029: 'PS031',
+  };
+  const followup = latest?.eventOutcome === 'loss' && s.months - latest.month <= 30
+    ? followups[latest.eventId] : null;
+  const weighted = candidates.flatMap(([id, event]) => {
+    const priority = event.prerequisite === 'private' ? Math.min(3, context.neglected) :
+      Number(Boolean(context[event.prerequisite])) * 2;
+    return Array(1 + priority + (id === followup ? 4 : 0)).fill(id);
+  });
+  if (!weighted.length) return null;
+  return weighted[Math.floor(recoveryRoll(s, s.months, 'pressure-pick') * weighted.length / 100)];
+}
+
+function pressureOutcome(s, event, choice) {
+  const context = pressureContext(s);
+  const company = s.company;
+  const privateEvent = event.prerequisite === 'private';
+  const risk = privateEvent ? Math.min(20, context.neglected * 5) :
+    context[event.prerequisite] ? 10 : 0;
+  const chance = [68, 58, 48][choice.approach] - risk;
+  const win = recoveryRoll(s, s.months, choice.id) < chance;
+  const downRound = event.id === 'PS027' && choice.approach === 1 && win;
+  const dismissed = event.id === 'PS025' && !win;
+  const auditCancelled = event.id === 'PS028' && !win;
+  const operatingCost = Math.max(0, (company?.monthlyExpense ?? 0) - (company?.lastFounderPay ?? 0));
+  const adjustedCost = privateEvent ? operatingCost : operatingCost * (win ? [1.04, 1.02, 0.96][choice.approach] : 1.12);
+  return {
+    ...choice, action: dismissed ? 'delegate' : 'keep', effect: dismissed ? 'oust' : 'pressure',
+    outcome: win ? 'win' : 'loss', result: event[win ? 'good' : 'bad'],
+    stat: 'happiness', delta: win ? 4 : -([8, 11, 15][choice.approach]),
+    personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,
+    companyRevenue: (company?.monthlyRevenue ?? 0) * (privateEvent ? 1 : win ? 1.04 : 0.84),
+    companyExpense: phase2Round(adjustedCost), cancelIpo: auditCancelled,
+    ...(privateEvent && !win ? { lifeSignal: 'boundaryLoss' } : {}),
+    ...(downRound ? { raise: Math.round(company.valuation / 10), preMoney: Math.round(company.valuation / 2) } : {}),
+  };
+}

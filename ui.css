@@ -581,3 +581,10 @@ details[open] { padding-bottom: 11px; }
 @media (min-width: 600px) {
   .wrap { padding: 17px 15px 24px; }
 }
+
+.ending-line {
+  margin: 10px 0 14px;
+  line-height: 1.55;
+}
+.retirement-panel [data-share-status]:empty { display: none; }
+.retirement-panel .ending-scene img { aspect-ratio: 15 / 7; object-fit: cover; }

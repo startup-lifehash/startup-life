@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=company-runway">
+  <link rel="stylesheet" href="ui.css?v=milestones">
   <script src="src/starting-profiles.js?v=starting-backgrounds"></script>
   <script src="src/character-events.js?v=character-events"></script>
   <script src="src/phase2-data.js?v=growth-scale"></script>
@@ -19,8 +19,11 @@
   <script src="src/hard-things.js?v=company-size"></script>
   <script src="src/career-life-data.js?v=career-life"></script>
   <script src="src/career-life.js?v=company-runway"></script>
-  <script src="src/phase2.js?v=growth-scale"></script>
-  <script src="src/phase2-view.js?v=growth-scale"></script>
+  <script src="src/pressure-data.js?v=milestones"></script>
+  <script src="src/scale-events.js?v=milestones"></script>
+  <script src="src/life-ending.js?v=milestones"></script>
+  <script src="src/phase2.js?v=milestones"></script>
+  <script src="src/phase2-view.js?v=milestones"></script>
 </head>
 <body>
 <div class="wrap">
@@ -527,6 +530,7 @@ state = loadLegacyGame();
 if (state) {
   migrateHappiness(state);
   migratePostSaleCareer(state);
+  if (state.phase2) finishAtAgeLimit(state);
 }
 render();
 </script></body></html>

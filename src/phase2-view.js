@@ -126,7 +126,7 @@ function phase2EventView(s, hasRecap) {
   let needsPersonalFunds = s.company && event.choices.some(choice => choice.capital > 0);
   const hardThing = HARD_THINGS_DATA.events[event.id];
   const options = event.choices.map(choice => {
-    if (hardThing || CAREER_LIFE_DATA.events[event.id]) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
+    if (hardThing || CAREER_LIFE_DATA.events[event.id] || PRESSURE_EVENTS[event.id]) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
     const { company, reason } = phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, event, choice));
     if (s.company && reason === '個人資金が足りません') needsPersonalFunds = true;
     const riskyFunding = !reason && riskySeedApplication(s, choice);
@@ -158,9 +158,10 @@ function phase2EventView(s, hasRecap) {
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
     ${deal?.round === 'ipo' ? `<p class="milestone-context">上場時に新株発行で法人へ${phase2LargeMoney(deal.raised)}<br>
       創業者持分 ${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
-    ${deal && deal.round !== 'ipo' ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? esc(negotiation.result)
+    ${deal && deal.round !== 'ipo' && !SCALE_ROUNDS[deal.round] ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? esc(negotiation.result)
       : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード出資を打診できます。'}<br>${deal.round === 'series_a' ? 'シリーズAの条件' : 'シード出資が決まった場合'}　
       ${phase2LargeMoney(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
+    ${SCALE_ROUNDS[deal?.round] ? `<p class="milestone-context">創業者持分 ${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     ${offer ? `<p class="milestone-context">全株式の買取額 ${phase2LargeMoney(offer.sale.equityValue)}<br>
       ${offer.sale.preferredPayment ? `優先株主への先払い ${phase2LargeMoney(offer.sale.preferredPayment)}<br>` : ''}創業者の受取額 ${phase2LargeMoney(offer.sale.proceeds)}（税引前）</p>` : ''}`;
   return illustratedPhase2Event(event, options, { hasRecap, notes });
@@ -225,12 +226,20 @@ function phase2ResultView(s) {
   const choice = recordedPhase2Choice(entry);
   const milestone = phase2Milestone(entry);
   const elapsedMonths = entry.elapsedMonths ?? 1;
+  const offer = lifeEndingOffer(s);
+  const continueLabel = {
+    ipo: '経営を続ける', sale: '売却後の進路を選ぶ', closure: '再起の道を探す',
+    oust: '次の道を探す', fire: '挑戦を続ける', strain: 'もう少し続ける',
+  }[offer?.reason] ?? '先へ進む';
+  const finishLabel = { fire: '早期引退する', strain: '一線を退く' }[offer?.reason] ?? '人生を振り返る';
   return `<section class="panel phase2-panel${milestone ? ' phase2-milestone' : ''}">
     ${milestone ? milestoneBanner(milestone, entry.company?.closing || ['RK001', 'RK002'].includes(entry.eventId) || entry.hardThingEffect && entry.eventOutcome === 'loss') : '<h2 tabindex="-1">選択の結果</h2>'}
     <p class="meta">${elapsedMonths ? phase2Duration(elapsedMonths) + '経過・' : ''}${esc(choice.label)}</p>
     <p>${esc(choice.result)}</p>
     ${elapsedMonths ? phase2Ledger(entry) : ''}
-    <div class="actions">${btn(phase2Finished(s) ? '引退の結果を見る' : '先へ進む', 'primary')}</div>
+    <div class="actions">${btn(phase2Finished(s) ? '引退の結果を見る' : continueLabel, 'primary')}
+      ${offer ? `<button type="button" data-finish-life>${finishLabel}</button>` : ''}
+    </div>
   </section>`;
 }
 
@@ -263,17 +272,22 @@ function phase2CompleteView(s, hasRecap) {
 }
 
 function retirementCompany(s) {
+  const departure = s.phase2.history.at(-1)?.company?.departure;
+  if (s.phase2.ending?.reason === 'oust' && departure) {
+    return { outcome: '代表を退任した', timing: '退任時の会社', ...departure };
+  }
   if (s.company) {
     return {
       outcome: s.company.hasSuccessor ? '後継者に会社を託した' : '会社を残して引退した',
-      timing: '引退時の会社',
+      timing: '終了時の会社',
       cash: s.company.cash,
       employees: phase2Employees(s.company),
     };
   }
   const history = s.phase2.history;
-  const exitIndex = history.findLastIndex(entry => entry.company?.closing || entry.company?.sale);
+  const exitIndex = history.findLastIndex(entry => entry.company?.closing || entry.company?.sale || entry.company?.departure);
   const exit = history[exitIndex]?.company;
+  if (exit?.departure) return { outcome: '代表を退任した', timing: '最後の会社の退任時', ...exit.departure };
   if (exit?.sale) {
     const lastOperatingPeriod = history.slice(0, exitIndex).findLast(entry => entry.company);
     const hasPreviousCompany = lastOperatingPeriod && !lastOperatingPeriod.company.closing && !lastOperatingPeriod.company.sale;
@@ -304,7 +318,7 @@ function retirementView(s) {
   const sales = history.filter(entry => entry.company?.sale).length;
   const closures = history.filter(entry => entry.company?.closing).length;
   const successor = history.some(entry => recordedPhase2Choice(entry).action === 'delegate');
-  const setbacks = history.filter(entry => RECOVERY_DATA.events[entry.eventId] || HARD_THINGS_DATA.events[entry.eventId]);
+  const setbacks = history.filter(entry => RECOVERY_DATA.events[entry.eventId] || HARD_THINGS_DATA.events[entry.eventId] || PRESSURE_EVENTS[entry.eventId]);
   const lifeChoices = history.filter(entry => ['LF001', 'LF002', 'LC104', 'LC106'].includes(entry.eventId));
   const careerRows = [
     ['最後の仕事', esc(phase2Route(s))],
@@ -314,20 +328,29 @@ function retirementView(s) {
     ...(sales ? [['売却した事業', `${sales}社`]] : []),
     ...(closures ? [['撤退した事業', `${closures}社`]] : []),
     ...(successor ? [['会社の引き継ぎ', '後継者に経営を任せた']] : []),
-    ...(s.company ? [['引退時の創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
+    ...(s.company ? [['終了時の創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
   ];
   const lifeRows = [
     ['人間関係', `${esc(s.stats.relationships)} / 100`],
     ['自由な時間', `${esc(s.stats.free_time)} / 100`],
   ];
   const personalAssets = phase2Round(s.stats.cash - (s.stats.debt ?? 0));
-  const score = s.stats.happiness;
+  const facts = endingFacts(s, company);
+  const [title, line] = LIFE_TITLES.find(([, , matches]) => matches(facts));
+  const reason = facts.reason;
+  const label = {
+    ipo: '株式を上場した', sale: '会社を売却した', closure: '事業をたたんだ',
+    oust: '代表を退任した', fire: '早期引退を選んだ', strain: '一線を退いた', age: '人生の振り返り',
+  }[reason];
+  const artwork = `assets/endings/${reason === 'strain' ? 'fire' : reason}.png`;
+  const shareText = `${title}｜${facts.age}歳・${label}｜個人の純資産 ${phase2Balance(personalAssets)}｜幸福度 ${facts.happiness}/100`;
+  const score = facts.happiness;
   return `<section class="panel phase2-panel illustrated-event retirement-panel">
-    ${phase2Scene('assets/events/RT001.png')}
+    ${scene('ending', artwork, { fallback: 'assets/events/RT001.png' })}
     <div class="phase2-event-content">
-      <h2 tabindex="-1">引退時の結果</h2>
-      <p class="retirement-outcome">${esc(company.outcome)}</p>
-      <p class="meta">${Math.floor(phase2AgeMonths(s) / 12)}歳で引退</p>
+      <h2 tabindex="-1">${esc(title)}</h2>
+      <p class="retirement-outcome">${esc(facts.age)}歳・${esc(label)}</p>
+      <p class="ending-line">${esc(line)}</p>
       <h3 class="retirement-metric-heading">${esc(company.timing)}</h3>
       <dl class="retirement-metrics retirement-company" aria-label="会社の結果">
         ${phase2Rows([
@@ -335,14 +358,16 @@ function retirementView(s) {
           ['従業員数', company.employees === null ? '—' : `${esc(company.employees)}人`],
         ])}
       </dl>
-      <h3 class="retirement-metric-heading">引退時の暮らし</h3>
       <dl class="retirement-metrics retirement-personal">
         ${phase2Rows([
           ['個人の純資産', phase2Balance(personalAssets)],
           ['幸福度', `${esc(score)}<small> / 100</small>`],
         ])}
       </dl>
-      <div class="actions">${btn('もう一度プレイ', 'primary')}</div>
+      <div class="actions">${btn('もう一度プレイ', 'primary')}
+        <button type="button" data-share-result="${esc(shareText)}">結果をシェア</button>
+      </div>
+      <p class="meta" role="status" data-share-status></p>
       <details class="retirement-record">
         <summary>仕事と暮らしの記録</summary>
         <dl class="phase2-summary">${phase2Rows([...careerRows, ...lifeRows])}</dl>
@@ -381,8 +406,27 @@ function renderPhase2(s) {
     }
   } else if (resultScreen) {
     app.querySelector('.phase2-panel button').onclick = () => showScreen(() => advance(() => nextPhase2(s)));
+    const finish = app.querySelector('[data-finish-life]');
+    if (finish) finish.onclick = () => showScreen(() => advance(() => finishLife(s, lifeEndingOffer(s).reason)), true);
   } else {
     for (const button of app.querySelectorAll('.phase2-panel button')) {
+      if (button.hasAttribute('data-share-result')) {
+        button.onclick = async () => {
+          const text = `${button.dataset.shareResult}
+${location.origin}${location.pathname}`;
+          const status = app.querySelector('[data-share-status]');
+          try {
+            if (navigator.share) await navigator.share({ title: '起業家人生', text });
+            else {
+              await navigator.clipboard.writeText(text);
+              status.textContent = '結果をコピーしました。';
+            }
+          } catch (error) {
+            if (error.name !== 'AbortError') status.textContent = '共有できませんでした。結果を選択してコピーしてください。';
+          }
+        };
+        continue;
+      }
       button.onclick = button.textContent === '続きを遊ぶ'
         ? () => showScreen(() => advance(() => nextPhase2(s)))
         : () => showScreen(() => advance(() => state = profile(newSeed())));
