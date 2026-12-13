@@ -64,7 +64,8 @@ def month(page, choice_id):
     before = game_state(page)
     event_id = choice_id.split("-")[0]
     illustration = page.locator(".illustrated-event .event-scene img")
-    expect(illustration).to_have_attribute("src", f"assets/events/{event_id}.png?v=career-tone")
+    asset_version = "retirement-results" if event_id in {"LC105", "RT001"} else "career-tone"
+    expect(illustration).to_have_attribute("src", f"assets/events/{event_id}.png?v={asset_version}")
     page.wait_for_function("document.querySelector('.illustrated-event .event-scene img')?.naturalWidth > 0")
     for label in page.locator("[data-phase2-choice]").all_text_contents():
         assert "万円" not in label and "法人残高" not in label
@@ -551,7 +552,11 @@ def finish_retirement(page, age):
     assert finished["career"] == "RETIRED"
     expect(page.get_by_role("heading", name="引退時の結果")).to_be_visible()
     expect(page.locator(".retirement-panel")).to_contain_text(f"{age}歳で引退")
-    expect(page.locator(".retirement-panel")).to_contain_text("個人の純資産")
+    expect(page.locator(".retirement-metrics dt")).to_have_text(
+        ["会社の現金", "従業員数（推計）", "個人の純資産", "幸福度"]
+    )
+    expect(page.locator(".retirement-record")).not_to_have_attribute("open", "")
+    expect(page.locator(".phase2-accounts")).to_have_count(0)
     expect(page.locator(".retirement-panel")).to_contain_text("人間関係")
     expect(button(page, "続きを遊ぶ")).to_have_count(0)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
@@ -570,6 +575,62 @@ def founder_retirement(page):
     assert game_state(page)["company"]["hasSuccessor"]
     button(page, "先へ進む").click()
     return finish_retirement(page, 60)
+
+
+def retirement_scorecard(browser, url, screenshots):
+    page = browser.new_page(viewport={"width": 320, "height": 800}, is_mobile=True, has_touch=True)
+    try:
+        page.goto(url)
+        for route, heading, company_values in (
+            ("successor", "後継者に会社を託した", ["3億500万円", "37人"]),
+            ("sale", "会社を売却した", ["2,100万円", "12人"]),
+            ("close", "事業をたたんだ", ["0万円", "0人"]),
+            ("employee", "会社員として引退した", ["—", "—"]),
+        ):
+            page.evaluate("""route => {
+                const s = profile(42);
+                s.career = route === 'employee' ? 'EMPLOYEE' : 'FOUNDER';
+                s.screen = 'ending';
+                startPhase2(s);
+                s.stats.cash = 1000;
+                s.stats.debt = 1200;
+                s.stats.happiness = 82;
+                if (route === 'successor') {
+                    s.company = { cash: 30500, employees: 37, stage: 'GROWTH', hasSuccessor: true, ownershipPct: 68 };
+                } else if (route === 'sale' || route === 'close') {
+                    const sale = route === 'sale';
+                    s.phase2.history.push({
+                        eventId: sale ? 'EX001' : 'CO002', choiceId: sale ? 'EX001-C01' : 'CO002-C04',
+                        month: 36, elapsedMonths: 1,
+                        company: sale ? { after: 2100, sale: { proceeds: 20000, employees: 12 } } : { closing: true },
+                    });
+                }
+                s.career = 'RETIRED';
+                s.screen = 'phase2-complete';
+                s.months = 465;
+                state = s;
+                render();
+            }""", route)
+            expect(page.locator(".retirement-outcome")).to_have_text(heading)
+            expect(page.locator(".retirement-company dd")).to_have_text(company_values)
+            expect(page.locator(".retirement-personal dd")).to_have_text(["-200万円", "82 / 100"])
+            assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+            if screenshots and route == "successor":
+                page.screenshot(path=screenshots / "320-retirement-scorecard.png", full_page=True)
+            page.locator(".retirement-record summary").click()
+            expect(page.get_by_text("人間関係", exact=True)).to_be_visible()
+        button(page, "もう一度プレイ").click()
+        expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
+        page.evaluate("""() => {
+            const s = profile(42);
+            s.company = { employees: 14 };
+            if (phase2StaffAfter(s, { id: 'HT007' }, {}) !== 7) throw Error('Mass departure did not reduce staff');
+            const hires = { action: 'expand', companyExpense: 1400 };
+            if (phase2StaffAfter(s, { id: 'GR002' }, hires) !== 20) throw Error('Expansion did not increase staff');
+        }""")
+        print("OK 320pxのエンド画面。承継・売却・清算・会社員の4つの結果と従業員数を確認")
+    finally:
+        page.close()
 
 
 def sample_roll(page, snapshot, key, low, high, month=None):
@@ -884,7 +945,9 @@ def growth_routes(browser, url, screenshots):
             acquisition_offer = game_state(page)
             sale = month(page, "EX001-C01")
             assert sale["elapsedMonths"] == 1
-            assert sale["company"]["sale"] == {"equityValue": 80000, "proceeds": 51200}
+            assert sale["company"]["sale"] == {
+                "equityValue": 80000, "proceeds": 51200, "employees": acquisition_offer["company"]["employees"],
+            }
             expect(page.locator(".milestone-banner")).to_contain_text("会社の株式を売却した")
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="売却後の引き継ぎ")).to_be_visible()
@@ -969,5 +1032,6 @@ if __name__ == "__main__":
             varied_events(browser, url)
             financing_and_recovery(browser, url, args.screenshots)
             growth_routes(browser, url, args.screenshots)
+            retirement_scorecard(browser, url, args.screenshots)
         finally:
             browser.close()

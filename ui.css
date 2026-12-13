@@ -517,13 +517,44 @@ details[open] { padding-bottom: 11px; }
 }
 .phase2-ledgers dd, .phase2-summary dd { font-weight: 760; white-space: nowrap; }
 .phase2-ledgers dl > div:last-child { border-top: 1px solid var(--line); }
-.retirement-panel h3 {
-  margin: 14px 0 4px;
-  padding-top: 7px;
-  border-top: 1px solid var(--line);
+.retirement-panel .phase2-event-content { padding: 14px; }
+.retirement-outcome {
+  color: #48345d;
+  font-size: 1.19rem;
+  font-weight: 850;
+  line-height: 1.38;
 }
-.retirement-panel dd { white-space: normal; text-align: right; }
-.retirement-panel ul { padding-left: 1.25em; font-size: .85rem; }
+.retirement-metric-heading { margin: 13px 0 5px; font-size: .82rem; }
+.retirement-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.retirement-metrics > div {
+  min-width: 0;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 7px 9px;
+  background: var(--paper);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.retirement-company > div { background: #e9def0; }
+.retirement-personal > div { background: #ffebbb; }
+.retirement-metrics dt { font-size: .72rem; font-weight: 720; }
+.retirement-metrics dd {
+  font-size: clamp(.94rem, 4.3vw, 1.2rem);
+  font-weight: 850;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.retirement-metrics dd small { font-size: .7em; }
+.retirement-panel .actions { margin-top: 14px; }
+.retirement-panel .actions button { width: 100%; }
+.retirement-record { margin-top: 12px; border-top: 1px solid var(--line); }
+.retirement-record h3 { margin-top: 11px; font-size: .83rem; }
+.retirement-record dd { white-space: normal; text-align: right; }
+.retirement-record ul { padding-left: 1.25em; font-size: .85rem; }
 
 @media (min-width: 600px) {
   .wrap { padding: 17px 15px 24px; }
