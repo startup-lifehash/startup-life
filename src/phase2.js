@@ -30,6 +30,7 @@ function phase2HasCustomer(s) {
 }
 
 function phase2EventById(id) {
+  if (HARD_THINGS_DATA.events[id]) return HARD_THINGS_DATA.events[id];
   const varied = VARIETY_DATA.events[id];
   if (varied?.fallback === 'WK003') {
     const independent = PHASE2_DATA.events.WK003.choices.find(choice => choice.action === 'independent');
@@ -166,7 +167,7 @@ function recoveryEventId(s) {
     workloadIncidentChance } = RECOVERY_DATA.settings;
   const customerStrategy = latestCustomerStrategy(history);
   if (customerStrategy && s.months - customerStrategy.month <= customerLookbackMonths &&
-    !history.some(entry => entry.eventId === 'RK001') && customerContractEnds(s, customerStrategy)) return 'RK001';
+    !history.some(entry => ['RK001', 'HT010'].includes(entry.eventId)) && customerContractEnds(s, customerStrategy)) return 'RK001';
   if (!s.company.hasSuccessor && s.stats.health <= workloadHealthThreshold && !history.some(entry => entry.eventId === 'RK003')) {
     const demandingChoices = history.filter(entry => s.months - entry.month <= workloadLookbackMonths && workload.includes(entry.choiceId));
     if (demandingChoices.length >= workloadMinimum &&
@@ -190,6 +191,7 @@ function seedDeclineChance(s, choice) {
 }
 
 function resolvedPhase2Choice(s, event, choice) {
+  if (HARD_THINGS_DATA.events[event.id]) return hardThingChoice(s, event, choice);
   if (choice.outcomes) return resolvedVarietyChoice(s, event, choice);
   const alternative = RECOVERY_DATA.alternatives[choice.id];
   if (!alternative || recoveryRoll(s, s.months, choice.id) >= alternative.chance) return choice;
@@ -218,7 +220,8 @@ function listingEventId(s) {
     if (phase2IpoReady(s.company)) {
       if (s.company.ipoPrepared && remaining >= 2) return 'IP002';
       if (remaining >= OUTCOME_DATA.settings.outcomesStepMonths + 2 &&
-        !companyEvents.some(entry => entry.eventId === 'IP001')) return 'IP001';
+        !companyEvents.slice(companyEvents.findLastIndex(entry => entry.cancelIpo) + 1)
+          .some(entry => entry.eventId === 'IP001')) return 'IP001';
     }
   }
   const lifeEvent = { employee: 'LF001', founder: 'LF002' }[s.phase2.route];
@@ -238,7 +241,9 @@ function outcomeEventId(s) {
   const decision = { GROWTH: 'OR001', STABLE: 'OR002' }[stage];
   if (decision && !companyEvents.some(entry => entry.eventId === decision)) return decision;
   const hasOffer = stage === 'STABLE' && monthlyRevenue > monthlyExpense || stage === 'GROWTH' && seriesAFunded;
-  return hasOffer && !s.company.listed && !companyEvents.some(entry => entry.eventId === 'EX001') ? 'EX001' : null;
+  const lastDeferral = companyEvents.findLast(entry => entry.deferredSale);
+  const saleAvailable = !lastDeferral || s.months - lastDeferral.month >= 12;
+  return hasOffer && saleAvailable && !s.company.listed && !companyEvents.some(entry => entry.eventId === 'EX001') ? 'EX001' : null;
 }
 
 function growthEventId(s) {
@@ -276,6 +281,7 @@ function phase2Event(s) {
     else if (last?.company?.raised && !s.company.seriesAFunded && !s.company.retentionConfirmed) id = 'CO003';
     else id = laterLifeEventId(s) ?? listingEventId(s) ?? outcomeEventId(s) ?? growthEventId(s) ??
       (s.company.seedFunded ? 'CO003' : decisions < 3 ? 'FD003' : 'CO001');
+    if (id !== 'RK002' && id !== 'RT001') id = hardThingEventId(s, id, needsCash) ?? id;
   } else if (route === 'between' || (route === 'founder' && s.stats.cash < 0)) {
     id = outcomeEventId(s) ?? 'RC001';
   } else if (route === 'advisor' || route === 'ceo') {
@@ -290,6 +296,7 @@ function phase2Event(s) {
   }
   id = variedPhase2EventId(s, id);
   const event = phase2EventById(id);
+  if (HARD_THINGS_DATA.events[id]) return { id, ...event };
   if (id === 'EX002') return { id, ...event, choices: event.choices.filter(choice => choice.id !== 'EX002-C01') };
   if (!s.company || PHASE2_DATA.events[id]) return { id, ...event };
   const seeded = Boolean(s.company.seedFunded);
@@ -305,7 +312,7 @@ function phase2Event(s) {
 function recordedPhase2Choice(entry) {
   const choice = phase2EventById(entry.eventId).choices.find(item => item.id === entry.choiceId);
   const outcome = choice.outcomes?.find(item => item.outcome === entry.eventOutcome);
-  if (outcome) return { ...choice, result: outcome.result };
+  if (outcome) return { ...choice, result: outcome.result, action: entry.resolvedAction ?? choice.action };
   if (entry.recoveryOutcome) {
     const alternative = RECOVERY_DATA.alternatives[choice.id];
     if (alternative?.id === entry.recoveryOutcome) return { ...choice, result: alternative.result };
@@ -327,6 +334,8 @@ function phase2Milestone(entry) {
   if (entry.company?.round === 'ipo') return '株式を上場した';
   if (entry.company?.sale) return '会社の株式を売却した';
   if (entry.company?.closing) return '事業をたたむ';
+  const hardMilestone = hardThingMilestone(entry);
+  if (hardMilestone) return hardMilestone;
   if (entry.eventId === 'RK001') return '取引先との契約を失った';
   if (entry.eventId === 'RK002') return '出資を見送られた';
   if (entry.company?.round === 'series_a') return 'シリーズA調達が決まった';
@@ -372,7 +381,8 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const { ipoRaise, ipoPreMoney } = LISTING_DATA.settings;
   const before = s.company?.cash ?? 0;
   const ownershipBefore = s.company?.ownershipPct ?? 100;
-  const round = {
+  const specialRound = choice.raise ? { amount: choice.raise, preMoney: s.company.seedFunded ? seriesAPreMoney : preMoney } : null;
+  const round = specialRound ?? {
     fund: { amount: investment, preMoney },
     series_a: { amount: seriesAInvestment, preMoney: seriesAPreMoney },
     list_ipo: { amount: ipoRaise, preMoney: ipoPreMoney },
@@ -386,8 +396,13 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const { diversifiedRevenuePerMonth, diversifiedFundedRevenuePerMonth } = RECOVERY_DATA.settings;
   const retainedRevenue = diversified ? (s.company.seedFunded ? diversifiedFundedRevenuePerMonth : diversifiedRevenuePerMonth) : 0;
   const revenue = (choice.companyRevenue + customerBonus + retainedRevenue) * months;
-  const expense = choice.companyExpense * months;
-  const operatingCash = phase2Round(before + choice.capital + raised + revenue - expense);
+  const loan = choice.guaranteedLoan ?? 0;
+  const available = before + choice.capital + raised + revenue + loan;
+  const isHardThing = Boolean(choice.effect && HARD_THINGS_DATA.effects[choice.effect]);
+  // A failed guaranteed loan has already been spent on outstanding operating bills.
+  const expensesDue = choice.effect === 'bankFail' ? available : choice.companyExpense * months;
+  const expense = isHardThing ? Math.min(Math.max(0, available), expensesDue) : expensesDue;
+  const operatingCash = phase2Round(available - expense);
   const stablePay = phase2CompanyStage(s, choice) === 'STABLE'
     ? Math.min(stableFounderSalary * months, Math.max(0, revenue - expense)) : 0;
   const delegated = choice.action === 'delegate' || s.company?.hasSuccessor;
@@ -396,18 +411,31 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   if (delegated) payLimit = s.company.seedFunded ? adviserPay : Math.min(adviserPay, Math.max(0, revenue - expense));
   const founderPay = closing || selling ? 0 : Math.min(payLimit, Math.max(0, operatingCash));
   const cash = phase2Round(operatingCash - founderPay);
-  const debtPaid = closing ? Math.min(Math.max(0, cash), s.company.debt ?? 0) : 0;
+  const debt = (s.company?.debt ?? 0) + loan;
+  const debtPaid = closing || selling ? Math.min(Math.max(0, cash), debt)
+    : Math.min(debt, Math.max(0, revenue - expense - founderPay), 40 * months);
+  const debtAfter = phase2Round(debt - debtPaid);
+  const guaranteedDebt = Math.max(0, (s.company?.guaranteedDebt ?? 0) + loan - debtPaid);
   const payout = closing ? phase2Round(Math.max(0, cash - debtPaid)) : 0;
   const founderPayout = phase2Round(payout * ownershipBefore / 100);
   const { seriesAEquityValue, stableEquityValue } = OUTCOME_DATA.settings;
-  const equityValue = s.company?.stage === 'GROWTH' && s.company.seriesAFunded ? seriesAEquityValue : stableEquityValue;
+  const offer = s.company?.stage === 'GROWTH' && s.company.seriesAFunded ? seriesAEquityValue : stableEquityValue;
+  const equityValue = Math.max(0, (choice.distressedOffer ?? offer) - debtAfter);
+  const preferredClaim = (s.company?.liquidationPreference ?? 0) * (choice.preferenceRatio ?? 100) / 100;
+  const preferredPayment = phase2Round(Math.min(equityValue, preferredClaim));
+  const proceeds = phase2Round((equityValue - preferredPayment) * ownershipBefore / 100);
+  const ownershipAfter = round ? phase2Round(ownershipBefore * round.preMoney / (round.preMoney + raised))
+    : phase2Round(ownershipBefore * (1 - (choice.equityTransfer ?? 0) / 100));
   return {
     before, capital: choice.capital, raised, revenue, expense, founderPay, closing, payout, debtPaid, founderPayout,
+    ...(loan ? { loan } : {}),
+    ...(debt ? { debtAfter, guaranteedDebt } : {}),
+    ...(closing && guaranteedDebt ? { personalGuarantee: guaranteedDebt } : {}),
     ...(choice.action === 'series_a' || choice.action === 'list_ipo'
       ? { round: choice.action === 'list_ipo' ? 'ipo' : 'series_a' } : {}),
-    ...(selling ? { sale: { equityValue, proceeds: phase2Round(equityValue * ownershipBefore / 100) } } : {}),
+    ...(selling ? { sale: { equityValue, proceeds, ...(preferredPayment ? { preferredPayment } : {}) } } : {}),
     after: phase2Round(cash - debtPaid - payout), ownershipBefore,
-    ownershipAfter: selling ? 0 : round ? phase2Round(ownershipBefore * round.preMoney / (round.preMoney + raised)) : ownershipBefore,
+    ownershipAfter: selling ? 0 : ownershipAfter,
   };
 }
 
@@ -460,6 +488,7 @@ function phase2Statement(s, choice) {
     step = nextAge * 12 - ageMonths;
     if (choice.id.startsWith('FD004-')) step = Math.min(step, laterStepMonths);
   }
+  if (HARD_THINGS_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, HARD_THINGS_DATA.settings.decisionMonths);
   if (choice.id.startsWith('RK')) step = Math.min(step, RECOVERY_DATA.settings.recoveryMonths);
   const immediate = !elapsed || choice.capital || phase2CareerChange(choice) ||
     choice.action === 'list_ipo' || choice.id.startsWith('CO002-') && established;
@@ -537,6 +566,7 @@ function choosePhase2(s, id, investorChoiceId) {
   const next = Math.max(0, Math.min(100, previous + choice.delta));
   s.stats[choice.stat] = next;
   s.stats.cash = personal.after;
+  if (company?.personalGuarantee) s.stats.debt = phase2Round((s.stats.debt ?? 0) + company.personalGuarantee);
   if (company && elapsedMonths > 0) {
     if (company.closing || company.sale) {
       s.company = null;
@@ -548,11 +578,16 @@ function choosePhase2(s, id, investorChoiceId) {
         monthlyRevenue: company.revenue / elapsedMonths,
         monthlyExpense: phase2Round((company.expense + company.founderPay) / elapsedMonths),
         ownershipPct: company.ownershipAfter,
+        lastFounderPay: company.founderPay / elapsedMonths,
+        ...(company.debtAfter !== undefined ? { debt: company.debtAfter, guaranteedDebt: company.guaranteedDebt } : {}),
+        ...(choice.bridgePreference ? {
+          liquidationPreference: (s.company?.liquidationPreference ?? 0) + choice.bridgePreference,
+        } : {}),
         seedFunded: Boolean(s.company?.seedFunded || choice.action === 'fund'),
         ...(choice.action === 'confirm_retention' ? { retentionConfirmed: true } : {}),
         ...(choice.action === 'pivot' ? { retentionConfirmed: false, ipoPrepared: false } : {}),
         ...(choice.action === 'series_a' ? { seriesAFunded: true } : {}),
-        ...(choice.action === 'prepare_ipo' ? { ipoPrepared: true } : event.id === 'IP002' ? { ipoPrepared: false } : {}),
+        ...(choice.action === 'prepare_ipo' ? { ipoPrepared: true } : (event.id === 'IP002' || choice.cancelIpo) ? { ipoPrepared: false } : {}),
         ...(choice.action === 'list_ipo' ? { listed: true } : {}),
         ...(choice.action === 'delegate' ? { hasSuccessor: true } : {}),
       };
@@ -569,6 +604,11 @@ function choosePhase2(s, id, investorChoiceId) {
     ...(investorChoiceId ? { investorChoiceId } : {}),
     ...(choice.recoveryOutcome ? { recoveryOutcome: choice.recoveryOutcome } : {}),
     ...(choice.outcome ? { eventOutcome: choice.outcome } : {}),
+    ...(HARD_THINGS_DATA.events[event.id] ? {
+      resolvedAction: choice.action, hardThingEffect: choice.effect,
+      ...(choice.cancelIpo ? { cancelIpo: true } : {}),
+      ...(choice.deferredSale ? { deferredSale: true } : {}),
+    } : {}),
     month: s.months,
     elapsedMonths,
     personal,

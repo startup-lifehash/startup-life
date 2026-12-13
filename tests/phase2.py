@@ -13,7 +13,13 @@ def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
 
 
-def recruiting_ending(page, url, seed, choices):
+def recruiting_ending(page, url, seed, choices, *, baseline_business_events=False):
+    if baseline_business_events:
+        # Keep the fixed walkthroughs focused on the older financing and listing branches.
+        page.route("**/src/hard-things-data.js?*", lambda route: route.fulfill(
+            content_type="text/javascript",
+            body="const HARD_THINGS_DATA = { events: {}, effects: {}, settings: { maxPerRun: 0 } };"
+        ))
     page.add_init_script(f"crypto.getRandomValues = x => {{ x[0] = {seed}; return x; }};")
     page.goto(url)
     button(page, "はじめる").click()
@@ -653,7 +659,8 @@ def varied_events(browser, url):
 def financing_and_recovery(browser, url, screenshots):
     page = browser.new_page(viewport={"width": 320, "height": 820}, is_mobile=True)
     try:
-        ending = recruiting_ending(page, url, 513, {"ST001": 3, "ST009": 3, "ST010": 2})
+        ending = recruiting_ending(page, url, 513, {"ST001": 3, "ST009": 3, "ST010": 2},
+                                   baseline_business_events=True)
         enter_work(page, ending, "founder")
         month(page, "FD001-C03")
         month(page, "FD002-C01")
@@ -791,7 +798,7 @@ def growth_routes(browser, url, screenshots):
         page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
         try:
             plan = {"ST001": 3, "ST009": 3, "ST010": 2}
-            ending = recruiting_ending(page, url, 2 if seeded else 513, plan)
+            ending = recruiting_ending(page, url, 2 if seeded else 513, plan, baseline_business_events=True)
             enter_work(page, ending, "founder")
             month(page, "FD001-C03")
             month(page, "FD002-C01")
