@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from phase1 import local_site, saved
+from phase1 import game_state, local_site
 
 
 def button(page, name):
@@ -62,19 +62,19 @@ def check_screens(browser, url, width, directory):
         page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
         check_layout(page)
         screenshot(page, directory, width, "event")
-        before = saved(page)
+        before = game_state(page)
         button(page, "タイトル").click()
         button(page, "つづきから").click()
-        assert saved(page) == before
+        assert game_state(page) == before
         options.first.click()
         expect(page.get_by_text("1カ月経過")).to_be_visible()
         expect(button(page, "次へ")).to_have_count(0)
         check_layout(page)
         screenshot(page, directory, width, "turn-result")
-        expect(event_image).to_have_attribute("src", f'assets/events/{saved(page)["pending"]}.png')
+        expect(event_image).to_have_attribute("src", f'assets/events/{game_state(page)["pending"]}.png')
         for _ in range(9):
             options.first.click()
-            after = saved(page)
+            after = game_state(page)
             if after["career"] != "STUDENT":
                 assert after["screen"] == "ending"
                 banner = page.locator(".milestone-banner.is-revealing")
@@ -89,7 +89,7 @@ def check_screens(browser, url, width, directory):
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
         expect(button(page, "初出勤へ")).to_be_visible()
         expect(page.locator("#app")).not_to_contain_text(re.compile(r"就活編|第[0-9]+章"))
-        expect(page.locator(".personal-finances dd")).to_have_text([f'{saved(page)["stats"]["cash"]}万円'])
+        expect(page.locator(".personal-finances dd")).to_have_text([f'{game_state(page)["stats"]["cash"]}万円'])
         page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth > 0")
         check_layout(page)
         screenshot(page, directory, width, "ending")
@@ -118,13 +118,13 @@ def check_character_profile(browser, url):
             button(page, "はじめる").click()
             bio = page.locator(".profile-bio")
             expect(bio).to_contain_text("実家の家計に余裕は少ない。")
-            first_profile = saved(page)
+            first_profile = game_state(page)
             assert first_profile["stats"]["debt"] > 0
             expect(page.locator(".personal-finances dd")).to_have_text([
                 f'{first_profile["stats"]["cash"]}万円', f'{first_profile["stats"]["debt"]}万円',
             ])
             button(page, "引き直す").click()
-            profile = saved(page)
+            profile = game_state(page)
             assert profile["seed"] == seed
             expect(bio).to_contain_text(f'{profile["home"]}で暮らす21歳。')
             expect(bio).to_contain_text(f'{profile["school"]}で{profile["major"]}を専攻している。')
@@ -133,14 +133,14 @@ def check_character_profile(browser, url):
             expect(page.get_by_text("ステータス詳細", exact=True)).to_have_count(0)
 
             button(page, "この人物で始める").click()
-            before = saved(page)
+            before = game_state(page)
             assert before["stats"] == profile["stats"]
-            page.reload()
-            assert saved(page) == before
+            page.evaluate("render()")
+            assert game_state(page) == before
             expect(page.locator(".option")).to_have_count(3)
             expect(page.locator(".options")).not_to_contain_text("強みが活きる")
             page.locator(f'[data-choice="{choice_id}"]').click()
-            after = saved(page)
+            after = game_state(page)
             expected = {**before["stats"], field: before["stats"][field] + gain}
             assert after["stats"] == expected
             assert len(after["history"]) == 1
@@ -148,11 +148,11 @@ def check_character_profile(browser, url):
             assert after["history"][-1]["text"] == result_text
             expect(page.locator(".brief-result p")).to_have_text(result_text)
             expect(page.locator(".chip")).to_have_count(0)
-            page.reload()
-            assert saved(page) == after
+            page.evaluate("render()")
+            assert game_state(page) == after
         finally:
             page.close()
-    print("OK 人物カードの引き直しと奨学金表示、初回イベントの3選択肢、再読込")
+    print("OK 人物カードの引き直しと奨学金表示、初回イベントの3選択肢")
 
 
 def check_avatar_art(browser, url, directory):
@@ -161,7 +161,7 @@ def check_avatar_art(browser, url, directory):
         page.add_init_script("const rolls = [2, 4400]; crypto.getRandomValues = x => { x[0] = rolls.shift(); return x; };")
         page.goto(url)
         button(page, "はじめる").click()
-        assert saved(page)["avatar"] == "man" and saved(page)["background"] == "savings"
+        assert game_state(page)["avatar"] == "man" and game_state(page)["background"] == "savings"
         expect(page.get_by_role("img", name="男性の主人公")).to_be_visible()
         expect(page.locator(".profile-context")).to_contain_text("バイトで貯めた一人暮らし")
         assert page.evaluate("""() => new Set([2, 12, 513, 516, 1088, 1094].map(seed => {
@@ -169,8 +169,8 @@ def check_avatar_art(browser, url, directory):
             return person.avatar + ':' + person.background;
         })).size""") == 6
         button(page, "引き直す").click()
-        page.reload()
-        assert saved(page)["avatar"] == "woman" and saved(page)["background"] == "family-home"
+        page.evaluate("render()")
+        assert game_state(page)["avatar"] == "woman" and game_state(page)["background"] == "family-home"
         expect(page.get_by_role("img", name="女性の主人公")).to_be_visible()
         expect(page.locator(".profile-context")).to_contain_text("実家から通う学生")
         expect(page.get_by_role("radio")).to_have_count(0)
@@ -189,7 +189,7 @@ def check_avatar_art(browser, url, directory):
         page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
         screenshot(page, directory, 390, "founder-mentor")
         page.locator('[data-choice="ST011-C01"]').click()
-        assert saved(page)["pending"] == "ST007"
+        assert game_state(page)["pending"] == "ST007"
         expect(image).to_have_attribute("src", "assets/events/first-person/ST007.png")
         expect(page.locator(".milestone-context")).to_contain_text("先輩創業者が紹介")
         for index in range(1, 11):
@@ -215,7 +215,7 @@ def check_event_artwork(browser, url, directory):
             button(page, "この人物で始める").click()
             image = page.locator(".event-scene img")
             for _ in range(10):
-                current = saved(page)
+                current = game_state(page)
                 event_id = current["pending"]
                 perspective = "first-person/" if current["avatar"] == "woman" and event_id != "ST011" else ""
                 source = f"assets/events/{perspective}{event_id}.png"
@@ -237,7 +237,7 @@ def check_event_artwork(browser, url, directory):
                     expect(page.locator(".milestone-context")).to_have_count(int(bool(current["flags"].get("paid_pilot"))))
                 choice = choices.get(event_id, 1)
                 page.locator(f'[data-choice="{event_id}-C{choice:02}"]').click()
-                after = saved(page)
+                after = game_state(page)
                 if event_id == "ST005" and choice == 1:
                     expect(page.locator(".experience-panel")).to_contain_text("スタートアップでインターンを経験した")
                 if event_id == "ST007" and choice == 1:
@@ -250,8 +250,8 @@ def check_event_artwork(browser, url, directory):
                     expect(brief).to_contain_text("1カ月経過")
                     expect(brief.locator(".chip")).to_have_count(0)
                     expect(button(page, "次へ")).to_have_count(0)
-                    page.reload()
-                    assert saved(page) == after
+                    page.evaluate("render()")
+                    assert game_state(page) == after
                     expect(brief).to_be_visible()
                     screenshot(page, directory, 390, "brief-result")
                 if after["screen"] == "event":
@@ -262,11 +262,11 @@ def check_event_artwork(browser, url, directory):
                     assert after["screen"] == "ending"
                     break
                 button(page, "次へ").click()
-            assert saved(page)["screen"] == "ending"
+            assert game_state(page)["screen"] == "ending"
         finally:
             page.close()
     assert seen == {f"ST{index:03}" for index in range(1, 12)}, seen
-    print("OK 在学中の全11イベントの画像、短い結果の保存復元、節目での過去の選択")
+    print("OK 在学中の全11イベントの画像、短い結果の表示、節目での過去の選択")
 
 
 def check_all_choices(browser, url):
@@ -283,7 +283,7 @@ def check_all_choices(browser, url):
                 render();
             }""", event_id)
             page.locator(f'[data-choice="{choice_id}"]').click()
-            after = saved(page)
+            after = game_state(page)
             assert len(after["history"]) == 1
             milestone = event_id in ("ST008", "ST009", "ST010") or choice_id == "ST007-C01"
             screen = "ending" if after["career"] != "STUDENT" else "result" if milestone else "event"
@@ -306,9 +306,9 @@ def check_startup_direction(browser, url):
         button(page, "この人物で始める").click()
         button(page, "学生起業に向けて事業を検証する").click()
         for _ in range(10):
-            if saved(page)["screen"] == "result":
+            if game_state(page)["screen"] == "result":
                 button(page, "次へ").click()
-            if saved(page)["pending"] == "ST009":
+            if game_state(page)["pending"] == "ST009":
                 break
             page.locator("[data-choice]").first.click()
         expect(page.get_by_role("heading", name="事業の続け方")).to_be_visible()
@@ -316,12 +316,12 @@ def check_startup_direction(browser, url):
         expect(button(page, "休学して事業検証に専念する")).to_be_visible()
         employment = page.locator('[data-choice="ST009-C01"]')
         expect(employment).to_be_hidden()
-        page.reload()
+        page.evaluate("render()")
         expect(button(page, "卒業後も事業を続ける")).to_be_visible()
         expect(employment).to_be_hidden()
         page.get_by_text("方針を変えて就職を考える", exact=True).click()
         employment.click()
-        assert saved(page)["career"] == "EMPLOYEE"
+        assert game_state(page)["career"] == "EMPLOYEE"
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
         button(page, "初出勤へ").click()
         expect(page.get_by_role("heading", name="初出勤、最初の一カ月")).to_be_visible()
@@ -367,15 +367,38 @@ def check_legacy_save(browser, url, legacy_html):
         button(page, "はじめる").click()
         page.get_by_role("button", name=re.compile(r"^(?:就活を始める|この人物で始める)$")).click()
         page.locator("[data-choice]").first.click()
-        before = saved(page)
+        before = game_state(page)
+        legacy_value = page.evaluate("localStorage.getItem('startup-life-phase1-v1')")
         assert before["screen"] in ("result", "event")
         page.goto(url)
         expect(page.get_by_text("1カ月経過")).to_be_visible()
-        assert saved(page) == before
+        assert game_state(page) == before
         if before["screen"] == "result":
             button(page, "次へ").click()
-        assert saved(page)["history"] == before["history"]
+        assert game_state(page)["history"] == before["history"]
+        assert page.evaluate("localStorage.getItem('startup-life-phase1-v1')") == legacy_value
         print("OK 公開版の保存を新UIで再開")
+    finally:
+        page.close()
+
+def check_session_only(browser, url):
+    page = browser.new_page()
+    try:
+        page.goto(url)
+        button(page, "はじめる").click()
+        button(page, "この人物で始める").click()
+        page.locator("[data-choice]").first.click()
+        selected = game_state(page)
+        assert len(selected["history"]) == 1
+        assert page.evaluate("localStorage.getItem('startup-life-phase1-v1')") is None
+        button(page, "タイトル").click()
+        button(page, "つづきから").click()
+        assert game_state(page) == selected
+        page.reload()
+        expect(button(page, "はじめる")).to_be_visible()
+        expect(button(page, "つづきから")).to_have_count(0)
+        assert game_state(page) is None
+        print("OK 同じタブでタイトルから戻れる。再読み込みでは新規プレイに戻る")
     finally:
         page.close()
 
@@ -399,6 +422,7 @@ if __name__ == "__main__":
             check_all_choices(browser, url)
             check_startup_direction(browser, url)
             check_missing_art(browser, url)
+            check_session_only(browser, url)
             if args.legacy_html:
                 check_legacy_save(browser, url, args.legacy_html)
         finally:

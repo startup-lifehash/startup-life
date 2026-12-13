@@ -35,6 +35,7 @@ function phase2Route(s) {
     if (s.company) {
       const stages = { PMF_SEARCH: '創業・継続利用を確認', GROWTH: '創業・拡大中', STABLE: '創業・安定運営' };
       if (s.company.hasSuccessor) return s.company.listed ? '上場企業・経営に助言' : '事業を承継・経営に助言';
+      if (s.company.stage === 'PMF_SEARCH' && !s.company.retentionConfirmed) return s.company.listed ? '上場企業・事業を再検証' : '創業・事業を再検証';
       if (s.company.listed) return s.company.stage === 'STABLE' ? '上場企業・安定運営' : '上場企業・経営中';
       return stages[s.company.stage] ?? '創業・設立済み';
     }
@@ -78,29 +79,36 @@ function illustratedPhase2Event(event, options, { hasRecap = false, notes = '' }
 
 function phase2EventView(s, hasRecap) {
   const event = phase2Event(s);
+  const customerStrategy = event.id === 'RK001' && latestCustomerStrategy(phase2CompanyHistory(s.phase2.history));
   const negotiation = investorChoiceById(s.phase2.investorMeeting?.choiceId);
   const redirected = negotiation?.decision === 'redirect';
   let deal = null;
   let offer = null;
+  let pendingOffer = false;
   const options = event.choices.map(choice => {
-    const { company, reason } = phase2Statement(s, choice);
+    const { company, reason } = phase2Statement(s, resolvedRecoveryChoice(s, choice));
+    const riskyFunding = !reason && riskySeedApplication(s, choice);
+    if (riskyFunding) pendingOffer = true;
     if (company?.raised && !reason) deal = company;
     if (company?.sale && !reason) offer = company;
     let label = choice.label;
     if (choice.action === 'fund' && !reason) {
       if (startsInvestorMeeting(s, choice)) label = '投資家と面談する';
-      else if (redirected) label = '別の投資家からシード調達を受ける';
+      else if (redirected) label = '別の投資家にシード出資を打診する';
+      else label = '投資家に出資を打診する';
     }
     return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled' : ''}>
       <span>${esc(label)}</span>${reason ? `<small>${esc(reason)}</small>` : ''}
     </button>`;
   }).join('');
-  const notes = `${!deal && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
+  const notes = `${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
+    ${customerStrategy ? `<p class="milestone-context">以前の判断「${esc(recordedPhase2Choice(customerStrategy).label)}」</p>` : ''}
+    ${!deal && !pendingOffer && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
     ${deal?.round === 'ipo' ? `<p class="milestone-context">上場時に新株発行で法人へ${phase2LargeMoney(deal.raised)}<br>
       創業者持分 ${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     ${deal && deal.round !== 'ipo' ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? esc(negotiation.result)
-      : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード調達に進めます。'}<br>${deal.round === 'series_a' ? 'シリーズA' : 'シード調達'}の条件　
+      : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード出資を打診できます。'}<br>${deal.round === 'series_a' ? 'シリーズAの条件' : 'シード出資が決まった場合'}　
       ${phase2Money(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     ${offer ? `<p class="milestone-context">全株式の買取額 ${phase2LargeMoney(offer.sale.equityValue)}<br>
       持分${esc(offer.ownershipBefore)}%の受取額 ${phase2LargeMoney(offer.sale.proceeds)}（税引前）</p>` : ''}`;
@@ -159,7 +167,7 @@ function phase2ResultView(s) {
   const milestone = phase2Milestone(entry);
   const elapsedMonths = entry.elapsedMonths ?? 1;
   return `<section class="panel phase2-panel${milestone ? ' phase2-milestone' : ''}">
-    ${milestone ? milestoneBanner(milestone, entry.company?.closing) : '<h2 tabindex="-1">選択の結果</h2>'}
+    ${milestone ? milestoneBanner(milestone, entry.company?.closing || ['RK001', 'RK002'].includes(entry.eventId)) : '<h2 tabindex="-1">選択の結果</h2>'}
     <p class="meta">${elapsedMonths ? phase2Duration(elapsedMonths) + '経過・' : ''}${esc(choice.label)}</p>
     <p>${esc(choice.result)}</p>
     ${elapsedMonths ? phase2Ledger(entry) : ''}
@@ -201,7 +209,8 @@ function retirementView(s) {
   const listings = history.filter(entry => entry.company?.round === 'ipo').length;
   const sales = history.filter(entry => entry.company?.sale).length;
   const closures = history.filter(entry => entry.company?.closing).length;
-  const successor = history.some(entry => entry.choiceId === 'LC105-C01');
+  const successor = history.some(entry => recordedPhase2Choice(entry).action === 'delegate');
+  const setbacks = history.filter(entry => RECOVERY_DATA.events[entry.eventId]);
   const lifeChoices = history.filter(entry => ['LF001', 'LF002', 'LC104', 'LC106'].includes(entry.eventId));
   const careerRows = [
     ['最後の仕事', esc(phase2Route(s))],
@@ -229,6 +238,8 @@ function retirementView(s) {
       <dl class="phase2-summary">${phase2Rows(careerRows)}</dl>
       <h3>暮らしと資産</h3>
       <dl class="phase2-summary">${phase2Rows(lifeRows)}</dl>
+      ${setbacks.length ? `<h3>仕事の立て直し</h3>
+        <ul>${setbacks.map(entry => `<li>${esc(phase2EventById(entry.eventId).title)}。 ${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
       ${lifeChoices.length ? `<h3>暮らしで選んだこと</h3>
         <ul>${lifeChoices.map(entry => `<li>${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
       <div class="actions">${btn('もう一度プレイ', 'primary')}</div>

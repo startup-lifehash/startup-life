@@ -30,7 +30,7 @@ function phase2HasCustomer(s) {
 }
 
 function phase2EventById(id) {
-  return RETIREMENT_DATA.events[id] ?? LISTING_DATA.events[id] ?? OUTCOME_DATA.events[id] ??
+  return RECOVERY_DATA.events[id] ?? RETIREMENT_DATA.events[id] ?? LISTING_DATA.events[id] ?? OUTCOME_DATA.events[id] ??
     GROWTH_DATA.events[id] ?? PHASE2_DATA.events[id];
 }
 
@@ -64,12 +64,11 @@ function phase2CareerChange(choice) {
 
 function migratePostSaleCareer(s) {
   if (s.phase2?.route !== 'employee' || s.career !== 'EMPLOYEE' || s.employer !== '買い手の会社' ||
-    !s.phase2.history.some(entry => entry.choiceId === 'EX002-C01')) return false;
+    !s.phase2.history.some(entry => entry.choiceId === 'EX002-C01')) return;
   s.career = 'ADVISOR';
   s.phase2.route = 'advisor';
   delete s.phase2.leadsDepartment;
   if (s.screen === 'phase2-result') s.screen = 'phase2-event';
-  return true;
 }
 
 function phase2CareerStartMonth(s) {
@@ -80,6 +79,66 @@ function phase2CareerStartMonth(s) {
 function phase2CompanyHistory(history) {
   const start = history.findLastIndex(entry => entry.company?.closing || entry.company?.sale) + 1;
   return history.slice(start);
+}
+
+function recoveryRoll(s, month, key) {
+  let rng = (s.seed ^ Math.imul(month + 1, 0x9e3779b9)) >>> 0;
+  for (const character of key) rng = Math.imul(rng ^ character.charCodeAt(0), 0x01000193);
+  return random({ rng }) * 100;
+}
+
+function latestCustomerStrategy(history) {
+  const { concentrate, diversify } = RECOVERY_DATA.triggers;
+  return history.findLast(entry => concentrate.includes(entry.choiceId) || diversify.includes(entry.choiceId));
+}
+
+function customerContractEnds(s, entry) {
+  if (typeof entry.customerRenewed === 'boolean') return !entry.customerRenewed;
+  const { concentratedLossChance, diversifiedLossChance } = RECOVERY_DATA.settings;
+  const chance = RECOVERY_DATA.triggers.concentrate.includes(entry.choiceId) ? concentratedLossChance : diversifiedLossChance;
+  return recoveryRoll(s, entry.month, 'customer-renewal') < chance;
+}
+
+function recoveryEventId(s) {
+  if (s.company.fundingRejected) return 'RK002';
+  const history = phase2CompanyHistory(s.phase2.history);
+  const { workload } = RECOVERY_DATA.triggers;
+  const { customerLookbackMonths, workloadLookbackMonths, workloadMinimum, workloadHealthThreshold,
+    workloadIncidentChance } = RECOVERY_DATA.settings;
+  const customerStrategy = latestCustomerStrategy(history);
+  if (customerStrategy && s.months - customerStrategy.month <= customerLookbackMonths &&
+    !history.some(entry => entry.eventId === 'RK001') && customerContractEnds(s, customerStrategy)) return 'RK001';
+  if (!s.company.hasSuccessor && s.stats.health <= workloadHealthThreshold && !history.some(entry => entry.eventId === 'RK003')) {
+    const demandingChoices = history.filter(entry => s.months - entry.month <= workloadLookbackMonths && workload.includes(entry.choiceId));
+    if (demandingChoices.length >= workloadMinimum &&
+      recoveryRoll(s, demandingChoices.at(-1).month, 'workload') < workloadIncidentChance) return 'RK003';
+  }
+  return null;
+}
+
+function riskySeedApplication(s, choice) {
+  const company = s.company;
+  if (choice?.action !== 'fund' || !company || company.seedFunded || company.retentionConfirmed || !phase2Burn(company)) return false;
+  const history = phase2CompanyHistory(s.phase2.history);
+  return RECOVERY_DATA.triggers.spendBeforeProof.includes(history.at(-1)?.choiceId);
+}
+
+function seedDeclineChance(s, choice) {
+  if (choice.action !== 'fund') return 0;
+  const { seedDefaultDeclineChance, seedRiskDeclineChance, seedProvenDeclineChance } = RECOVERY_DATA.settings;
+  if (riskySeedApplication(s, choice)) return seedRiskDeclineChance;
+  return s.company?.retentionConfirmed ? seedProvenDeclineChance : seedDefaultDeclineChance;
+}
+
+function resolvedRecoveryChoice(s, choice) {
+  const alternative = RECOVERY_DATA.alternatives[choice.id];
+  if (!alternative || recoveryRoll(s, s.months, choice.id) >= alternative.chance) return choice;
+  const { id: recoveryOutcome, chance, ...effects } = alternative;
+  return {
+    ...choice, ...effects, recoveryOutcome,
+    companyRevenue: s.company?.seedFunded ? effects.fundedRevenue : effects.companyRevenue,
+    companyExpense: s.company?.seedFunded ? effects.fundedExpense : effects.companyExpense,
+  };
 }
 
 function phase2IpoReady(company) {
@@ -150,7 +209,10 @@ function phase2Event(s) {
   let id;
   if (s.company) {
     const needsCash = s.stats.cash < 0 || s.company.cash <= phase2Burn(s.company);
-    if (needsCash) id = 'CO002';
+    const recovery = recoveryEventId(s);
+    if (recovery === 'RK001' || recovery === 'RK002') id = recovery;
+    else if (needsCash) id = 'CO002';
+    else if (recovery) id = recovery;
     else if (last?.company?.raised && !s.company.seriesAFunded && !s.company.retentionConfirmed) id = 'CO003';
     else id = laterLifeEventId(s) ?? listingEventId(s) ?? outcomeEventId(s) ?? growthEventId(s) ??
       (s.company.seedFunded ? 'CO003' : decisions < 3 ? 'FD003' : 'CO001');
@@ -181,6 +243,11 @@ function phase2Event(s) {
 
 function recordedPhase2Choice(entry) {
   const choice = phase2EventById(entry.eventId).choices.find(item => item.id === entry.choiceId);
+  if (entry.recoveryOutcome) {
+    const alternative = RECOVERY_DATA.alternatives[choice.id];
+    if (alternative?.id === entry.recoveryOutcome) return { ...choice, result: alternative.result };
+  }
+  if (entry.customerRenewed) return { ...choice, result: `${choice.result} 主な取引先との契約は更新された。` };
   if (entry.choiceId === 'FD001-C03' && entry.personal.income < entry.personal.livingCost) {
     return { ...choice, result: STARTING_PROFILES.partialLivingResult };
   }
@@ -197,6 +264,8 @@ function phase2Milestone(entry) {
   if (entry.company?.round === 'ipo') return '株式を上場した';
   if (entry.company?.sale) return '会社の株式を売却した';
   if (entry.company?.closing) return '事業をたたむ';
+  if (entry.eventId === 'RK001') return '取引先との契約を失った';
+  if (entry.eventId === 'RK002') return '出資を見送られた';
   if (entry.company?.round === 'series_a') return 'シリーズA調達が決まった';
   if (entry.company?.raised) return '外部調達が決まった';
   if (entry.choiceId === 'GR001-C01') return '継続利用を確認した';
@@ -229,7 +298,7 @@ function phase2Round(amount) {
 }
 
 function phase2CompanyStage(s, choice) {
-  const stages = { confirm_retention: 'PMF_SEARCH', expand: 'GROWTH', stabilize: 'STABLE' };
+  const stages = { confirm_retention: 'PMF_SEARCH', pivot: 'PMF_SEARCH', expand: 'GROWTH', stabilize: 'STABLE' };
   return stages[choice.action] ?? s.company?.stage ?? 'EARLY';
 }
 
@@ -248,7 +317,12 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const raised = round?.amount ?? 0;
   const closing = choice.action === 'close';
   const selling = choice.action === 'sell';
-  const revenue = (choice.companyRevenue + customerBonus) * months;
+  const customerStrategy = choice.id.startsWith('RK001-') && !closing
+    ? latestCustomerStrategy(phase2CompanyHistory(s.phase2.history)) : null;
+  const diversified = RECOVERY_DATA.triggers.diversify.includes(customerStrategy?.choiceId);
+  const { diversifiedRevenuePerMonth, diversifiedFundedRevenuePerMonth } = RECOVERY_DATA.settings;
+  const retainedRevenue = diversified ? (s.company.seedFunded ? diversifiedFundedRevenuePerMonth : diversifiedRevenuePerMonth) : 0;
+  const revenue = (choice.companyRevenue + customerBonus + retainedRevenue) * months;
   const expense = choice.companyExpense * months;
   const operatingCash = phase2Round(before + choice.capital + raised + revenue - expense);
   const stablePay = phase2CompanyStage(s, choice) === 'STABLE'
@@ -323,6 +397,7 @@ function phase2Statement(s, choice) {
     step = nextAge * 12 - ageMonths;
     if (choice.id.startsWith('FD004-')) step = Math.min(step, laterStepMonths);
   }
+  if (choice.id.startsWith('RK')) step = Math.min(step, RECOVERY_DATA.settings.recoveryMonths);
   const immediate = !elapsed || choice.capital || phase2CareerChange(choice) ||
     choice.action === 'list_ipo' || choice.id.startsWith('CO002-') && established;
   const maxMonths = immediate ? 1 : elapsed >= LISTING_DATA.settings.horizonMonths
@@ -385,10 +460,15 @@ function phase2ApplyCareer(s, choice) {
 function choosePhase2(s, id, investorChoiceId) {
   if (s.screen !== 'phase2-event' || phase2Finished(s)) return;
   const event = phase2Event(s);
-  const choice = event.choices.find(item => item.id === id);
-  if (!choice) return;
+  const selected = event.choices.find(item => item.id === id);
+  if (!selected) return;
+  const choice = resolvedRecoveryChoice(s, selected);
   const { personal, company, elapsedMonths, reason } = phase2Statement(s, choice);
   if (reason) return;
+  if (choice.action === 'fund' && seedDeclineChance(s, choice) > recoveryRoll(s, s.months, 'seed-funding')) {
+    s.company.fundingRejected = true;
+    return;
+  }
 
   const previous = s.stats[choice.stat];
   const next = Math.max(0, Math.min(100, previous + choice.delta));
@@ -407,27 +487,34 @@ function choosePhase2(s, id, investorChoiceId) {
         ownershipPct: company.ownershipAfter,
         seedFunded: Boolean(s.company?.seedFunded || choice.action === 'fund'),
         ...(choice.action === 'confirm_retention' ? { retentionConfirmed: true } : {}),
+        ...(choice.action === 'pivot' ? { retentionConfirmed: false, ipoPrepared: false } : {}),
         ...(choice.action === 'series_a' ? { seriesAFunded: true } : {}),
         ...(choice.action === 'prepare_ipo' ? { ipoPrepared: true } : event.id === 'IP002' ? { ipoPrepared: false } : {}),
         ...(choice.action === 'list_ipo' ? { listed: true } : {}),
         ...(choice.action === 'delegate' ? { hasSuccessor: true } : {}),
       };
+      if (event.id === 'RK002') delete s.company.fundingRejected;
       if (company.revenue > 0) s.phase2.hasCustomer = true;
     }
   }
   phase2ApplyCareer(s, choice);
 
   s.months += elapsedMonths;
-  s.phase2.history.push({
+  const entry = {
     eventId: event.id,
     choiceId: id,
     ...(investorChoiceId ? { investorChoiceId } : {}),
+    ...(choice.recoveryOutcome ? { recoveryOutcome: choice.recoveryOutcome } : {}),
     month: s.months,
     elapsedMonths,
     personal,
     company,
     change: { field: choice.stat, delta: next - previous },
-  });
+  };
+  const history = phase2CompanyHistory(s.phase2.history);
+  if (s.company && !history.some(item => item.eventId === 'RK001') &&
+    latestCustomerStrategy([entry])) entry.customerRenewed = !customerContractEnds(s, entry);
+  s.phase2.history.push(entry);
   s.screen = 'phase2-result';
 }
 

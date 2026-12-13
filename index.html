@@ -13,8 +13,9 @@
   <script src="src/outcome-data.js?v=post-sale-advisor"></script>
   <script src="src/listing-data.js?v=listing-and-life"></script>
   <script src="src/retirement-data.js?v=retirement"></script>
-  <script src="src/phase2.js?v=post-sale-advisor"></script>
-  <script src="src/phase2-view.js?v=post-sale-advisor"></script>
+  <script src="src/recovery-data.js?v=business-recovery"></script>
+  <script src="src/phase2.js?v=business-recovery"></script>
+  <script src="src/phase2-view.js?v=business-recovery"></script>
 </head>
 <body>
 <div class="wrap">
@@ -90,8 +91,7 @@ function date(m){let n=5+m;return `${2027+Math.floor(n/12)}年${n%12+1}月`}
 function newSeed(){return typeof crypto!=='undefined'&&crypto.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]:(Date.now()>>>0)}
 let state=null;const app=document.getElementById('app'),reset=document.getElementById('reset');function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function warn(t){const n=document.getElementById('notice');n.textContent=t;n.classList.remove('hidden')}
-function save(){try{if(state)localStorage.setItem(KEY,JSON.stringify(state));else localStorage.removeItem(KEY)}catch(e){warn('このブラウザでは保存できません。ページを閉じると進行状況が失われる場合があります。')}}
-function load() {
+function loadLegacyGame() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s?.version !== VERSION || !s.stats || !Array.isArray(s.history)) return null;
@@ -104,7 +104,7 @@ function load() {
   }
   return null;
 }
-function advance(fn){fn();save();render()}
+function advance(fn){fn();render()}
 
 function resolveChoice(s, id) {
   choose(s, id);
@@ -279,6 +279,7 @@ function renderTitle() {
     </div>
     <div class="hero-copy">
       <p>就活するか。起業するか。タイムラインには内定報告と資金調達のニュース。</p>
+      <p>このタブで遊べます。ページを閉じるか、再読み込みすると今回の進行は終了します。</p>
     </div>
     <div class="hero-actions">
       <button class="primary" type="button" data-action="start"><span class="play-icon" aria-hidden="true"></span>はじめる</button>
@@ -488,7 +489,7 @@ reset.onclick = () => {
   }
 };
 validate();
-state = load();
-if (state && migratePostSaleCareer(state)) save();
+state = loadLegacyGame();
+if (state) migratePostSaleCareer(state);
 render();
 </script></body></html>

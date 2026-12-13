@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from phase1 import local_site, reload_and_check, saved
+from phase1 import game_state, local_site, render_and_check, restore_game
 
 
 def button(page, name):
@@ -19,14 +19,14 @@ def recruiting_ending(page, url, seed, choices):
     button(page, "はじめる").click()
     page.get_by_role("button", name=re.compile(r"^(?:就活を始める|この人物で始める)$")).click()
     for _ in range(11):
-        event = saved(page)["pending"]
+        event = game_state(page)["pending"]
         choice = choices.get(event, 1)
         page.locator(f'[data-choice="{event}-C{choice:02}"]').click()
-        after = saved(page)
+        after = game_state(page)
         if after["career"] != "STUDENT":
             if after["screen"] == "result":
                 button(page, "就活編を終える").click()
-            return reload_and_check(page, "ending")
+            return render_and_check(page, "ending")
         if after["screen"] == "result":
             button(page, "次へ").click()
     raise AssertionError("Phase 1 did not reach an ending")
@@ -34,7 +34,7 @@ def recruiting_ending(page, url, seed, choices):
 
 def enter_work(page, ending, route):
     button(page, "初出勤へ" if route == "employee" else "事業検証へ").click()
-    begin = reload_and_check(page, "phase2-event")
+    begin = render_and_check(page, "phase2-event")
     assert begin["phase2"] == {"route": route, "history": []}
     assert begin["stats"] == ending["stats"]
     assert begin["history"] == ending["history"]
@@ -55,7 +55,7 @@ def elapsed_work(state):
 
 
 def month(page, choice_id):
-    before = saved(page)
+    before = game_state(page)
     event_id = choice_id.split("-")[0]
     illustration = page.locator(".illustrated-event .event-scene img")
     expect(illustration).to_have_attribute("src", f"assets/events/{event_id}.png")
@@ -63,7 +63,7 @@ def month(page, choice_id):
     for label in page.locator("[data-phase2-choice]").all_text_contents():
         assert "万円" not in label and "法人残高" not in label
     page.locator(f'[data-phase2-choice="{choice_id}"]').click()
-    acted = saved(page)
+    acted = game_state(page)
     elapsed = acted["phase2"]["history"][-1]["elapsedMonths"]
     milestone = choice_id in {
         "FD002-C01", "FD004-C03", "WK003-C03", "CO001-C03", "CO002-C03",
@@ -71,14 +71,14 @@ def month(page, choice_id):
         "GR001-C01", "GR003-C01", "GR003-C04",
         "EX001-C01", "EX002-C02", "EX002-C03", "WK005-C01", "WK005-C02",
         "AD001-C02", "AD001-C03", "AD002-C02", "AD002-C03",
-        "IP002-C01", "LC105-C01", "RT001-C01",
-    }
+        "IP002-C01", "LC105-C01", "RT001-C01", "RK003-C01",
+    } or choice_id.startswith(("RK001-", "RK002-"))
     expect(page.locator(".milestone-banner.is-revealing")).to_have_count(int(milestone))
     if milestone:
-        after = reload_and_check(page, "phase2-result")
+        after = render_and_check(page, "phase2-result")
         expect(page.locator(".milestone-banner h2")).to_be_visible()
     else:
-        after = reload_and_check(page, "phase2-event")
+        after = render_and_check(page, "phase2-event")
         expect(page.locator(".brief-result")).to_be_visible()
         expect(button(page, "先へ進む")).to_have_count(0)
         expect(button(page, "ここまでの歩みを見る")).to_have_count(0)
@@ -162,10 +162,10 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
         if not side_business:
             expect(page.locator('[data-phase2-choice="WK003-C03"]')).to_be_disabled()
         month(page, "WK003-C02")
-        assert saved(page)["flags"]["side_business"]
+        assert game_state(page)["flags"]["side_business"]
         if salary == 23:
             assert month(page, "WK003-C03")["personal"]["salary"] == 0
-            assert saved(page)["phase2"]["route"] == "founder"
+            assert game_state(page)["phase2"]["route"] == "founder"
             button(page, "先へ進む").click()
             project = month(page, "FD004-C01")
             assert project["personal"]["income"] == 8 * project["elapsedMonths"]
@@ -177,10 +177,10 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             expect(page.locator(".career-header")).to_contain_text("23歳・勤務2年目")
             pilot = month(page, "WK004-C02")
             assert pilot["elapsedMonths"] == 6 and pilot["personal"]["income"] == 4
-            assert saved(page)["flags"]["side_business"]
-            while elapsed_work(saved(page)) < 36:
+            assert game_state(page)["flags"]["side_business"]
+            while elapsed_work(game_state(page)) < 36:
                 month(page, "WK003-C01")
-            career_decision = reload_and_check(page, "phase2-event")
+            career_decision = render_and_check(page, "phase2-event")
             assert elapsed_work(career_decision) == 36
             expect(page.locator(".career-header")).to_contain_text("25歳・勤務4年目")
             promotion = month(page, "WK005-C01")
@@ -188,37 +188,35 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             assert promotion["personal"]["salary"] == 30 * 12
             button(page, "先へ進む").click()
             expect(page.locator(".career-header")).to_contain_text("部門責任者")
-            while elapsed_work(saved(page)) < 72:
+            while elapsed_work(game_state(page)) < 72:
                 assert month(page, "WK003-C01")["personal"]["salary"] == 30 * 12
-            page.evaluate("() => { state.screen = 'phase2-complete'; save(); }")
-            old = reload_and_check(page, "phase2-complete")
+            page.evaluate("() => { state.screen = 'phase2-complete'; render(); }")
+            old = render_and_check(page, "phase2-complete")
             assert elapsed_work(old) == 72
             button(page, "続きを遊ぶ").click()
-            assert reload_and_check(page, "phase2-event") == {**old, "screen": "phase2-event"}
+            assert render_and_check(page, "phase2-event") == {**old, "screen": "phase2-event"}
             life = month(page, "LF001-C02")
             assert life["elapsedMonths"] == 24 and life["personal"]["salary"] == 30 * 24
             assert life["change"]["field"] == "relationships" and life["change"]["delta"] == 8
-            while elapsed_work(saved(page)) < 120:
+            while elapsed_work(game_state(page)) < 120:
                 assert month(page, "WK003-C01")["personal"]["salary"] == 30 * 12
-            page.evaluate("() => { state.screen = 'phase2-complete'; save(); }")
-            old = reload_and_check(page, "phase2-complete")
+            page.evaluate("() => { state.screen = 'phase2-complete'; render(); }")
+            old = render_and_check(page, "phase2-complete")
             assert elapsed_work(old) == 120
             expect(page.locator(".phase2-summary")).to_contain_text("10年")
             expect(page.locator(".phase2-summary")).to_contain_text("引き継ぎを頼んで、約束した日に会う")
             button(page, "続きを遊ぶ").click()
-            assert reload_and_check(page, "phase2-event") == {**old, "screen": "phase2-event"}
+            assert render_and_check(page, "phase2-event") == {**old, "screen": "phase2-event"}
             assert month(page, "LC102-C01")["elapsedMonths"] == 96
             assert month(page, "LC104-C01")["elapsedMonths"] == 120
             assert month(page, "LC106-C02")["elapsedMonths"] == 120
-            early = saved(page)
+            early = game_state(page)
             finish_retirement(page, 60)
-            page.evaluate("s => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(s))", early)
-            page.reload()
+            restore_game(page, early)
             assert month(page, "RT001-C02")["elapsedMonths"] == 60
             expect(page.locator('[data-phase2-choice="RT001-C02"]')).to_have_count(0)
             finish_retirement(page, 65)
-            page.evaluate("s => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(s))", career_decision)
-            page.reload()
+            restore_game(page, career_decision)
             transfer = month(page, "WK005-C02")
             assert transfer["elapsedMonths"] == 1 and transfer["personal"]["salary"] == 23
             expect(page.locator(".career-header")).to_contain_text("25歳・勤務1年目")
@@ -262,7 +260,7 @@ def founder(browser, url, *, leave, screenshots):
                 month(page, "FD004-C02")
         else:
             month(page, "CO001-C02")
-            expect(page.get_by_text("シード調達の条件", exact=False)).to_contain_text("2,000万円")
+            expect(page.get_by_text("シード出資が決まった場合", exact=False)).to_contain_text("2,000万円")
             funding = month(page, "CO001-C03")
             assert funding["company"]["raised"] == 2000
             assert funding["company"]["ownershipBefore"] == 100
@@ -278,8 +276,8 @@ def founder(browser, url, *, leave, screenshots):
             expansion = month(page, "CO003-C01")
             assert expansion["company"]["expense"] == 430 * expansion["elapsedMonths"]
             assert expansion["company"]["raised"] == 0
-            assert saved(page)["company"]["ownershipPct"] == 80
-        assert elapsed_work(reload_and_check(page, "phase2-event")) >= 6
+            assert game_state(page)["company"]["ownershipPct"] == 80
+        assert elapsed_work(render_and_check(page, "phase2-event")) >= 6
         print(f"OK 事業検証: {'休学して検証継続' if leave else '設立前後の収支'}")
     finally:
         page.close()
@@ -295,10 +293,10 @@ def cash_limit_and_old_save(browser, url, legacy_html):
             ))
             ending = recruiting_ending(page, old_url, 1, {"ST001": 3, "ST009": 3})
             page.goto(url)
-            assert saved(page) == ending
+            assert game_state(page) == ending
             expect(button(page, "事業検証へ")).to_be_visible()
-            page.evaluate("() => { state.screen = 'result'; save(); }")
-            reload_and_check(page, "result")
+            page.evaluate("() => { state.screen = 'result'; render(); }")
+            render_and_check(page, "result")
             expect(button(page, "事業検証へ")).to_be_visible()
         else:
             ending = recruiting_ending(page, url, 513, {"ST001": 3, "ST007": 2, "ST009": 3})
@@ -306,11 +304,11 @@ def cash_limit_and_old_save(browser, url, legacy_html):
         first = month(page, "FD001-C01")
         assert first["personal"]["livingCost"] == (12 if legacy_html else 4)
         expect(page.locator('[data-phase2-choice="FD002-C01"]')).to_be_disabled()
-        before = saved(page)
+        before = game_state(page)
         assert before["company"] is None
         expect(page.locator('[data-phase2-choice="FD002-C01"]')).to_contain_text("個人資金が足りません")
         contract = month(page, "FD002-C03")
-        assert saved(page)["stats"]["cash"] == before["stats"]["cash"] + (0 if legacy_html else 8 * contract["elapsedMonths"])
+        assert game_state(page)["stats"]["cash"] == before["stats"]["cash"] + (0 if legacy_html else 8 * contract["elapsedMonths"])
         print("OK 資金不足では出資を選べない。旧版の就活結果からも開始可能")
     finally:
         page.close()
@@ -329,7 +327,7 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
         if restart:
             while page.locator('[data-phase2-choice="CO001-C01"]').count():
                 month(page, "CO001-C01")
-            before = saved(page)
+            before = game_state(page)
             company = before["company"]
             assert before["stats"]["cash"] < 0 or company["cash"] <= company["monthlyExpense"] - company["monthlyRevenue"]
             expect(page.get_by_text("次の支払いが迫る")).to_be_visible()
@@ -345,7 +343,7 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
         assert closure["company"]["founderPayout"] == round(
             closure["company"]["payout"] * closure["company"]["ownershipBefore"] / 100, 2
         )
-        assert saved(page)["career"] == "BETWEEN_JOBS"
+        assert game_state(page)["career"] == "BETWEEN_JOBS"
         expect(page.locator(".milestone-banner--setback h2")).to_have_text("事業をたたむ")
         if screenshots and restart:
             page.screenshot(path=screenshots / "phase2-390-closure.png", full_page=True)
@@ -354,9 +352,9 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
         if screenshots and restart:
             page.screenshot(path=screenshots / "phase2-recovery.png", full_page=True)
         month(page, "RC001-C02" if restart else "RC001-C01")
-        assert saved(page)["career"] == ("FOUNDER" if restart else "EMPLOYEE")
+        assert game_state(page)["career"] == ("FOUNDER" if restart else "EMPLOYEE")
         button(page, "先へ進む").click()
-        resumed = reload_and_check(page, "phase2-event")
+        resumed = render_and_check(page, "phase2-event")
         assert resumed["phase2"]["history"][-1]["choiceId"] == ("RC001-C02" if restart else "RC001-C01")
         assert any(entry["company"] and entry["company"]["closing"] for entry in resumed["phase2"]["history"])
         print(f"OK 清算と{'再起業' if restart else '再就職'}")
@@ -364,41 +362,34 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
         page.close()
 
 
-def serve_monthly_settings(route):
-    response = route.fetch()
-    route.fulfill(
-        response=response, headers={**response.headers, "cache-control": "no-store"},
-        body=response.text() + "\nGROWTH_DATA.settings.firstYearStepMonths = 1;",
-    )
-
-
 def resume_monthly_save(browser, url, months):
     page = browser.new_page()
     try:
         ending = recruiting_ending(page, url, 42, {})
         enter_work(page, ending, "employee")
-        page.route("**/src/growth-data.js?*", serve_monthly_settings)
+        steps = page.evaluate("() => GROWTH_DATA.settings.firstYearStepMonths")
+        page.evaluate("GROWTH_DATA.settings.firstYearStepMonths = 1")
         for choice in ("WK001-C01", "WK002-C01", *("WK003-C01",) * (months - 2)):
             month(page, choice)
-        page.unroute("**/src/growth-data.js?*")
+        page.evaluate("steps => GROWTH_DATA.settings.firstYearStepMonths = steps", steps)
         page.evaluate("""() => {
             state.phase2.history.forEach(entry => delete entry.elapsedMonths);
             state.screen = 'phase2-result';
-            save();
+            render();
         }""")
-        legacy_result = reload_and_check(page, "phase2-result")
+        legacy_result = render_and_check(page, "phase2-result")
         expect(page.get_by_role("heading", name="選択の結果")).to_be_visible()
         button(page, "先へ進む").click()
-        assert saved(page)["phase2"] == legacy_result["phase2"]
+        assert game_state(page)["phase2"] == legacy_result["phase2"]
         page.evaluate("""() => {
             state.screen = 'phase2-complete';
             state.phase2.history.forEach(entry => delete entry.personal.distribution);
-            save();
+            render();
         }""")
-        before = reload_and_check(page, "phase2-complete")
+        before = render_and_check(page, "phase2-complete")
         expect(page.locator(".phase2-summary")).to_contain_text(f"{months}カ月")
         button(page, "続きを遊ぶ").click()
-        after = reload_and_check(page, "phase2-event")
+        after = render_and_check(page, "phase2-event")
         assert after["phase2"] == before["phase2"]
         assert after["stats"] == before["stats"]
         assert after["months"] == before["months"]
@@ -423,7 +414,7 @@ def seed_readiness(browser, url):
         month(page, "CO001-C02")
         month(page, "GR001-C03")
         expect(offer).to_be_enabled()
-        expect(page.locator(".milestone-context")).to_contain_text("販売実績ができたので、シード調達に進めます")
+        expect(page.locator(".milestone-context")).to_contain_text("販売実績ができたので、シード出資を打診できます")
         expect(page.locator(".experience-panel")).to_contain_text("顧客から代金を受け取った")
         print("OK 販売実績を作るとシード調達が解放される")
     finally:
@@ -450,18 +441,19 @@ def investor_routes(browser, url, screenshots):
             month(page, "FD002-C01")
             button(page, "先へ進む").click()
             month(page, "FD003-C01")
+            sample_roll(page, game_state(page), "seed-funding", 20, 100)
             offer = page.locator('[data-phase2-choice="CO001-C03"]')
             expect(offer).to_be_enabled()
             if mentor_choice == 2:
                 expect(page.locator(".milestone-context")).to_contain_text("先輩が紹介してくれた投資家")
                 assert month(page, "CO001-C03")["company"]["raised"] == 2000
-                assert "investorMeeting" not in saved(page)["phase2"]
+                assert "investorMeeting" not in game_state(page)["phase2"]
                 continue
 
-            before = saved(page)
+            before = game_state(page)
             expect(offer).to_have_text("投資家と面談する")
             offer.click()
-            meeting = reload_and_check(page, "phase2-event")
+            meeting = render_and_check(page, "phase2-event")
             assert meeting["months"] == before["months"] and meeting["company"] == before["company"]
             assert meeting["phase2"]["history"] == before["phase2"]["history"]
             expect(page.get_by_role("heading", name="投資面談の帰り際")).to_be_visible()
@@ -472,19 +464,18 @@ def investor_routes(browser, url, screenshots):
 
             for index in (1, 2, 3):
                 if index > 1:
-                    page.evaluate("saveState => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(saveState))", meeting)
-                    page.reload()
+                    restore_game(page, meeting)
                 choice_id = f"CO004-C0{index}"
                 page.locator(f'[data-investor-choice="{choice_id}"]').click()
                 if index == 3:
-                    after = reload_and_check(page, "phase2-event")
+                    after = render_and_check(page, "phase2-event")
                     assert after["months"] == before["months"] and after["company"] == before["company"]
                     assert after["phase2"]["history"] == before["phase2"]["history"]
-                    expect(offer).to_have_text("別の投資家からシード調達を受ける")
+                    expect(offer).to_have_text("別の投資家にシード出資を打診する")
                     expect(page.locator(".history .log").last).to_contain_text("交渉を切り上げ")
                     assert month(page, "CO001-C03")["company"]["raised"] == 2000
                 else:
-                    after = reload_and_check(page, "phase2-result")
+                    after = render_and_check(page, "phase2-result")
                     entry = after["phase2"]["history"][-1]
                     assert after["months"] == before["months"] + entry["elapsedMonths"]
                     assert entry["company"]["raised"] == 2000 and entry["company"]["ownershipAfter"] == 80
@@ -545,7 +536,7 @@ def finish_retirement(page, age):
     month(page, "RT001-C01")
     expect(page.locator(".milestone-banner")).to_contain_text("引退した")
     button(page, "ここまでの歩みを見る").click()
-    finished = reload_and_check(page, "phase2-complete")
+    finished = render_and_check(page, "phase2-complete")
     assert finished["career"] == "RETIRED"
     expect(page.get_by_role("heading", name="人生の振り返り")).to_be_visible()
     expect(page.locator(".retirement-panel")).to_contain_text(f"{age}歳で引退")
@@ -559,29 +550,146 @@ def finish_retirement(page, age):
 def founder_retirement(page):
     assert month(page, "LC101-C01")["elapsedMonths"] == 96
     assert month(page, "LC104-C01")["elapsedMonths"] == 120
-    before = saved(page)["company"]
+    before = game_state(page)["company"]
     succession = month(page, "LC105-C01")
     assert succession["elapsedMonths"] == 120
     assert succession["personal"]["founderPay"] == 18 * 120
     assert succession["company"]["ownershipAfter"] == before["ownershipPct"]
     assert succession["company"]["raised"] == 0 and "sale" not in succession["company"]
-    assert saved(page)["company"]["hasSuccessor"]
+    assert game_state(page)["company"]["hasSuccessor"]
     button(page, "先へ進む").click()
     return finish_retirement(page, 60)
 
 
+def sample_roll(page, snapshot, key, low, high, month=None):
+    target_month = snapshot["months"] if month is None else month
+    seed = page.evaluate("""([key, low, high, month]) => {
+        for (let seed = 1; seed < 1000; seed++) {
+            const roll = recoveryRoll({ seed }, month, key);
+            if (roll >= low && roll < high) return seed;
+        }
+        throw Error("No example for the requested outcome");
+    }""", [key, low, high, target_month])
+    example = {**snapshot, "seed": seed}
+    restore_game(page, example)
+    return example
+
+
+def customer_decision_month(page, choice_id):
+    return page.evaluate("""id => state.months + phase2Statement(state,
+      phase2Event(state).choices.find(c => c.id === id)).elapsedMonths""", choice_id)
+
+
+def renew_customer_contract(page, choice_id):
+    snapshot = game_state(page)
+    chosen_month = customer_decision_month(page, choice_id)
+    if page.evaluate("m => recoveryRoll(state, m, 'customer-renewal')", chosen_month) < 18:
+        sample_roll(page, snapshot, "customer-renewal", 18, 100, chosen_month)
+    return month(page, choice_id)
+
+
+def financing_and_recovery(browser, url, screenshots):
+    page = browser.new_page(viewport={"width": 320, "height": 820}, is_mobile=True)
+    try:
+        ending = recruiting_ending(page, url, 513, {"ST001": 3, "ST009": 3, "ST010": 2})
+        enter_work(page, ending, "founder")
+        month(page, "FD001-C03")
+        month(page, "FD002-C01")
+        button(page, "先へ進む").click()
+        month(page, "FD003-C01")
+        proof = game_state(page)
+        month(page, "CO001-C01")
+        risky = game_state(page)
+        offer = page.locator('[data-phase2-choice="CO001-C03"], [data-phase2-choice="CO002-C03"]')
+        expect(offer).to_be_enabled()
+        page.evaluate("state.avatar = 'man'; render();")
+        risky = game_state(page)
+        sample_roll(page, risky, "seed-funding", 25, 50)
+        before = game_state(page)
+        offer.click()
+        declined = render_and_check(page, "phase2-event")
+        assert declined["months"] == before["months"] and declined["stats"] == before["stats"]
+        assert declined["company"]["cash"] == before["company"]["cash"]
+        assert declined["company"]["ownershipPct"] == before["company"]["ownershipPct"]
+        assert declined["phase2"]["history"] == before["phase2"]["history"]
+        expect(page.get_by_role("heading", name="投資委員会で止まった")).to_be_visible()
+        if screenshots:
+            page.screenshot(path=screenshots / "320-funding-declined.png", full_page=True)
+        month(page, "RK002-C01")
+        assert "fundingRejected" not in game_state(page)["company"]
+        assert not game_state(page)["company"]["seedFunded"]
+        sample_roll(page, risky, "seed-funding", 70, 100)
+        funded_choice = offer.get_attribute("data-phase2-choice")
+        assert month(page, funded_choice)["company"]["raised"] == 2000
+        assert game_state(page)["company"]["ownershipPct"] == 80
+
+        stable = {**proof, "months": proof["months"] + 15,
+                  "company": {**proof["company"], "stage": "STABLE", "retentionConfirmed": True}}
+        restore_game(page, stable)
+        loss_revenues = []
+        for choice_id, expected_chance in (("GR004-C01", 55), ("GR004-C02", 18)):
+            for roll in (10, 35, 80):
+                restore_game(page, stable)
+                chosen_month = customer_decision_month(page, choice_id)
+                sample_roll(page, stable, "customer-renewal", roll, roll + 5, chosen_month)
+                decision = month(page, choice_id)
+                lost = roll < expected_chance
+                assert decision["customerRenewed"] is not lost
+                expect(page.get_by_role("heading", name="契約が更新されない")).to_have_count(int(lost))
+                if not lost:
+                    expect(page.locator(".brief-result")).to_contain_text("契約は更新された")
+                elif roll == 10:
+                    failure = game_state(page)
+                    expect(page.locator('.milestone-context')).to_contain_text('以前の判断')
+                    ordinary = sample_roll(page, failure, "RK001-C01", 65, 100)
+                    recovery = month(page, "RK001-C01")
+                    assert "recoveryOutcome" not in recovery
+                    loss_revenues.append(recovery["company"]["revenue"] / recovery["elapsedMonths"])
+                    restore_game(page, ordinary)
+                    assert month(page, "RK001-C01") == recovery
+                    sample_roll(page, failure, "RK001-C01", 0, 30)
+                    variant = month(page, "RK001-C01")
+                    assert variant["recoveryOutcome"] == "RK001-C01-B"
+                    expect(page.locator(".phase2-milestone")).to_contain_text("何社かの返事が遅れた")
+        assert loss_revenues[1] > loss_revenues[0]
+
+        restore_game(page, stable)
+        weary = page.evaluate("""() => {
+            const snapshot = structuredClone(state);
+            snapshot.stats.health = 54;
+            for (const [eventId, choiceId, delta] of [
+                ['OR001','OR001-C02',-8], ['LF002','LF002-C01',-7]
+            ]) {
+                const last = snapshot.phase2.history.at(-1);
+                snapshot.phase2.history.push({...last, eventId, choiceId, month: state.months,
+                  change: {field: 'health', delta}});
+            }
+            return snapshot;
+        }""")
+        sample_roll(page, weary, "workload", 70, 100)
+        expect(page.get_by_role("heading", name="また、自分宛ての通知")).to_have_count(0)
+        sample_roll(page, weary, "workload", 0, 50)
+        expect(page.get_by_role("heading", name="また、自分宛ての通知")).to_be_visible()
+        handover = month(page, "RK003-C01")
+        assert handover["change"]["delta"] > 0
+        assert game_state(page)["company"]["hasSuccessor"]
+        assert handover["company"]["ownershipBefore"] == handover["company"]["ownershipAfter"]
+        print("OK 同じ判断で複数の展開、分散で被害縮小、調達成立と見送り、過労から承継")
+    finally:
+        page.close()
+
+
 def listing_route(page, acquisition_offer, screenshots):
-    page.evaluate("s => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(s))", acquisition_offer)
-    page.reload()
+    restore_game(page, acquisition_offer)
     month(page, "EX001-C02")
     month(page, "GR003-C02")
-    page.evaluate("() => { state.screen = 'phase2-complete'; save(); }")
-    old = reload_and_check(page, "phase2-complete")
+    page.evaluate("() => { state.screen = 'phase2-complete'; render(); }")
+    old = render_and_check(page, "phase2-complete")
     assert elapsed_work(old) == 72
     button(page, "続きを遊ぶ").click()
-    assert reload_and_check(page, "phase2-event") == {**old, "screen": "phase2-event"}
+    assert render_and_check(page, "phase2-event") == {**old, "screen": "phase2-event"}
     assert month(page, "IP001-C01")["elapsedMonths"] == 12
-    prepared = saved(page)
+    prepared = game_state(page)
     assert prepared["company"]["ipoPrepared"] and not prepared["company"].get("listed")
     expect(page.locator(".milestone-context")).to_contain_text("5億円")
     expect(page.locator(".milestone-context")).to_contain_text("64% → 51.2%")
@@ -589,26 +697,25 @@ def listing_route(page, acquisition_offer, screenshots):
         page.screenshot(path=screenshots / "390-listing-offer.png", full_page=True)
     deferred = month(page, "IP002-C02")
     assert deferred["company"]["raised"] == 0 and deferred["company"]["ownershipAfter"] == 64
-    assert not saved(page)["company"]["ipoPrepared"]
+    assert not game_state(page)["company"]["ipoPrepared"]
     expect(page.get_by_role("heading", name="休日も電話が鳴る")).to_be_visible()
-    page.evaluate("s => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(s))", prepared)
-    page.reload()
+    restore_game(page, prepared)
     listing = month(page, "IP002-C01")
     assert listing["elapsedMonths"] == 1
     assert listing["company"]["round"] == "ipo" and listing["company"]["raised"] == 50000
     assert listing["company"]["ownershipBefore"] == 64 and listing["company"]["ownershipAfter"] == 51.2
     assert listing["personal"]["founderPay"] == 30 and "saleProceeds" not in listing["personal"]
-    assert saved(page)["company"]["listed"] and saved(page)["company"]["stage"] == "GROWTH"
+    assert game_state(page)["company"]["listed"] and game_state(page)["company"]["stage"] == "GROWTH"
     expect(page.locator(".milestone-banner")).to_contain_text("株式を上場した")
     button(page, "先へ進む").click()
     expect(page.get_by_role("heading", name="最初の決算説明会")).to_be_visible()
     expect(page.locator(".career-header")).to_contain_text("上場企業・経営中")
     month(page, "IP003-C02")
     assert month(page, "LF002-C02")["change"]["delta"] > 0
-    while elapsed_work(saved(page)) < 120:
+    while elapsed_work(game_state(page)) < 120:
         choice = "GR003-C02" if page.locator('[data-phase2-choice="GR003-C02"]').count() else "GR002-C01"
         month(page, choice)
-    assert elapsed_work(reload_and_check(page, "phase2-event")) == 120
+    assert elapsed_work(render_and_check(page, "phase2-event")) == 120
     finished = founder_retirement(page)
     assert sum(entry["company"].get("round") == "ipo" for entry in finished["phase2"]["history"] if entry["company"]) == 1
     expect(page.locator(".retirement-panel")).to_contain_text("上場した事業")
@@ -636,18 +743,18 @@ def growth_routes(browser, url, screenshots):
             else:
                 month(page, "CO001-C02")
             expect(page.get_by_role("heading", name="続けて使う理由")).to_be_visible()
-            assert not saved(page)["company"].get("retentionConfirmed")
+            assert not game_state(page)["company"].get("retentionConfirmed")
             if screenshots and seeded:
                 page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
                 page.screenshot(path=screenshots / "390-retention.png", full_page=True)
             month(page, "GR001-C01")
-            assert saved(page)["company"]["retentionConfirmed"]
+            assert game_state(page)["company"]["retentionConfirmed"]
             expect(page.locator(".milestone-banner h2")).to_have_text("継続利用を確認した")
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="広げるか、足元を固めるか")).to_be_visible()
             if seeded:
                 assert month(page, "GR002-C01")["elapsedMonths"] == 6
-                assert saved(page)["company"]["stage"] == "GROWTH"
+                assert game_state(page)["company"]["stage"] == "GROWTH"
                 expect(page.locator(".career-header")).to_contain_text("23歳・創業2年目")
                 expect(page.locator(".milestone-context")).to_contain_text("5,000万円")
                 expect(page.locator(".milestone-context")).to_contain_text("80% → 64%")
@@ -660,7 +767,7 @@ def growth_routes(browser, url, screenshots):
                 assert investment["elapsedMonths"] == 6
                 assert investment["company"]["ownershipAfter"] == 64
                 assert investment["personal"]["income"] == 0
-                assert saved(page)["company"]["seriesAFunded"]
+                assert game_state(page)["company"]["seriesAFunded"]
                 button(page, "先へ進む").click()
                 expect(page.locator(".career-header")).to_contain_text("24歳・創業3年目")
                 month(page, "GR002-C01")
@@ -668,21 +775,24 @@ def growth_routes(browser, url, screenshots):
                 month(page, "GR003-C02")
             else:
                 stable = month(page, "GR002-C02")
-                assert saved(page)["company"]["stage"] == "STABLE"
+                assert game_state(page)["company"]["stage"] == "STABLE"
                 assert stable["company"]["ownershipAfter"] == 100
                 assert stable["personal"]["founderPay"] == 12 * stable["elapsedMonths"]
                 assert stable["company"]["after"] > stable["company"]["before"]
-                while elapsed_work(saved(page)) < 36:
-                    choice = "GR004-C02" if page.locator('[data-phase2-choice="GR004-C02"]').count() else "GR002-C02"
-                    assert month(page, choice)["company"]["raised"] == 0
-            page.evaluate("() => { state.screen = 'phase2-complete'; save(); }")
-            legacy = reload_and_check(page, "phase2-complete")
+                while elapsed_work(game_state(page)) < 36:
+                    if page.locator('[data-phase2-choice="GR004-C02"]').count():
+                        decision = renew_customer_contract(page, "GR004-C02")
+                    else:
+                        decision = month(page, "GR002-C02")
+                    assert decision["company"]["raised"] == 0
+            page.evaluate("() => { state.screen = 'phase2-complete'; render(); }")
+            legacy = render_and_check(page, "phase2-complete")
             assert elapsed_work(legacy) == 36
             assert legacy["company"]["ownershipPct"] == (64 if seeded else 100)
             button(page, "続きを遊ぶ").click()
-            resumed = reload_and_check(page, "phase2-event")
+            resumed = render_and_check(page, "phase2-event")
             assert resumed == {**legacy, "screen": "phase2-event"}
-            milestone = month(page, "OR001-C01" if seeded else "OR002-C02")
+            milestone = month(page, "OR001-C01") if seeded else renew_customer_contract(page, "OR002-C02")
             assert milestone["elapsedMonths"] == 12
             expect(page.locator(".career-header")).to_contain_text("26歳・創業5年目")
             expect(page.locator(".milestone-context")).to_contain_text("5億1,200万円" if seeded else "3億円")
@@ -692,45 +802,47 @@ def growth_routes(browser, url, screenshots):
             if not seeded:
                 declined = month(page, "EX001-C02")
                 assert not declined["company"].get("sale")
-                assert saved(page)["company"]["ownershipPct"] == 100
-                assert month(page, "GR004-C02")["elapsedMonths"] == 12
+                assert game_state(page)["company"]["ownershipPct"] == 100
+                assert renew_customer_contract(page, "GR004-C02")["elapsedMonths"] == 12
                 expect(page.locator('[data-phase2-choice="IP001-C01"]')).to_have_count(0)
                 month(page, "LF002-C02")
-                while elapsed_work(saved(page)) < 120:
-                    choice = "GR004-C02" if page.locator('[data-phase2-choice="GR004-C02"]').count() else "GR002-C02"
-                    month(page, choice)
+                while elapsed_work(game_state(page)) < 120:
+                    if page.locator('[data-phase2-choice="GR004-C02"]').count():
+                        renew_customer_contract(page, "GR004-C02")
+                    else:
+                        month(page, "GR002-C02")
                 finished = founder_retirement(page)
                 assert finished["company"]["ownershipPct"] == 100
                 expect(page.locator(".retirement-panel")).to_contain_text("後継者に経営を任せた")
                 continue
-            acquisition_offer = saved(page)
+            acquisition_offer = game_state(page)
             sale = month(page, "EX001-C01")
             assert sale["elapsedMonths"] == 1
             assert sale["company"]["sale"] == {"equityValue": 80000, "proceeds": 51200}
             expect(page.locator(".milestone-banner")).to_contain_text("会社の株式を売却した")
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="会社を離れた、最初の朝")).to_be_visible()
-            after_sale = saved(page)
+            after_sale = game_state(page)
             expect(page.locator('[data-phase2-choice="EX002-C01"]')).to_have_count(0)
             next_job = month(page, "EX002-C03")
-            assert saved(page)["employer"] == "買い手の会社"
+            assert game_state(page)["employer"] == "買い手の会社"
             assert not next_job["personal"].get("saleProceeds")
             assert next_job["personal"]["advisorPay"] == 12 and next_job["personal"]["salary"] == 0
             expect(page.locator(".career-header")).to_contain_text("パートタイム顧問")
             expect(page.locator(".phase2-detail")).to_contain_text("顧問料")
             button(page, "先へ進む").click()
-            while elapsed_work(saved(page)) < 72:
+            while elapsed_work(game_state(page)) < 72:
                 retained = month(page, "AD001-C01")
                 assert retained["personal"]["advisorPay"] == retained["elapsedMonths"] * 12
                 assert retained["personal"]["salary"] == 0
-            assert elapsed_work(saved(page)) == 72
+            assert elapsed_work(game_state(page)) == 72
             expect(page.locator(".experience-panel")).to_contain_text("会社の株式を売却し")
             assert page.locator('[data-phase2-choice^="WK"]').count() == 0
-            advisor = saved(page)
+            advisor = game_state(page)
             hired = month(page, "AD001-C02")
             assert hired["personal"]["ceoPay"] == 75 and not hired["personal"].get("advisorPay")
             assert hired["personal"]["salary"] == 0
-            assert saved(page)["company"] is None
+            assert game_state(page)["company"] is None
             expect(page.locator(".career-header")).to_contain_text("招かれた会社・CEO")
             expect(page.locator(".phase2-detail")).to_contain_text("CEO報酬")
             button(page, "先へ進む").click()
@@ -738,20 +850,18 @@ def growth_routes(browser, url, screenshots):
             assert continued["personal"]["ceoPay"] == 75 * continued["elapsedMonths"]
             returned = month(page, "AD002-C02")
             assert returned["personal"]["advisorPay"] == 12 and returned["personal"]["salary"] == 0
-            assert saved(page)["phase2"]["route"] == "advisor"
-            page.evaluate("s => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(s))", after_sale)
-            page.reload()
+            assert game_state(page)["phase2"]["route"] == "advisor"
+            restore_game(page, after_sale)
             assert month(page, "EX002-C02")["personal"]["salary"] == 0
-            assert saved(page)["phase2"]["route"] == "founder"
-            page.evaluate("s => localStorage.setItem('startup-life-phase1-v1', JSON.stringify(s))", advisor)
-            page.reload()
+            assert game_state(page)["phase2"]["route"] == "founder"
+            restore_game(page, advisor)
             next_company = month(page, "AD001-C03")
             assert not next_company["personal"].get("saleProceeds")
             assert not next_company["personal"].get("advisorPay")
-            assert saved(page)["career"] == "FOUNDER" and saved(page)["company"] is None
+            assert game_state(page)["career"] == "FOUNDER" and game_state(page)["company"] is None
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="小さな売上を育てる")).to_be_visible()
-            while elapsed_work(saved(page)) < 120:
+            while elapsed_work(game_state(page)) < 120:
                 choice = "LF002-C02" if page.locator('[data-phase2-choice="LF002-C02"]').count() else "FD004-C02"
                 month(page, choice)
             assert month(page, "LC103-C01")["elapsedMonths"] == 96
@@ -790,6 +900,7 @@ if __name__ == "__main__":
             investor_routes(browser, url, args.screenshots)
             starting_background_routes(browser, url)
             work_art_fallback(browser, url)
+            financing_and_recovery(browser, url, args.screenshots)
             growth_routes(browser, url, args.screenshots)
         finally:
             browser.close()
