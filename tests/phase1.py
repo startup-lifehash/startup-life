@@ -37,15 +37,19 @@ def local_site():
             thread.join()
 
 
-def saved(page):
-    return page.evaluate("JSON.parse(localStorage.getItem('startup-life-phase1-v1'))")
+def game_state(page):
+    return page.evaluate("state")
 
 
-def reload_and_check(page, screen):
-    before = saved(page)
+def restore_game(page, snapshot):
+    page.evaluate("snapshot => { state = snapshot; render(); }", snapshot)
+
+
+def render_and_check(page, screen):
+    before = game_state(page)
     assert before["screen"] == screen
-    page.reload()
-    assert saved(page) == before
+    page.evaluate("render()")
+    assert game_state(page) == before
     return before
 
 
@@ -75,10 +79,10 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
             page.keyboard.press("Enter")
         expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
         page.get_by_role("button", name="引き直す").click()
-        assert saved(page)["seed"] == seed
-        reload_and_check(page, "profile")
+        assert game_state(page)["seed"] == seed
+        render_and_check(page, "profile")
         page.get_by_role("button", name="この人物で始める").click()
-        assert reload_and_check(page, "event")["pending"] == "ST001"
+        assert render_and_check(page, "event")["pending"] == "ST001"
         if mobile:
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
             expect(page.get_by_text("ステータス詳細", exact=True)).to_have_count(0)
@@ -86,14 +90,14 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
         outcomes = {}
         seen = set()
         for _ in range(10):
-            before = saved(page)
+            before = game_state(page)
             event = before["pending"]
             assert event not in seen
             seen.add(event)
             choice = plan.get(event, 1)
             option = page.locator(f'[data-choice="{event}-C{choice:02}"]')
             option.click()
-            after = saved(page)
+            after = game_state(page)
             assert len(after["history"]) == len(before["history"]) + 1
             assert 0 <= before["months"] <= after["months"] <= 9
             result = after["history"][-1]
@@ -103,7 +107,7 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
                 assert result["elapsed"] == min(3, 9 - before["months"])
             if event == "ST001":
                 assert after["months"] == 1 and after["stats"] != before["stats"]
-                reload_and_check(page, "event")
+                render_and_check(page, "event")
                 expect(page.get_by_text("1カ月経過")).to_be_visible()
                 page.locator(".history summary").click()
                 expect(page.locator(".history .log")).to_be_visible()
@@ -123,7 +127,7 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
 
         title = page.get_by_role("heading", name=ending, exact=True)
         expect(title).to_be_visible()
-        reload_and_check(page, "ending")
+        render_and_check(page, "ending")
         expect(title).to_be_visible()
         page.get_by_role("button", name="結果をコピー").click()
         expect(page.get_by_role("button", name="コピーしました")).to_be_visible()
@@ -137,7 +141,7 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
         page.once("dialog", lambda dialog: dialog.accept())
         page.get_by_role("button", name="最初から").click()
         expect(start).to_be_visible()
-        assert saved(page) is None
+        assert game_state(page) is None
         assert not errors, errors
         print(f"OK {ending} ({len(seen)} 選択, {'360 px' if mobile else '1280 px'})")
         return outcomes
