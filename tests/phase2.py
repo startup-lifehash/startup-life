@@ -242,7 +242,7 @@ def month(page, choice_id):
     before = game_state(page)
     event_id = choice_id.split("-")[0]
     illustration = page.locator(".illustrated-event .event-scene img")
-    asset_version = "retirement-results" if event_id in {"LC105", "RT001"} else "career-tone"
+    asset_version = "retirement-results" if event_id in {"LC105", "RT001"} else "visual-satire"
     artwork_id = "FD001" if event_id == "WK006" else event_id
     artwork = page.evaluate("phase2Event(state).art") or f"assets/events/{artwork_id}.png"
     expect(illustration).to_have_attribute("src", f"{artwork}?v={asset_version}")
@@ -664,7 +664,7 @@ def investor_routes(browser, url, screenshots):
             assert meeting["months"] == before["months"] and meeting["company"] == before["company"]
             assert meeting["phase2"]["history"] == before["phase2"]["history"]
             expect(page.get_by_role("heading", name="投資面談の帰り際")).to_be_visible()
-            expect(page.locator(".illustrated-event img")).to_have_attribute("src", "assets/events/CO004.png?v=career-tone")
+            expect(page.locator(".illustrated-event img")).to_have_attribute("src", "assets/events/CO004.png?v=visual-satire")
             page.wait_for_function("document.querySelector('.illustrated-event img').naturalWidth > 0")
             if screenshots:
                 page.screenshot(path=screenshots / "390-investor-meeting.png", full_page=True)
@@ -724,7 +724,7 @@ def starting_background_routes(browser, url):
 def work_art_fallback(browser, url):
     page = browser.new_page(viewport={"width": 320, "height": 844}, is_mobile=True)
     try:
-        page.route(re.compile(r"/assets/events/WK001\.png\?v=career-tone$"), lambda route: route.abort())
+        page.route(re.compile(r"/assets/events/WK001\.png\?v=visual-satire$"), lambda route: route.abort())
         ending = recruiting_ending(page, url, 42, {})
         enter_work(page, ending, "employee")
         image = page.locator(".illustrated-event .event-scene img")
@@ -732,7 +732,7 @@ def work_art_fallback(browser, url):
         page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         page.locator('[data-phase2-choice="WK001-C01"]').click()
-        expect(page.locator(".illustrated-event img")).to_have_attribute("src", "assets/events/WK002.png?v=career-tone")
+        expect(page.locator(".illustrated-event img")).to_have_attribute("src", "assets/events/WK002.png?v=visual-satire")
         print("OK 専用画像を読み込めない場合の一人称背景と、次月への進行（320 px）")
     finally:
         page.close()
