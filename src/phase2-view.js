@@ -318,7 +318,7 @@ function retirementView(s) {
   const sales = history.filter(entry => entry.company?.sale).length;
   const closures = history.filter(entry => entry.company?.closing).length;
   const successor = history.some(entry => recordedPhase2Choice(entry).action === 'delegate');
-  const setbacks = history.filter(entry => RECOVERY_DATA.events[entry.eventId] || HARD_THINGS_DATA.events[entry.eventId] || PRESSURE_EVENTS[entry.eventId]);
+  const setbacks = history.filter(entry => RECOVERY_DATA.events[entry.eventId] || HARD_THINGS_DATA.events[entry.eventId] || PRESSURE_EVENTS[entry.eventId] || SATIRE_EVENTS[entry.eventId]);
   const lifeChoices = history.filter(entry => ['LF001', 'LF002', 'LC104', 'LC106'].includes(entry.eventId));
   const careerRows = [
     ['最後の仕事', esc(phase2Route(s))],

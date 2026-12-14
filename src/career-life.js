@@ -33,6 +33,7 @@ function personalEventGap(s) {
   const last = s.phase2.history.findLast(({ eventId }) =>
     CAREER_LIFE_DATA.events[eventId]?.group === 'private' ||
     PRESSURE_EVENTS[eventId]?.prerequisite === 'private' ||
+    ['child', 'personal', 'wealth'].includes(SATIRE_EVENTS[eventId]?.gate) ||
     ['LF001', 'LF002', 'LC104', 'LC106'].includes(eventId)
   );
   return !last || s.months - last.month >= CAREER_LIFE_DATA.settings.privateGap;

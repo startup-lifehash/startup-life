@@ -35,6 +35,7 @@ function phase2HasCustomer(s) {
 
 function phase2EventById(id) {
   if (LATER_LIFE_PLANS[id]) return LATER_LIFE_PLANS[id];
+  if (SATIRE_EVENTS[id]) return SATIRE_EVENTS[id];
   if (SCALE_EVENTS[id]) return SCALE_EVENTS[id];
   if (PRESSURE_EVENTS[id]) return PRESSURE_EVENTS[id];
   if (CAREER_LIFE_DATA.events[id]) return CAREER_LIFE_DATA.events[id];
@@ -226,6 +227,7 @@ function resolvedPhase2Choice(s, event, choice) {
     companyRevenue: s.company.monthlyRevenue,
     companyExpense: Math.max(0, s.company.monthlyExpense - (s.company.lastFounderPay ?? 0)),
   };
+  if (SATIRE_EVENTS[event.id]) return satireOutcome(s, event, choice);
   if (PRESSURE_EVENTS[event.id]) return pressureOutcome(s, event, choice);
   if (CAREER_LIFE_DATA.events[event.id]) return careerLifeChoice(s, event, choice);
   if (HARD_THINGS_DATA.events[event.id]) return hardThingChoice(s, event, choice);
@@ -328,6 +330,13 @@ function phase2Event(s) {
   if (id === 'FD004' && last?.eventId === 'FD004') id = 'FD005';
   id = nextPressureEvent(s, id) ?? careerLifeEventId(s, id);
   id = variedPhase2EventId(s, id);
+  const satire = nextSatireEvent(s, id);
+  if (satire) {
+    const event = { id: satire, ...SATIRE_EVENTS[satire] };
+    if (event.choices.some(choice => !phase2Statement(s, resolvedPhase2Choice(s, event, choice)).reason)) {
+      return event;
+    }
+  }
   const event = phase2CompanyEvent(phase2EventById(id), s.company);
   if (LATER_LIFE_PLANS[id]) {
     const plan = { id, ...event };
@@ -637,7 +646,7 @@ function phase2Statement(s, choice) {
   }
   if (CAREER_LIFE_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, 6);
   if (HARD_THINGS_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, HARD_THINGS_DATA.settings.decisionMonths);
-  if (PRESSURE_EVENTS[choice.id.split('-')[0]]) step = Math.min(step, 3);
+  if (PRESSURE_EVENTS[choice.id.split('-')[0]] || SATIRE_EVENTS[choice.id.split('-')[0]]) step = Math.min(step, 3);
   if (choice.id.startsWith('RK')) step = Math.min(step, RECOVERY_DATA.settings.recoveryMonths);
   const immediate = !elapsed || choice.capital || phase2CareerChange(choice) ||
     choice.action === 'list_ipo' || choice.action === 'series_a' || SCALE_ROUNDS[choice.action] ||
@@ -786,7 +795,7 @@ function choosePhase2(s, id, investorChoiceId) {
     ...(investorChoiceId ? { investorChoiceId } : {}),
     ...(choice.recoveryOutcome ? { recoveryOutcome: choice.recoveryOutcome } : {}),
     ...(choice.outcome ? { eventOutcome: choice.outcome } : {}),
-    ...(CAREER_LIFE_DATA.events[event.id] ? { lifeSignal: choice.lifeSignal, lifeResult: choice.result, resolvedAction: choice.action } : {}),
+    ...(CAREER_LIFE_DATA.events[event.id] || SATIRE_EVENTS[event.id] ? { lifeSignal: choice.lifeSignal, lifeResult: choice.result, resolvedAction: choice.action } : {}),
     ...(PRESSURE_EVENTS[event.id] ? {
       lifeResult: choice.result, lifeSignal: choice.lifeSignal, resolvedAction: choice.action,
       ...(choice.cancelIpo ? { cancelIpo: true } : {}),

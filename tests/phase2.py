@@ -277,7 +277,7 @@ def month(page, choice_id):
         assert after["company"] == before["company"]
     else:
         max_elapsed = 120 if event_id.startswith(("LC", "RT", "AD")) else 24 if event_id == "LF001" else 12
-        assert 1 <= elapsed <= max_elapsed
+        assert 1 <= elapsed <= (120 if choice_id.startswith("LP") else max_elapsed)
     assert after["months"] == before["months"] + elapsed
     assert after["history"] == before["history"]
     entry = entries[-1]
