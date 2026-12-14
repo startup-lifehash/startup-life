@@ -70,6 +70,7 @@ function laterLifeEventId(s) {
     !s.phase2.history.some(entry => entry.eventId === 'LC104')) return 'LC104';
   const later = age >= secondLifeAge;
   if (s.company) {
+    if (!s.company.retentionConfirmed && !s.company.monthlyRevenue) return null;
     if (s.company.listed) return later ? 'LP004' : 'LP003';
     return later ? 'LP002' : 'LP001';
   }
@@ -629,7 +630,10 @@ function phase2Statement(s, choice) {
     const { firstLifeAge, secondLifeAge } = RETIREMENT_DATA.settings;
     const nextAge = [firstLifeAge, secondLifeAge, LIFE_END_AGE].find(age => age * 12 > ageMonths) ?? LIFE_END_AGE;
     step = nextAge * 12 - ageMonths;
-    if (!LATER_LIFE_PLANS[choice.id.split('-')[0]]) step = Math.min(step, 6);
+    if (!LATER_LIFE_PLANS[choice.id.split('-')[0]]) {
+      const daily = /^(LC104|LF00[12])-/.test(choice.id);
+      step = Math.min(step, daily ? 6 : 12);
+    }
   }
   if (CAREER_LIFE_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, 6);
   if (HARD_THINGS_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, HARD_THINGS_DATA.settings.decisionMonths);
