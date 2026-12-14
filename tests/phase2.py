@@ -755,9 +755,13 @@ def finish_retirement(page, age):
 
 
 def founder_retirement(page):
+    # Give this age-boundary fixture enough runway to exercise every long plan.
+    # The separate accounting cases exercise early stops when either balance runs out.
+    page.evaluate("() => { state.stats.cash += 10000; state.company.cash += 10000; render(); }")
     listed = game_state(page)["company"].get("listed")
     first_plan, second_plan = ("LP003-C01", "LP004-C01") if listed else ("LP001-C01", "LP002-C01")
-    assert month(page, first_plan)["elapsedMonths"] == 96
+    until_40 = page.evaluate("40 * 12 - phase2AgeMonths(state)")
+    assert month(page, first_plan)["elapsedMonths"] == until_40
     assert month(page, "LC104-C01")["elapsedMonths"] == 6
     assert month(page, first_plan)["elapsedMonths"] == 114
     assert month(page, second_plan)["elapsedMonths"] == 120
