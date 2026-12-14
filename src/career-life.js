@@ -24,8 +24,18 @@ function careerLifeEventId(s, fallback) {
   }
   const routine = ['WK003', 'GR002', 'GR003', 'GR004', 'LF001', 'LF002', 'LC102', 'LC103', 'LC104', 'LC106'];
   if (!routine.includes(fallback) || phase2ElapsedMonths(s) < 12 || privateHistory.length >= settings.privateLimit ||
-    s.months - (privateHistory.at(-1)?.month ?? -Infinity) < settings.privateGap) return fallback;
+    !personalEventGap(s)) return fallback;
   return draw('private-event') < settings.privateChance ? pickEvent('private', privateHistory) : fallback;
+}
+
+// The follow-up to a private event shares the same cooldown across all event pools.
+function personalEventGap(s) {
+  const last = s.phase2.history.findLast(({ eventId }) =>
+    CAREER_LIFE_DATA.events[eventId]?.group === 'private' ||
+    PRESSURE_EVENTS[eventId]?.prerequisite === 'private' ||
+    ['LF001', 'LF002', 'LC104', 'LC106'].includes(eventId)
+  );
+  return !last || s.months - last.month >= CAREER_LIFE_DATA.settings.privateGap;
 }
 
 function careerLifeChoice(s, event, choice) {
@@ -85,10 +95,16 @@ function phase2LivingCost(s, months) {
   return cost;
 }
 
+function phase2GuaranteeBalance(s) {
+  const debt = Math.max(0, s.stats.debt ?? 0);
+  // Student repayments only reduce the non-guaranteed portion of the combined balance.
+  const incurred = s.phase2.history.reduce((sum, entry) => sum + (entry.company?.personalGuarantee ?? 0), 0);
+  return Math.min(debt, incurred);
+}
+
 function phase2LoanPayment(s, months, cashAfterCosts) {
   // Old saves contain the balance without a separate breakdown of personal guarantees.
-  const guarantees = s.phase2.history.reduce((sum, entry) => sum + (entry.company?.personalGuarantee ?? 0), 0);
-  const studentDebt = Math.max(0, (s.stats.debt ?? 0) - guarantees);
+  const studentDebt = Math.max(0, (s.stats.debt ?? 0) - phase2GuaranteeBalance(s));
   const paymentMonths = Math.max(0, Math.min(months, phase2ElapsedMonths(s) + months - 12));
   return phase2Round(Math.min(studentDebt, CAREER_LIFE_DATA.settings.studentLoanPayment * paymentMonths, Math.max(0, cashAfterCosts)));
 }

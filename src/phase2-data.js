@@ -326,6 +326,58 @@ const PHASE2_DATA = {
         }
       ]
     },
+    "FD005": {
+      "title": "請求先は決まった。売り先はまだない",
+      "text": "仕事の話をした会社から返事が来た。「毎月頼みたい」と言われたのは、作っていた製品ではなく、先方の表計算を直す仕事だった。",
+      "art": "assets/events/FD004.png",
+      "choices": [
+        {
+          "id": "FD005-C01",
+          "label": "毎月の保守契約を引き受ける",
+          "result": "毎月の請求先が決まった。製品の開発日は、空いた日になった。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "free_time",
+          "delta": -3,
+          "action": "keep",
+          "customerBonus": 0,
+          "reservePerMonth": 5
+        },
+        {
+          "id": "FD005-C02",
+          "label": "同じ作業を製品にして、有料で試してもらう",
+          "result": "請求書の品名から「作業一式」を消した。今回は製品名で入金があった。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "skill.product",
+          "delta": 4,
+          "action": "pilot",
+          "customerBonus": 0,
+          "reservePerMonth": 1
+        },
+        {
+          "id": "FD005-C03",
+          "label": "小さな修正だけ受け、同じ悩みの会社を紹介してもらう",
+          "result": "修正を終え、別の会社につないでもらった。次の面談は製品の話から始められる。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "stat": "network",
+          "delta": 5,
+          "action": "keep",
+          "customerBonus": 0,
+          "reservePerMonth": 3
+        }
+      ]
+    },
     "CO001": {
       "title": "次は、どこにお金を使う？",
       "text": "顧客を増やすには費用が先に出る。先に現金を守ったり、外部の出資者を迎えたりする道もある。",

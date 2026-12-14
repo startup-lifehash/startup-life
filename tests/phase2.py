@@ -448,8 +448,9 @@ def founder(browser, url, *, leave, screenshots):
             assert third["personal"]["income"] == 0
             assert third["company"]["after"] == 8 + 3 * third["elapsedMonths"]
         if leave:
-            for _ in range(3):
-                month(page, "FD004-C02")
+            month(page, "FD004-C02")
+            month(page, "FD005-C01")
+            month(page, "FD004-C02")
         else:
             month(page, "CO001-C02")
             expect(page.get_by_text("シード出資が決まった場合", exact=False)).to_contain_text("8,000万円")
@@ -1180,7 +1181,10 @@ def growth_routes(browser, url, screenshots):
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="小さな売上を育てる")).to_be_visible()
             while elapsed_work(game_state(page)) < 120:
-                choice = "LF002-C02" if page.locator('[data-phase2-choice="LF002-C02"]').count() else "FD004-C02"
+                choice = next(
+                    choice_id for choice_id in ("LF002-C02", "FD005-C01", "FD004-C02")
+                    if page.locator(f'[data-phase2-choice="{choice_id}"]').count()
+                )
                 month(page, choice)
             assert month(page, "LC103-C01")["elapsedMonths"] == 96
             month(page, "LC104-C01")
