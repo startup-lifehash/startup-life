@@ -307,6 +307,7 @@ function phase2Event(s) {
   } else {
     id = laterLifeEventId(s) ?? listingEventId(s) ?? (decisions === 0 ? 'FD001' : decisions < 3 ? 'FD002' : 'FD004');
   }
+  if (id === 'FD004' && last?.eventId === 'FD004') id = 'FD005';
   id = nextPressureEvent(s, id) ?? careerLifeEventId(s, id);
   id = variedPhase2EventId(s, id);
   const event = phase2CompanyEvent(phase2EventById(id), s.company);
@@ -567,7 +568,8 @@ function phase2PeriodStatement(s, choice, months) {
   const recovering = ['RC001-C02', 'FD004-C02', 'WK006-C02'].includes(choice.id);
   const selfEmployed = s.phase2.route === 'founder' && !company &&
     ['LC103', 'LC104', 'LC106', 'RT001'].includes(choice.id.split('-')[0]);
-  const incomeFloor = recovering ? livingCost + 4 * months : selfEmployed ? livingCost : 0;
+  const reserve = choice.reservePerMonth ?? (recovering ? 4 : null);
+  const incomeFloor = reserve !== null ? livingCost + reserve * months : selfEmployed ? livingCost : 0;
   const income = Math.max(regularIncome, incomeFloor) + (choice.personBonus ?? 0);
   const expense = choice.personExpense * incomeMonths + (choice.oneOffCost ?? 0);
   const founderPay = company?.founderPay ?? 0;
@@ -604,7 +606,7 @@ function phase2Statement(s, choice) {
     const { firstLifeAge, secondLifeAge } = RETIREMENT_DATA.settings;
     const nextAge = [firstLifeAge, secondLifeAge, LIFE_END_AGE].find(age => age * 12 > ageMonths) ?? LIFE_END_AGE;
     step = nextAge * 12 - ageMonths;
-    if (choice.id.startsWith('FD004-')) step = Math.min(step, laterStepMonths);
+    if (/^FD00[45]-/.test(choice.id)) step = Math.min(step, laterStepMonths);
   }
   if (CAREER_LIFE_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, 6);
   if (HARD_THINGS_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, HARD_THINGS_DATA.settings.decisionMonths);

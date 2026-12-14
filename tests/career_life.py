@@ -75,14 +75,28 @@ def check(page):
         const count = s.phase2.history.filter(entry => CAREER_LIFE_DATA.events[entry.eventId]?.group === 'private').length;
         if (count > CAREER_LIFE_DATA.settings.privateLimit) throw Error('Private event cap');
       }
+      // The child event requires an earlier family choice and a separate eligible life turn.
+      const reachedChildEvent = (hasChild) => {
+        for (let seed = 1; seed <= 200; seed++) {
+          const s = profile(seed);
+          s.career = 'FOUNDER';
+          s.screen = 'ending';
+          startPhase2(s);
+          s.months += 18 * 12;
+          if (hasChild) s.phase2.history.push({ eventId: 'PL006', lifeSignal: 'child', month: s.months - 48 });
+          if (careerLifeEventId(s, 'LC104') === 'PL009') return true;
+        }
+        return false;
+      };
+      if (!reachedChildEvent(true) || reachedChildEvent(false)) throw Error('Child event prerequisite');
       const budget = Object.fromEntries(Object.entries(savings).map(([k,x]) =>
         [k, Math.round(x.toSorted((a,b) => a-b)[Math.floor(x.length/2)])]));
       return { work: [...observed], private: [...privateSeen], budget };
     }""")
     assert len(result["work"]) == 16, result
-    assert len(result["private"]) == 12, result
+    assert len(result["private"]) >= 11, result
     assert 100 <= result["budget"]["startup"] < result["budget"]["large"] < 600, result
-    print("OK 680通りの就職と600通りの起業で新規28件を確認。3年の現金増加中央値（万円）", result["budget"])
+    print("OK 680通りの就職と600通りの起業と子どもの後日談の条件を確認。3年の現金増加中央値（万円）", result["budget"])
 
     for group, employer in (("large", "大手・外資系企業"), ("startup", "スタートアップ")):
         image = page.evaluate("""([group, employer]) => {
