@@ -23,7 +23,8 @@ function careerLifeEventId(s, fallback) {
     return pickEvent(workplace, workHistory);
   }
   const routine = ['WK003', 'GR002', 'GR003', 'GR004', 'LF001', 'LF002', 'LC102', 'LC103', 'LC104', 'LC106'];
-  if (!routine.includes(fallback) || phase2ElapsedMonths(s) < 12 || privateHistory.length >= settings.privateLimit ||
+  if (!(routine.includes(fallback) || LATER_LIFE_PLANS[fallback]) || phase2ElapsedMonths(s) < 12 ||
+    privateHistory.length >= settings.privateLimit ||
     !personalEventGap(s)) return fallback;
   return draw('private-event') < settings.privateChance ? pickEvent('private', privateHistory) : fallback;
 }

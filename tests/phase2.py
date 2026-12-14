@@ -191,6 +191,7 @@ def recruiting_ending(page, url, seed, choices, *, baseline_business_events=Fals
         page.evaluate("""() => {
             nextPressureEvent = () => null;
             nextScaleRound = () => null;
+            nextSatireEvent = () => null;
             lifeEndingOffer = s => {
                 const company = s.phase2.history.at(-1)?.company;
                 if (!(company?.sale || company?.closing || company?.round === 'ipo' || company?.departure)) return null;
