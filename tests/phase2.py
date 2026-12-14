@@ -755,11 +755,12 @@ def finish_retirement(page, age):
 
 
 def founder_retirement(page):
-    first = month(page, "LP001-C01")
-    assert first["elapsedMonths"] == 96
+    listed = game_state(page)["company"].get("listed")
+    first_plan, second_plan = ("LP003-C01", "LP004-C01") if listed else ("LP001-C01", "LP002-C01")
+    assert month(page, first_plan)["elapsedMonths"] == 96
     assert month(page, "LC104-C01")["elapsedMonths"] == 6
-    assert month(page, "LP001-C01")["elapsedMonths"] == 114
-    assert month(page, "LP002-C01")["elapsedMonths"] == 120
+    assert month(page, first_plan)["elapsedMonths"] == 114
+    assert month(page, second_plan)["elapsedMonths"] == 120
     return finish_retirement(page, 60)
 
 
