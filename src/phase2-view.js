@@ -99,7 +99,7 @@ function phase2LargeMoney(amount) {
 
 function phase2Scene(artwork) {
   const retirementArtwork = ['assets/events/LC105.png', 'assets/events/RT001.png'].includes(artwork);
-  const version = retirementArtwork ? 'retirement-results' : 'career-tone';
+  const version = retirementArtwork ? 'retirement-results' : 'visual-satire';
   return scene('event', `${artwork}?v=${version}`, { fallback: pointOfViewFallback });
 }
 
