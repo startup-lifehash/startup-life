@@ -127,7 +127,7 @@ function phase2EventView(s, hasRecap) {
   const hardThing = HARD_THINGS_DATA.events[event.id];
   const options = event.choices.map(choice => {
     if (hardThing || CAREER_LIFE_DATA.events[event.id] || PRESSURE_EVENTS[event.id]) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
-    const { company, reason } = phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, event, choice));
+    const { company, reason, elapsedMonths } = phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, event, choice));
     if (s.company && reason === '個人資金が足りません') needsPersonalFunds = true;
     const riskyFunding = !reason && riskySeedApplication(s, choice);
     if (riskyFunding) pendingOffer = true;
@@ -140,7 +140,7 @@ function phase2EventView(s, hasRecap) {
       else label = '投資家に出資を打診する';
     }
     return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled' : ''}>
-      <span>${esc(label)}</span>${!reason && choice.staffTarget && company?.growthScale
+      <span>${esc(label)}</span>${!reason && LATER_LIFE_PLANS[event.id] ? `<small>約${phase2Duration(elapsedMonths)}</small>` : ''}${!reason && choice.staffTarget && company?.growthScale
         ? `<small>採用後 ${esc(company.employees)}人</small>` : ''}${reason ? `<small>${esc(reason)}</small>` : ''}
     </button>`;
   }).join('');

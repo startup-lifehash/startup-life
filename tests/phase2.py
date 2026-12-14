@@ -754,9 +754,11 @@ def finish_retirement(page, age):
 
 
 def founder_retirement(page):
-    assert month(page, "LC101-C01")["elapsedMonths"] == 96
-    assert month(page, "LC104-C01")["elapsedMonths"] == 120
-    assert month(page, "LC101-C01")["elapsedMonths"] == 120
+    first = month(page, "LP001-C01")
+    assert first["elapsedMonths"] == 96
+    assert month(page, "LC104-C01")["elapsedMonths"] == 6
+    assert month(page, "LP001-C01")["elapsedMonths"] == 114
+    assert month(page, "LP002-C01")["elapsedMonths"] == 120
     return finish_retirement(page, 60)
 
 
@@ -1186,9 +1188,10 @@ def growth_routes(browser, url, screenshots):
                     if page.locator(f'[data-phase2-choice="{choice_id}"]').count()
                 )
                 month(page, choice)
-            assert month(page, "LC103-C01")["elapsedMonths"] == 96
-            month(page, "LC104-C01")
-            month(page, "LC106-C01")
+            assert month(page, "LP009-C01")["elapsedMonths"] == 96
+            assert month(page, "LC104-C01")["elapsedMonths"] == 6
+            assert month(page, "LP009-C01")["elapsedMonths"] == 114
+            assert month(page, "LP010-C01")["elapsedMonths"] == 120
             finish_retirement(page, 60)
             expect(page.locator(".retirement-panel")).to_contain_text("売却した事業")
             listing_route(page, acquisition_offer, screenshots)
