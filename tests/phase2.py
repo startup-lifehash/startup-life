@@ -191,6 +191,7 @@ def recruiting_ending(page, url, seed, choices, *, baseline_business_events=Fals
         page.evaluate("""() => {
             nextPressureEvent = () => null;
             nextScaleRound = () => null;
+            nextSatireEvent = () => null;
             lifeEndingOffer = s => {
                 const company = s.phase2.history.at(-1)?.company;
                 if (!(company?.sale || company?.closing || company?.round === 'ipo' || company?.departure)) return null;
@@ -241,7 +242,7 @@ def month(page, choice_id):
     before = game_state(page)
     event_id = choice_id.split("-")[0]
     illustration = page.locator(".illustrated-event .event-scene img")
-    asset_version = "retirement-results" if event_id in {"LC105", "RT001"} else "career-tone"
+    asset_version = "retirement-results" if event_id in {"LC105", "RT001"} else "visual-satire"
     artwork_id = "FD001" if event_id == "WK006" else event_id
     artwork = page.evaluate("phase2Event(state).art") or f"assets/events/{artwork_id}.png"
     expect(illustration).to_have_attribute("src", f"{artwork}?v={asset_version}")
@@ -277,7 +278,7 @@ def month(page, choice_id):
         assert after["company"] == before["company"]
     else:
         max_elapsed = 120 if event_id.startswith(("LC", "RT", "AD")) else 24 if event_id == "LF001" else 12
-        assert 1 <= elapsed <= max_elapsed
+        assert 1 <= elapsed <= (120 if choice_id.startswith("LP") else max_elapsed)
     assert after["months"] == before["months"] + elapsed
     assert after["history"] == before["history"]
     entry = entries[-1]
@@ -663,7 +664,7 @@ def investor_routes(browser, url, screenshots):
             assert meeting["months"] == before["months"] and meeting["company"] == before["company"]
             assert meeting["phase2"]["history"] == before["phase2"]["history"]
             expect(page.get_by_role("heading", name="投資面談の帰り際")).to_be_visible()
-            expect(page.locator(".illustrated-event img")).to_have_attribute("src", "assets/events/CO004.png?v=career-tone")
+            expect(page.locator(".illustrated-event img")).to_have_attribute("src", "assets/events/CO004.png?v=visual-satire")
             page.wait_for_function("document.querySelector('.illustrated-event img').naturalWidth > 0")
             if screenshots:
                 page.screenshot(path=screenshots / "390-investor-meeting.png", full_page=True)
@@ -723,7 +724,7 @@ def starting_background_routes(browser, url):
 def work_art_fallback(browser, url):
     page = browser.new_page(viewport={"width": 320, "height": 844}, is_mobile=True)
     try:
-        page.route(re.compile(r"/assets/events/WK001\.png\?v=career-tone$"), lambda route: route.abort())
+        page.route(re.compile(r"/assets/events/WK001\.png\?v=visual-satire$"), lambda route: route.abort())
         ending = recruiting_ending(page, url, 42, {})
         enter_work(page, ending, "employee")
         image = page.locator(".illustrated-event .event-scene img")
@@ -731,7 +732,7 @@ def work_art_fallback(browser, url):
         page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         page.locator('[data-phase2-choice="WK001-C01"]').click()
-        expect(page.locator(".illustrated-event img")).to_have_attribute("src", "assets/events/WK002.png?v=career-tone")
+        expect(page.locator(".illustrated-event img")).to_have_attribute("src", "assets/events/WK002.png?v=visual-satire")
         print("OK 専用画像を読み込めない場合の一人称背景と、次月への進行（320 px）")
     finally:
         page.close()
@@ -754,9 +755,16 @@ def finish_retirement(page, age):
 
 
 def founder_retirement(page):
-    assert month(page, "LC101-C01")["elapsedMonths"] == 96
-    assert month(page, "LC104-C01")["elapsedMonths"] == 120
-    assert month(page, "LC101-C01")["elapsedMonths"] == 120
+    # Give this age-boundary fixture enough runway to exercise every long plan.
+    # The separate accounting cases exercise early stops when either balance runs out.
+    page.evaluate("() => { state.stats.cash += 10000; state.company.cash += 10000; render(); }")
+    listed = game_state(page)["company"].get("listed")
+    first_plan, second_plan = ("LP003-C01", "LP004-C01") if listed else ("LP001-C01", "LP002-C01")
+    until_40 = page.evaluate("40 * 12 - phase2AgeMonths(state)")
+    assert month(page, first_plan)["elapsedMonths"] == until_40
+    assert month(page, "LC104-C01")["elapsedMonths"] == 6
+    assert month(page, first_plan)["elapsedMonths"] == 114
+    assert month(page, second_plan)["elapsedMonths"] == 120
     return finish_retirement(page, 60)
 
 
@@ -1186,9 +1194,10 @@ def growth_routes(browser, url, screenshots):
                     if page.locator(f'[data-phase2-choice="{choice_id}"]').count()
                 )
                 month(page, choice)
-            assert month(page, "LC103-C01")["elapsedMonths"] == 96
-            month(page, "LC104-C01")
-            month(page, "LC106-C01")
+            assert month(page, "LP009-C01")["elapsedMonths"] == 96
+            assert month(page, "LC104-C01")["elapsedMonths"] == 6
+            assert month(page, "LP009-C01")["elapsedMonths"] == 114
+            assert month(page, "LP010-C01")["elapsedMonths"] == 120
             finish_retirement(page, 60)
             expect(page.locator(".retirement-panel")).to_contain_text("売却した事業")
             listing_route(page, acquisition_offer, screenshots)

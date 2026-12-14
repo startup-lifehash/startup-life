@@ -34,6 +34,8 @@ function phase2HasCustomer(s) {
 }
 
 function phase2EventById(id) {
+  if (LATER_LIFE_PLANS[id]) return LATER_LIFE_PLANS[id];
+  if (SATIRE_EVENTS[id]) return SATIRE_EVENTS[id];
   if (SCALE_EVENTS[id]) return SCALE_EVENTS[id];
   if (PRESSURE_EVENTS[id]) return PRESSURE_EVENTS[id];
   if (CAREER_LIFE_DATA.events[id]) return CAREER_LIFE_DATA.events[id];
@@ -65,10 +67,17 @@ function laterLifeEventId(s) {
   if (phase2ElapsedMonths(s) < LISTING_DATA.settings.horizonMonths) return null;
   const { firstLifeAge, secondLifeAge } = RETIREMENT_DATA.settings;
   const age = phase2AgeMonths(s) / 12;
-  if (age >= secondLifeAge) return s.company ? 'LC101' : 'LC106';
-  if (age >= firstLifeAge) return 'LC104';
-  if (s.company) return 'LC101';
-  return { employee: 'LC102', advisor: 'AD001', ceo: 'AD002' }[s.phase2.route] ?? 'LC103';
+  if (age >= firstLifeAge && age < secondLifeAge &&
+    !s.phase2.history.some(entry => entry.eventId === 'LC104')) return 'LC104';
+  const later = age >= secondLifeAge;
+  if (s.company) {
+    if (!s.company.retentionConfirmed && !s.company.monthlyRevenue) return null;
+    if (s.company.listed) return later ? 'LP004' : 'LP003';
+    return later ? 'LP002' : 'LP001';
+  }
+  const routes = { advisor: ['LP005', 'LP006'], ceo: ['LP007', 'LP008'],
+    founder: ['LP009', 'LP010'], between: ['LP011', 'LP012'] };
+  return routes[s.phase2.route]?.[Number(later)] ?? (later ? 'LP012' : 'LP011');
 }
 
 function phase2CareerChange(choice) {
@@ -208,6 +217,17 @@ function seedDeclineChance(s, choice) {
 }
 
 function resolvedPhase2Choice(s, event, choice) {
+  if (LATER_LIFE_PLANS[event.id]) return {
+    ...choice,
+    companyRevenue: (s.company?.monthlyRevenue ?? 0) * choice.revenueFactor,
+    companyExpense: Math.max(0, (s.company?.monthlyExpense ?? 0) - (s.company?.lastFounderPay ?? 0)) * choice.costFactor,
+  };
+  if (event.id === 'LC104' && s.company) return {
+    ...choice, usesCurrentAccounts: true,
+    companyRevenue: s.company.monthlyRevenue,
+    companyExpense: Math.max(0, s.company.monthlyExpense - (s.company.lastFounderPay ?? 0)),
+  };
+  if (SATIRE_EVENTS[event.id]) return satireOutcome(s, event, choice);
   if (PRESSURE_EVENTS[event.id]) return pressureOutcome(s, event, choice);
   if (CAREER_LIFE_DATA.events[event.id]) return careerLifeChoice(s, event, choice);
   if (HARD_THINGS_DATA.events[event.id]) return hardThingChoice(s, event, choice);
@@ -237,7 +257,7 @@ function listingEventId(s) {
     if (s.company.listed && !companyEvents.some(entry => entry.eventId === 'IP003')) return 'IP003';
     const remaining = LISTING_DATA.settings.horizonMonths - elapsed;
     if (phase2IpoReady(s.company)) {
-      if (s.company.ipoPrepared && remaining >= 2) return 'IP002';
+      if (s.company.ipoPrepared && (remaining >= 2 || elapsed >= LISTING_DATA.settings.horizonMonths)) return 'IP002';
       if (remaining >= OUTCOME_DATA.settings.outcomesStepMonths + 2 &&
         !companyEvents.slice(companyEvents.findLastIndex(entry => entry.cancelIpo) + 1)
           .some(entry => entry.eventId === 'IP001')) return 'IP001';
@@ -292,13 +312,13 @@ function phase2Event(s) {
     else if (needsCash) id = 'CO002';
     else if (recovery) id = recovery;
     else if (last?.company?.round === 'seed' || last?.company?.raised && !s.company.seriesAFunded && !s.company.retentionConfirmed) id = 'CO003';
-    else id = nextScaleRound(s, phase2CompanyHistory(s.phase2.history)) ?? laterLifeEventId(s) ?? listingEventId(s) ?? outcomeEventId(s) ?? growthEventId(s) ??
+    else id = nextScaleRound(s, phase2CompanyHistory(s.phase2.history)) ?? listingEventId(s) ?? outcomeEventId(s) ?? laterLifeEventId(s) ?? growthEventId(s) ??
       (s.company.seedFunded ? 'CO003' : decisions < 3 ? 'FD003' : 'CO001');
     if (id !== 'RK002' && id !== 'RT001') id = hardThingEventId(s, id, needsCash) ?? id;
   } else if (route === 'founder' && ['restart', 'independent'].includes(last && recordedPhase2Choice(last).action)) {
     id = 'FD004';
   } else if (route === 'between' || (route === 'founder' && s.stats.cash < 0)) {
-    id = outcomeEventId(s) ?? 'RC001';
+    id = outcomeEventId(s) ?? (route === 'between' ? laterLifeEventId(s) : null) ?? 'RC001';
   } else if (route === 'advisor' || route === 'ceo') {
     id = laterLifeEventId(s) ?? (route === 'advisor' ? 'AD001' : 'AD002');
   } else if (route === 'employee') {
@@ -310,7 +330,19 @@ function phase2Event(s) {
   if (id === 'FD004' && last?.eventId === 'FD004') id = 'FD005';
   id = nextPressureEvent(s, id) ?? careerLifeEventId(s, id);
   id = variedPhase2EventId(s, id);
+  const satire = nextSatireEvent(s, id);
+  if (satire) {
+    const event = { id: satire, ...SATIRE_EVENTS[satire] };
+    if (event.choices.some(choice => !phase2Statement(s, resolvedPhase2Choice(s, event, choice)).reason)) {
+      return event;
+    }
+  }
   const event = phase2CompanyEvent(phase2EventById(id), s.company);
+  if (LATER_LIFE_PLANS[id]) {
+    const plan = { id, ...event };
+    return event.choices.some(choice => !phase2Statement(s, resolvedPhase2Choice(s, plan, choice)).reason)
+      ? plan : { id: 'CO002', ...phase2EventById('CO002') };
+  }
   if (HARD_THINGS_DATA.events[id] || SCALE_EVENTS[id] || PRESSURE_EVENTS[id]) return { id, ...event };
   if (id === 'EX002') return { id, ...event, choices: event.choices.filter(choice => choice.id !== 'EX002-C01') };
   if (!s.company || PHASE2_DATA.events[id]) return { id, ...event };
@@ -435,6 +467,7 @@ function phase2StaffAfter(s, event, choice) {
   const scale = phase2GrowthScale(s.company, choice);
   const staffingBudget = estimatedEmployees(choice.companyExpense);
   const { minimumTeam, managerTeam } = CAREER_LIFE_DATA.settings;
+  if (choice.staffLoss) return Math.max(0, employees - choice.staffLoss);
   if (event.id === 'HT007' && choice.outcome === 'loss') return Math.floor(employees / 2);
   if (['shrink', 'rescueShrink', 'stepDownShrink', 'ipoCancel'].includes(choice.effect) ||
       ['GR003-C03', 'OR001-C03'].includes(choice.id)) {
@@ -492,7 +525,7 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const scale = phase2GrowthScale(s.company, choice);
   const employees = closingCostsOnly ? 0 : phase2StaffAfter(s, { id: choice.id.split('-')[0] }, choice);
   const payroll = scale ? employees * 60 : 0;
-  const alreadyAtScale = isHardThingChoice(choice) || Boolean(CAREER_LIFE_DATA.events[choice.id.split('-')[0]]);
+  const alreadyAtScale = choice.usesCurrentAccounts || isHardThingChoice(choice) || Boolean(CAREER_LIFE_DATA.events[choice.id.split('-')[0]]);
   const revenueFactor = alreadyAtScale || choice.action === 'fund' ? 1
     : ({ seed: 2.5, 'series-a': 10, 'series-b': 22, 'series-c': 45 }[scale] ?? 1);
   const costFactor = alreadyAtScale ? 1
@@ -606,11 +639,14 @@ function phase2Statement(s, choice) {
     const { firstLifeAge, secondLifeAge } = RETIREMENT_DATA.settings;
     const nextAge = [firstLifeAge, secondLifeAge, LIFE_END_AGE].find(age => age * 12 > ageMonths) ?? LIFE_END_AGE;
     step = nextAge * 12 - ageMonths;
-    if (/^FD00[45]-/.test(choice.id)) step = Math.min(step, laterStepMonths);
+    if (!LATER_LIFE_PLANS[choice.id.split('-')[0]]) {
+      const daily = /^(LC104|LF00[12])-/.test(choice.id);
+      step = Math.min(step, daily ? 6 : 12);
+    }
   }
   if (CAREER_LIFE_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, 6);
   if (HARD_THINGS_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, HARD_THINGS_DATA.settings.decisionMonths);
-  if (PRESSURE_EVENTS[choice.id.split('-')[0]]) step = Math.min(step, 3);
+  if (PRESSURE_EVENTS[choice.id.split('-')[0]] || SATIRE_EVENTS[choice.id.split('-')[0]]) step = Math.min(step, 3);
   if (choice.id.startsWith('RK')) step = Math.min(step, RECOVERY_DATA.settings.recoveryMonths);
   const immediate = !elapsed || choice.capital || phase2CareerChange(choice) ||
     choice.action === 'list_ipo' || choice.action === 'series_a' || SCALE_ROUNDS[choice.action] ||
@@ -759,7 +795,7 @@ function choosePhase2(s, id, investorChoiceId) {
     ...(investorChoiceId ? { investorChoiceId } : {}),
     ...(choice.recoveryOutcome ? { recoveryOutcome: choice.recoveryOutcome } : {}),
     ...(choice.outcome ? { eventOutcome: choice.outcome } : {}),
-    ...(CAREER_LIFE_DATA.events[event.id] ? { lifeSignal: choice.lifeSignal, lifeResult: choice.result, resolvedAction: choice.action } : {}),
+    ...(CAREER_LIFE_DATA.events[event.id] || SATIRE_EVENTS[event.id] ? { lifeSignal: choice.lifeSignal, lifeResult: choice.result, resolvedAction: choice.action } : {}),
     ...(PRESSURE_EVENTS[event.id] ? {
       lifeResult: choice.result, lifeSignal: choice.lifeSignal, resolvedAction: choice.action,
       ...(choice.cancelIpo ? { cancelIpo: true } : {}),

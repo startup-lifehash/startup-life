@@ -23,7 +23,8 @@ function careerLifeEventId(s, fallback) {
     return pickEvent(workplace, workHistory);
   }
   const routine = ['WK003', 'GR002', 'GR003', 'GR004', 'LF001', 'LF002', 'LC102', 'LC103', 'LC104', 'LC106'];
-  if (!routine.includes(fallback) || phase2ElapsedMonths(s) < 12 || privateHistory.length >= settings.privateLimit ||
+  if (!(routine.includes(fallback) || LATER_LIFE_PLANS[fallback]) || phase2ElapsedMonths(s) < 12 ||
+    privateHistory.length >= settings.privateLimit ||
     !personalEventGap(s)) return fallback;
   return draw('private-event') < settings.privateChance ? pickEvent('private', privateHistory) : fallback;
 }
@@ -33,6 +34,7 @@ function personalEventGap(s) {
   const last = s.phase2.history.findLast(({ eventId }) =>
     CAREER_LIFE_DATA.events[eventId]?.group === 'private' ||
     PRESSURE_EVENTS[eventId]?.prerequisite === 'private' ||
+    ['child', 'personal', 'wealth'].includes(SATIRE_EVENTS[eventId]?.gate) ||
     ['LF001', 'LF002', 'LC104', 'LC106'].includes(eventId)
   );
   return !last || s.months - last.month >= CAREER_LIFE_DATA.settings.privateGap;

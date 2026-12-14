@@ -67,6 +67,8 @@ def check(page):
             }
         }
         for (const [id, event] of Object.entries(PRESSURE_EVENTS)) {
+            const copy = new Set(event.choices.flatMap(choice => [choice.win, choice.loss]));
+            if (copy.size !== 6 || copy.has(undefined)) throw Error('Shared result copy: ' + id);
             for (const choice of event.choices) {
                 const outcomes = new Set();
                 for (let seed = 1; seed <= 160; seed++) {
@@ -74,6 +76,10 @@ def check(page):
                     s.company.valuation = 2500000;
                     const c = pressureOutcome(s, {...event, id}, choice);
                     outcomes.add(c.outcome);
+                    if (c.result !== (c.outcome === 'win' ? choice.win : choice.loss)) throw Error('Wrong result copy');
+                    if (id === 'PS009' && phase2Statement(s, c).company.employees !== s.company.employees -
+                        (choice.id === 'PS009-C02' && c.outcome === 'win' ? 1 : 2)) throw Error('Wrong headcount');
+                    if (choice.id === 'PS028-C01' && !c.cancelIpo) throw Error('Listing retained after withdrawal');
                     if (!Number.isFinite(phase2Statement(s, c).personal.after)) throw Error('Bad cash: ' + id);
                 }
                 if (outcomes.size !== 2) throw Error('Deterministic: ' + choice.id);
@@ -81,7 +87,42 @@ def check(page):
         }
         return {count: observed.size, titles: LIFE_TITLES.length};
     }""")
-    assert result == {"count": 32, "titles": 30}
+    assert result == {"count": 32, "titles": 50}
+
+    assert page.evaluate("""() => {
+        if (Object.keys(SATIRE_EVENTS).length !== 25 || Object.keys(SATIRE_FOLLOWUPS).length < 10 ||
+            Object.keys(LATER_LIFE_PLANS).length !== 12) return false;
+        for (const [id, event] of Object.entries(SATIRE_EVENTS)) {
+            for (const choice of event.choices) {
+                const seen = new Set();
+                for (let seed = 1; seed <= 160; seed++) {
+                    const s = founderFixture(seed);
+                    const resolved = satireOutcome(s, event, choice);
+                    seen.add(resolved.outcome);
+                    if (!Number.isFinite(phase2Statement(s, resolved).personal.after)) return false;
+                }
+                if (seen.size !== 2) throw Error('No alternate result: ' + id);
+            }
+        }
+        const s = founderFixture();
+        s.months = phase2StartMonth(s) + 18 * 12;
+        if (satireEligible(s, SATIRE_EVENTS.SA017)) throw Error('Child scene with no child');
+        s.phase2.history.push({ eventId: 'PL006', lifeSignal: 'child', month: s.months - 48 });
+        if (!satireEligible(s, SATIRE_EVENTS.SA017)) throw Error('Child scene unreachable');
+        s.company = null;
+        if (satireEligible(s, SATIRE_EVENTS.SA008)) throw Error('Board scene with no company');
+        const daily = phase2EventById('LC104').choices[0];
+        if (phase2Statement(s, daily).elapsedMonths > 6) throw Error('Daily event jumped years');
+        for (const age of [40, 50, 60]) {
+            s.months = PHASE2_DATA.settings.graduationMonth + (age - GROWTH_DATA.settings.graduationAge) * 12 - 1;
+            const id = age === 60 ? 'LP010' : 'LP009';
+            const event = { id, ...LATER_LIFE_PLANS[id] };
+            if (phase2Statement(s, resolvedPhase2Choice(s, event, event.choices[0])).elapsedMonths !== 1) {
+                throw Error('Age boundary: ' + age);
+            }
+        }
+        return true;
+    }""")
 
     distribution = page.evaluate("""() => {
         const tally = {};
@@ -174,6 +215,16 @@ def check(page):
     page.get_by_role("button", name="結果をシェア").click()
     expect(page.get_by_role("status")).to_contain_text("結果をコピーしました")
     assert "元代表取締役" in page.evaluate("navigator.clipboard.readText()")
+    card = page.locator("[data-share-image]")
+    expect(card).to_be_visible()
+    with page.expect_download() as result_image:
+        page.evaluate("Object.defineProperty(navigator, 'canShare', { value: () => false })")
+        card.click()
+    raw = result_image.value.path().read_bytes()
+    assert raw.startswith(b"\x89PNG\r\n\x1a\n")
+    assert int.from_bytes(raw[16:20], "big") == 900
+    assert int.from_bytes(raw[20:24], "big") == 990
+    expect(page.get_by_role("status")).to_contain_text("結果画像をダウンロード")
     page.get_by_role("button", name="もう一度プレイ").click()
     expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
 
@@ -191,7 +242,7 @@ def check(page):
         nextPhase2(s);
         return s.phase2.ending?.age === 60 && s.phase2.ending.reason === 'age' && phase2Finished(s);
     }""")
-    print("OK B/C、32事件×3選択で両結果、30称号、4つの節目＋早期引退・低幸福度・60歳")
+    print("OK B/C、32事件×3選択で両結果、50称号、4つの節目＋早期引退・低幸福度・60歳")
 
 
 if __name__ == "__main__":
