@@ -111,11 +111,19 @@ function satireEligible(s, event) {
     case 'personal': return founder && personalEventGap(s);
     case 'wealth': return !company && personalEventGap(s) && s.stats.cash - (s.stats.debt ?? 0) >= 10000;
     case 'listed': return Boolean(company?.listed);
-    case 'sold': return !company && history.some(entry => entry.company?.sale) && s.phase2.route !== 'between';
+    case 'sold': return !company && history.some(entry => entry.company?.sale && s.months - entry.month <= 36) &&
+      s.phase2.route !== 'between';
     case 'advisor': return s.phase2.route === 'advisor';
     case 'return': return founder && phase2CompanyHistory(history).length < 10 && history.some(entry => entry.company?.sale);
     default: return false;
   }
+}
+
+function satireSource(s, target) {
+  const activeCompany = phase2CompanyHistory(s.phase2.history);
+  return s.phase2.history.findLast(entry => SATIRE_FOLLOWUPS[entry.eventId]?.includes(target) &&
+    s.months - entry.month <= 48 &&
+    (activeCompany.includes(entry) || entry.company?.sale || ['PS029', 'PS031'].includes(entry.eventId)));
 }
 
 function nextSatireEvent(s, fallback) {
@@ -123,12 +131,9 @@ function nextSatireEvent(s, fallback) {
   const history = s.phase2.history;
   const previous = history.filter(entry => SATIRE_EVENTS[entry.eventId]);
   if (previous.length >= 4 || s.months - (previous.at(-1)?.month ?? -Infinity) < 18) return null;
-  const priorCompany = phase2CompanyHistory(history);
-  const relevant = history.filter(entry => SATIRE_FOLLOWUPS[entry.eventId] && s.months - entry.month <= 48 &&
-    (priorCompany.includes(entry) || entry.company?.sale || ['PS029', 'PS031'].includes(entry.eventId)));
   let candidates = Object.entries(SATIRE_EVENTS).filter(([id, event]) =>
     !previous.some(entry => entry.eventId === id) && satireEligible(s, event));
-  const linked = candidates.filter(([id]) => relevant.some(entry => SATIRE_FOLLOWUPS[entry.eventId].includes(id)));
+  const linked = candidates.filter(([id]) => satireSource(s, id));
   const roll = recoveryRoll(s, s.months, 'satire');
   if (linked.length && roll < 45) candidates = linked;
   else if (roll >= 19) return null;
@@ -138,8 +143,10 @@ function nextSatireEvent(s, fallback) {
 
 function satireOutcome(s, event, choice) {
   const personal = ['child', 'personal', 'wealth'].includes(event.gate);
-  const win = recoveryRoll(s, s.months, choice.id) <
-    (choice.careful ? 66 : 54) + (personal && s.stats.happiness >= 70 ? 8 : 0);
+  const source = satireSource(s, event.id);
+  const preparation = source?.eventOutcome === 'win' ? 10 : source?.eventOutcome === 'loss' ? -8 : 0;
+  const chance = (choice.careful ? 66 : 54) + (personal && s.stats.happiness >= 70 ? 8 : 0) + preparation;
+  const win = recoveryRoll(s, s.months, choice.id) < chance;
   const company = s.company;
   return {
     ...choice, action: 'keep', stat: 'happiness', outcome: win ? 'win' : 'loss',

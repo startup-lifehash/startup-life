@@ -146,6 +146,7 @@ function phase2EventView(s, hasRecap) {
   }).join('');
   const monthsToLaunch = s.phase2.route === 'employee' && event.id !== 'WK006'
     ? phase2EmploymentPeriod(s).remaining : 0;
+  const satireHistory = SATIRE_EVENTS[event.id] ? satireSource(s, event.id) : null;
   const notes = `${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。準備ができれば早めに独立できます。</p>` : ''}
     ${needsPersonalFunds ? `<p class="milestone-context">個人の手元資金 ${phase2LargeMoney(s.stats.cash)}</p>` : ''}
     ${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
@@ -153,6 +154,7 @@ function phase2EventView(s, hasRecap) {
     ${hardThing && hardThingContext(s, hardThing) ? `<p class="milestone-context">${esc(hardThing.note)}</p>` : ''}
     ${event.id === 'HT006' ? `<p class="milestone-context">現条件での創業者の受取見込み ${phase2LargeMoney(
       phase2Statement(s, hardThingChoice(s, event, event.choices[0], event.choices[0].outcomes[0])).company.sale.proceeds)}（税引前）</p>` : ''}
+    ${satireHistory ? `<p class="milestone-context">以前の判断「${esc(recordedPhase2Choice(satireHistory).label)}」</p>` : ''}
     ${customerStrategy ? `<p class="milestone-context">以前の判断「${esc(recordedPhase2Choice(customerStrategy).label)}」</p>` : ''}
     ${!deal && !pendingOffer && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}

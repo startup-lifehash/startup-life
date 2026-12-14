@@ -114,7 +114,7 @@ def check(page):
         const daily = phase2EventById('LC104').choices[0];
         if (phase2Statement(s, daily).elapsedMonths > 6) throw Error('Daily event jumped years');
         for (const age of [40, 50, 60]) {
-            s.months = phase2StartMonth(s) + (age - GROWTH_DATA.settings.graduationAge) * 12 - 1;
+            s.months = PHASE2_DATA.settings.graduationMonth + (age - GROWTH_DATA.settings.graduationAge) * 12 - 1;
             const id = age === 60 ? 'LP010' : 'LP009';
             const event = { id, ...LATER_LIFE_PLANS[id] };
             if (phase2Statement(s, resolvedPhase2Choice(s, event, event.choices[0])).elapsedMonths !== 1) {

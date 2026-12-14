@@ -43,6 +43,7 @@ function endingFacts(s, company) {
     personalCash: s.stats.cash, staffPeak: Math.max(0, ...history.map(entry =>
       Math.max(entry.company?.employees ?? 0, entry.company?.employeesBefore ?? 0))),
     fundsRaised: rounds.reduce((sum, entry) => sum + (entry.company.raised ?? 0), 0),
+    currentStaffPeak: s.company ? Math.max(0, ...phase2CompanyHistory(history).map(entry => entry.company?.employees ?? 0)) : 0,
     founder: s.phase2.route === 'founder',
     reason, sales: sales.length, closures: closures.length, staff: company.employees ?? 0,
     previousSale, bootstrapSale: Boolean(previousSale && !history.slice(
@@ -76,7 +77,7 @@ const LIFE_TITLES = [
   ['会社は100億円。家賃は今月分。', '評価額のニュースには、自分の振込先が載っていなかった。', f => f.majorValuation >= 1000000 && !f.sales && f.personalCash <= 20],
   ['売却のお知らせに返信できない', '先に振り込まれたのは、成功談の取材謝礼だった。', f => f.reason === 'sale' && f.previousSale?.sale.equityValue >= 100000 && f.previousSale.sale.proceeds < 1000],
   ['四度目の開業届', '開業届をつくる手順には、もう人に聞くところがなかった。', f => f.closures >= 3 && f.founder && !f.guaranteeBalance],
-  ['最後の従業員', '全員分の会議を消した。創業当時と同じ人数に戻った。', f => f.staff === 0 && f.staffPeak >= 15 && f.companyCash > 0 && f.founder],
+  ['最後の従業員', '全員分の会議を消した。創業当時と同じ人数に戻った。', f => f.staff === 0 && f.currentStaffPeak >= 15 && f.companyCash > 0 && f.founder],
   ['人生のPMF', '店の予約も会社の入金も、今月は一度で決まった。', f => f.profitable && f.staff <= 14 && f.happiness >= 82 && f.asset >= 1000],
   ['静かなる億万長者', '調達のお知らせは書かなかった。入金予定表はずっと更新していた。', f => f.rounds === 0 && f.asset >= 10000 && f.happiness >= 65 && !f.sales],
   ['資料だけ先に上場', '監査の確認事項が、会社の歴史より長くなった。', f => !f.listed && f.eventIds.has('PS028') && f.staff >= 50],
