@@ -34,7 +34,16 @@ function endingFacts(s, company) {
   const reason = s.phase2.ending?.reason ?? 'age';
   const previousSale = sales.at(-1)?.company;
   const rounds = history.filter(entry => entry.company?.raised);
+  const eventIds = new Set(history.map(entry => entry.eventId));
+  const choices = new Set(history.map(entry => entry.choiceId));
   return {
+    eventIds, choices, recovered: closures.length > 0 && Boolean(s.company),
+    studentDebt: Math.max(0, (s.stats.debt ?? 0) - phase2GuaranteeBalance(s)),
+    profitable: Boolean(s.company && phase2OperatingBalance(s.company) > 0),
+    personalCash: s.stats.cash, staffPeak: Math.max(0, ...history.map(entry =>
+      Math.max(entry.company?.employees ?? 0, entry.company?.employeesBefore ?? 0))),
+    fundsRaised: rounds.reduce((sum, entry) => sum + (entry.company.raised ?? 0), 0),
+    founder: s.phase2.route === 'founder',
     reason, sales: sales.length, closures: closures.length, staff: company.employees ?? 0,
     previousSale, bootstrapSale: Boolean(previousSale && !history.slice(
       history.findLastIndex(entry => entry.company?.closing ||
@@ -64,6 +73,26 @@ const LIFE_TITLES = [
   ['ユニコーン創業者', '評価額の桁が増えた。精算書の行数も増えた。', f => f.majorValuation >= 10000000],
   ['株主のための人生', '売却額の見出しは大きい。分配表の自分の行は小さい。', f => f.sales && f.share < 30],
   ['連続起業家', '次の会社名は、もうドメインだけ取ってある。', f => f.sales >= 2],
+  ['会社は100億円。家賃は今月分。', '評価額のニュースには、自分の振込先が載っていなかった。', f => f.majorValuation >= 1000000 && !f.sales && f.personalCash <= 20],
+  ['売却のお知らせに返信できない', '先に振り込まれたのは、成功談の取材謝礼だった。', f => f.reason === 'sale' && f.previousSale?.sale.equityValue >= 100000 && f.previousSale.sale.proceeds < 1000],
+  ['四度目の開業届', '開業届をつくる手順には、もう人に聞くところがなかった。', f => f.closures >= 3 && f.founder && !f.guaranteeBalance],
+  ['最後の従業員', '全員分の会議を消した。創業当時と同じ人数に戻った。', f => f.staff === 0 && f.staffPeak >= 15 && f.companyCash > 0 && f.founder],
+  ['人生のPMF', '店の予約も会社の入金も、今月は一度で決まった。', f => f.profitable && f.staff <= 14 && f.happiness >= 82 && f.asset >= 1000],
+  ['静かなる億万長者', '調達のお知らせは書かなかった。入金予定表はずっと更新していた。', f => f.rounds === 0 && f.asset >= 10000 && f.happiness >= 65 && !f.sales],
+  ['資料だけ先に上場', '監査の確認事項が、会社の歴史より長くなった。', f => !f.listed && f.eventIds.has('PS028') && f.staff >= 50],
+  ['定例の指名打者', '報告書の送信先はいくつもあった。顧客の連絡先は一行だった。', f => f.eventIds.has('SA006') && f.rounds >= 2 && f.happiness <= 43],
+  ['最終選考は取締役会', '自分を採用した日より、自分の権限を説明する日のほうが長かった。', f => f.hiredCeo && f.choices.has('LP007-C01')],
+  ['受託からの黒字化', '作業一式と書いた請求書が、最初の社員の給料になった。', f => f.choices.has('FD005-C02') && f.profitable && f.staff >= 2 && f.staff < 15 && f.rounds === 0],
+  ['称号より先に請求書', '受賞歴は更新しなかった。振込先だけは変えずに済んだ。', f => f.eventIds.has('SA001') && f.asset >= 1000 && f.rounds === 0],
+  ['休日の窓口は閉じました', '取引先は月曜まで待ってくれた。自分も待てるようになった。', f => f.eventIds.has('PS007') && f.happiness >= 75 && f.staff < 50],
+  ['晩年に初めての休日出勤なし', '子どもに、今日は仕事しないのかと聞かれた。答えはその場で決まった。', f => f.eventIds.has('SA017') && f.happiness >= 65],
+  ['競合ではなく元社員です', '会社案内を見比べた。連絡先が変わった人の名前は、どちらにも載っていた。', f => f.eventIds.has('PS021') && f.recovered],
+  ['個人の屋号、法人並みの入金', '見積書の肩書きは空欄だった。毎月の振込額は空欄にならなかった。', f => f.founder && !f.sales && f.staff === 0 && f.choices.has('LP009-C02') && f.asset >= 1800],
+  ['取引先が先、肩書きは後', '会社名より先に、昔の発注先から年末の挨拶が来た。', f => f.choices.has('LP011-C01') && f.closures && f.happiness >= 68],
+  ['赤字より遅い稟議', '承認期限を過ぎても、赤字のほうは毎月更新された。', f => f.eventIds.has('SA024') && !f.profitable && f.staff >= 50],
+  ['前職は前回売った会社', '新しい会社の自己紹介から、前の売却額を三度消した。', f => f.eventIds.has('SA025') && f.sales === 1 && f.founder],
+  ['週二日の起業家育成', '経験を話した回より、取引先を一件つないだ日のほうが喜ばれた。', f => f.advisor && f.eventIds.has('SA023')],
+  ['奨学金の引落日は変わらない', '会社の口座はなくなった。学生時代の口座はそのままだった。', f => f.closures > 0 && f.studentDebt > 0 && f.guaranteeBalance === 0 && f.asset < 200],
   ['若き億万長者', '同期の昇進祝いは、今回は全部出した。', f => f.age < 30 && f.asset >= 10000],
   ['ブートストラップの神', '株主向けの報告書は、最後まで自分宛てだった。', f => f.bootstrapSale && f.asset >= 10000],
   ['上場記念日', '鐘を鳴らした翌朝、決算説明の下書きが届いた。', f => f.reason === 'ipo' && f.happiness >= 50],
@@ -88,3 +117,17 @@ const LIFE_TITLES = [
   ['法人番号のない商売', '屋号がなくても、入金通知には名前が出る。', f => f.staff === 0 && f.customer],
   ['最終営業日', '明日の予定表に、定例は入っていない。', () => true],
 ];
+
+function endingCareerFact(facts) {
+  if (facts.previousSale) {
+    const sale = facts.previousSale.sale;
+    if (Number.isFinite(sale.equityValue) && Number.isFinite(sale.proceeds)) {
+      return '最後の売却 ' + phase2LargeMoney(sale.equityValue) +
+        '／本人の受取 ' + phase2LargeMoney(sale.proceeds) + '（税引前）';
+    }
+    return '売却した会社 ' + facts.sales + '社';
+  }
+  if (facts.closures) return '清算した会社 ' + facts.closures + '社';
+  if (facts.fundsRaised) return '累計調達 ' + phase2LargeMoney(facts.fundsRaised) + '／最多従業員 ' + facts.staffPeak + '人';
+  return facts.choices.has('FD005-C02') ? '受託の仕事から有料の試験導入を獲得' : '';
+}

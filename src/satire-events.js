@@ -45,7 +45,7 @@ const SATIRE_EVENTS = Object.fromEntries([
   ['SA015', '家族という件名の人員削減案', '人事から削減案が来た。対象者の一覧は、創業記念の「家族写真」と同じ並び順だった。', 'managers',
     ['役員の費用も含め、先に代替策を出す', '役員報酬と一部の外注費を見直し、削減は延期できた。', '削減を延期した。人事には、次回までに対象を広げる宿題が残った。'],
     ['本人への説明と再就職支援を固める', '対象者が同報メールで知る事態は避けた。相談窓口を先に開けられた。', '窓口は開けた。案内役の担当者も一覧に入っていた。']],
-  ['SA016', '同窓会で見た二種類のローン', '大手に就職した友人は家のローンを組んだ。今日は自分が会社に貸したお金の返済日だった。', 'founder',
+  ['SA016', '同窓会で見た二種類のローン', '大手に就職した友人は家のローンを組んだ。自分は会社の支払日を確認していた。', 'founder',
     ['個人の支払い余力を先に確保する', '会社の予算と家の予定を分け、生活費を立て替える回数を減らした。', '会社の支払日をずらした。自宅の払込日は動かなかった。'],
     ['取引先との条件を組み直す', '分割の検収で、家の支払いより先に振込みが来た。', '先払いは断られた。同窓会の会費はその日に払った。']],
   ['SA017', '子どもの作文に出てくる職業', '子どもの作文には、仕事をしている自分が登場する。場所は家。いっしょにしていることは書いてなかった。', 'child',
@@ -107,9 +107,9 @@ function satireEligible(s, event) {
     case 'managers': return staff >= 15;
     case 'large': return staff >= 50;
     case 'board': return company?.seedFunded && company.ownershipPct <= 55;
-    case 'child': return founder && history.some(entry => entry.lifeSignal === 'child');
+    case 'child': return founder && personalEventGap(s) && history.some(entry => entry.lifeSignal === 'child');
     case 'personal': return founder && personalEventGap(s);
-    case 'wealth': return !company && s.stats.cash - (s.stats.debt ?? 0) >= 10000;
+    case 'wealth': return !company && personalEventGap(s) && s.stats.cash - (s.stats.debt ?? 0) >= 10000;
     case 'listed': return Boolean(company?.listed);
     case 'sold': return !company && history.some(entry => entry.company?.sale) && s.phase2.route !== 'between';
     case 'advisor': return s.phase2.route === 'advisor';

@@ -317,7 +317,7 @@ function retirementView(s) {
   const listings = history.filter(entry => entry.company?.round === 'ipo').length;
   const sales = history.filter(entry => entry.company?.sale).length;
   const closures = history.filter(entry => entry.company?.closing).length;
-  const successor = history.some(entry => recordedPhase2Choice(entry).action === 'delegate');
+  const successor = history.some(entry => !entry.company?.departure && recordedPhase2Choice(entry).action === 'delegate');
   const setbacks = history.filter(entry => RECOVERY_DATA.events[entry.eventId] || HARD_THINGS_DATA.events[entry.eventId] || PRESSURE_EVENTS[entry.eventId] || SATIRE_EVENTS[entry.eventId]);
   const lifeChoices = history.filter(entry => ['LF001', 'LF002', 'LC104', 'LC106'].includes(entry.eventId));
   const careerRows = [
@@ -344,6 +344,15 @@ function retirementView(s) {
   }[reason];
   const artwork = `assets/endings/${reason === 'strain' ? 'fire' : reason}.png`;
   const shareText = `${title}｜${facts.age}歳・${label}｜個人の純資産 ${phase2Balance(personalAssets)}｜幸福度 ${facts.happiness}/100`;
+  const careerFact = endingCareerFact(facts);
+  const companyRows = [
+    ['会社の現金', company.cash === null ? '—' : phase2Balance(company.cash)],
+    ['従業員数', company.employees === null ? '—' : String(company.employees) + '人'],
+  ];
+  const shareCard = { title, line, age: facts.age, label, artwork, careerFact,
+    timing: company.timing,
+    values: [...companyRows, ['個人の純資産', phase2Balance(personalAssets)], ['幸福度', facts.happiness + ' / 100']],
+  };
   const score = facts.happiness;
   return `<section class="panel phase2-panel illustrated-event retirement-panel">
     ${scene('ending', artwork, { fallback: 'assets/events/RT001.png' })}
@@ -351,12 +360,10 @@ function retirementView(s) {
       <h2 tabindex="-1">${esc(title)}</h2>
       <p class="retirement-outcome">${esc(facts.age)}歳・${esc(label)}</p>
       <p class="ending-line">${esc(line)}</p>
+      ${careerFact ? `<p class="meta">${esc(careerFact)}</p>` : ''}
       <h3 class="retirement-metric-heading">${esc(company.timing)}</h3>
       <dl class="retirement-metrics retirement-company" aria-label="会社の結果">
-        ${phase2Rows([
-          ['会社の現金', company.cash === null ? '—' : phase2Balance(company.cash)],
-          ['従業員数', company.employees === null ? '—' : `${esc(company.employees)}人`],
-        ])}
+        ${phase2Rows(companyRows.map(([label, value]) => [label, esc(value)]))}
       </dl>
       <dl class="retirement-metrics retirement-personal">
         ${phase2Rows([
@@ -366,6 +373,7 @@ function retirementView(s) {
       </dl>
       <div class="actions">${btn('もう一度プレイ', 'primary')}
         <button type="button" data-share-result="${esc(shareText)}">結果をシェア</button>
+        <button type="button" data-share-image="${esc(JSON.stringify(shareCard))}">結果画像を共有</button>
       </div>
       <p class="meta" role="status" data-share-status></p>
       <details class="retirement-record">
@@ -410,6 +418,10 @@ function renderPhase2(s) {
     if (finish) finish.onclick = () => showScreen(() => advance(() => finishLife(s, lifeEndingOffer(s).reason)), true);
   } else {
     for (const button of app.querySelectorAll('.phase2-panel button')) {
+      if (button.hasAttribute('data-share-image')) {
+        bindShareCard(button, app.querySelector('[data-share-status]'));
+        continue;
+      }
       if (button.hasAttribute('data-share-result')) {
         button.onclick = async () => {
           const text = `${button.dataset.shareResult}
@@ -432,4 +444,85 @@ ${location.origin}${location.pathname}`;
         : () => showScreen(() => advance(() => state = profile(newSeed())));
     }
   }
+}
+
+function drawShareCard(card, image) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 900;
+  canvas.height = 990;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#252038';
+  ctx.fillRect(0, 0, 900, 990);
+  const text = (value, x, y, size, color, weight = 700) => {
+    ctx.font = weight + ' ' + size + 'px sans-serif';
+    ctx.fillStyle = color;
+    ctx.fillText(value, x, y);
+  };
+  const wrap = (value, x, y, size, color, weight) => {
+    ctx.font = weight + ' ' + size + 'px sans-serif';
+    let line = '';
+    for (const char of value) {
+      if (line && ctx.measureText(line + char).width > 760) {
+        text(line, x, y, size, color, weight);
+        y += size + 8;
+        line = '';
+      }
+      line += char;
+    }
+    if (line) text(line, x, y, size, color, weight);
+    return y + size + 8;
+  };
+  text('起業家人生', 52, 64, 38, '#ffcb69');
+  text(card.age + '歳・' + card.label, 52, 111, 26, '#f4d5b9');
+  if (image?.naturalWidth) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(image, 52, 139, 796, 372);
+  } else {
+    ctx.fillStyle = '#494264';
+    ctx.fillRect(52, 139, 796, 372);
+  }
+  const afterTitle = wrap(card.title, 52, 580, 42, '#ffcb69', 800);
+  wrap(card.line, 52, afterTitle + 10, 24, '#fff0dc', 500);
+  if (card.careerFact) wrap(card.careerFact, 52, 717, 19, '#f4d5b9', 700);
+  text(card.timing, 52, 758, 20, '#f4d5b9', 500);
+  card.values.forEach(([label, value], i) => {
+    const x = 52 + (i % 2) * 404;
+    const y = 780 + Math.floor(i / 2) * 88;
+    ctx.fillStyle = '#f3dfc9';
+    ctx.fillRect(x, y, 386, 76);
+    text(label, x + 16, y + 26, 19, '#524462', 700);
+    ctx.font = '800 29px sans-serif';
+    text(value, x + 16, y + 60, Math.min(29, Math.floor(29 * 353 / Math.max(353, ctx.measureText(value).width))), '#252038', 800);
+  });
+  text('startup-lifehash.github.io/startup-life/', 52, 960, 19, '#f4d5b9', 500);
+  return canvas;
+}
+
+function bindShareCard(button, status) {
+  const card = JSON.parse(button.dataset.shareImage);
+  const image = new Image();
+  let file;
+  const prepare = () => {
+    drawShareCard(card, image).toBlob(blob => {
+      if (blob) file = new File([blob], 'startup-life.png', { type: 'image/png' });
+    }, 'image/png');
+  };
+  image.onload = prepare;
+  image.onerror = prepare;
+  image.src = card.artwork;
+  button.onclick = async () => {
+    try {
+      if (file && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ title: '起業家人生', files: [file] });
+        return;
+      }
+      const anchor = document.createElement('a');
+      anchor.download = 'startup-life.png';
+      anchor.href = drawShareCard(card, image).toDataURL('image/png');
+      anchor.click();
+      status.textContent = '結果画像をダウンロードしました。';
+    } catch (error) {
+      if (error.name !== 'AbortError') status.textContent = '画像を共有できませんでした。テキストの共有も使えます。';
+    }
+  };
 }
