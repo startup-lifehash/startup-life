@@ -67,6 +67,8 @@ def check(page):
             }
         }
         for (const [id, event] of Object.entries(PRESSURE_EVENTS)) {
+            const copy = new Set(event.choices.flatMap(choice => [choice.win, choice.loss]));
+            if (copy.size !== 6 || copy.has(undefined)) throw Error('Shared result copy: ' + id);
             for (const choice of event.choices) {
                 const outcomes = new Set();
                 for (let seed = 1; seed <= 160; seed++) {
@@ -74,6 +76,10 @@ def check(page):
                     s.company.valuation = 2500000;
                     const c = pressureOutcome(s, {...event, id}, choice);
                     outcomes.add(c.outcome);
+                    if (c.result !== (c.outcome === 'win' ? choice.win : choice.loss)) throw Error('Wrong result copy');
+                    if (id === 'PS009' && phase2Statement(s, c).company.employees !== s.company.employees -
+                        (choice.id === 'PS009-C02' && c.outcome === 'win' ? 1 : 2)) throw Error('Wrong headcount');
+                    if (choice.id === 'PS028-C01' && !c.cancelIpo) throw Error('Listing retained after withdrawal');
                     if (!Number.isFinite(phase2Statement(s, c).personal.after)) throw Error('Bad cash: ' + id);
                 }
                 if (outcomes.size !== 2) throw Error('Deterministic: ' + choice.id);

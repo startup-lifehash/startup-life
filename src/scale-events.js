@@ -110,27 +110,39 @@ function nextPressureEvent(s, fallback) {
   return privateEvents[Math.floor(recoveryRoll(s, s.months, 'private-pressure-pick') * privateEvents.length / 100)]?.[0] ?? null;
 }
 
+function pressureStaffLoss(eventId, choiceId, win) {
+  if (eventId === 'PS009') return win && choiceId === 'PS009-C02' ? 1 : 2;
+  if (eventId === 'PS021') return win ? 2 : 4;
+  return 0;
+}
+
 function pressureOutcome(s, event, choice) {
   const context = pressureContext(s);
   const company = s.company;
   const privateEvent = event.prerequisite === 'private';
   const risk = privateEvent ? Math.min(20, context.neglected * 5) :
     context[event.prerequisite] ? 10 : 0;
-  const chance = [68, 58, 48][choice.approach] - risk;
+  const preparation = privateEvent && s.phase2.history.some(entry =>
+    ['delegated', 'boundary'].includes(entry.lifeSignal)) ? 8 : 0;
+  const chance = Math.max(20, Math.min(85, choice.chance + preparation - risk));
   const win = recoveryRoll(s, s.months, choice.id) < chance;
+  const staffLoss = pressureStaffLoss(event.id, choice.id, win);
   const downRound = event.id === 'PS027' && choice.approach === 1 && win;
   const dismissed = event.id === 'PS025' && !win;
-  const auditCancelled = event.id === 'PS028' && !win;
+  const auditCancelled = event.id === 'PS028' && (choice.id === 'PS028-C01' || !win);
   const operatingCost = Math.max(0, (company?.monthlyExpense ?? 0) - (company?.lastFounderPay ?? 0));
   const adjustedCost = privateEvent ? operatingCost : operatingCost * (win ? [1.04, 1.02, 0.96][choice.approach] : 1.12);
   return {
     ...choice, action: dismissed ? 'delegate' : 'keep', effect: dismissed ? 'oust' : 'pressure',
-    outcome: win ? 'win' : 'loss', result: event[win ? 'good' : 'bad'],
+    outcome: win ? 'win' : 'loss', result: win ? choice.win : choice.loss,
     stat: 'happiness', delta: win ? 4 : -([8, 11, 15][choice.approach]),
     personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,
     companyRevenue: (company?.monthlyRevenue ?? 0) * (privateEvent ? 1 : win ? 1.04 : 0.84),
     companyExpense: phase2Round(adjustedCost), cancelIpo: auditCancelled,
-    ...(privateEvent && !win ? { lifeSignal: 'boundaryLoss' } : {}),
+    ...(staffLoss ? { staffLoss } : {}),
+    ...(privateEvent ? {
+      lifeSignal: win ? ['boundary', 'delegated', 'workFirst'][choice.approach] : 'boundaryLoss',
+    } : {}),
     ...(downRound ? { raise: Math.round(company.valuation / 10), preMoney: Math.round(company.valuation / 2) } : {}),
   };
 }

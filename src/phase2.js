@@ -435,6 +435,7 @@ function phase2StaffAfter(s, event, choice) {
   const scale = phase2GrowthScale(s.company, choice);
   const staffingBudget = estimatedEmployees(choice.companyExpense);
   const { minimumTeam, managerTeam } = CAREER_LIFE_DATA.settings;
+  if (choice.staffLoss) return Math.max(0, employees - choice.staffLoss);
   if (event.id === 'HT007' && choice.outcome === 'loss') return Math.floor(employees / 2);
   if (['shrink', 'rescueShrink', 'stepDownShrink', 'ipoCancel'].includes(choice.effect) ||
       ['GR003-C03', 'OR001-C03'].includes(choice.id)) {
