@@ -12,9 +12,17 @@ function careerLifeEventId(s, fallback) {
   const pickEvent = (group, seen) => {
     const eligible = Object.entries(events).filter(([id, event]) =>
       event.group === group && event.age <= age && !seen.some(entry => entry.eventId === id) &&
+      (id !== 'SU004' || age < 24) &&
+      (id !== 'SU008' || careerLifeHasOptions(s)) &&
+      (id !== 'SU012' || s.flags.side_business || phase2HasCustomer(s)) &&
+      (id !== 'SU009' || !s.flags.cofounder_agreed) &&
       (!event.condition || pastSignal(event.condition)));
     if (!eligible.length) return fallback;
-    return eligible[Math.floor(draw('career-life-' + group) * eligible.length / 100)][0];
+    const pool = group !== 'startup' ? eligible : eligible.flatMap(item => {
+      const weight = { SU004: 3, SU005: 3, SU008: 12, SU009: 4, SU010: 4, SU011: 2, SU012: 3 };
+      return Array(weight[item[0]] ?? 1).fill(item);
+    });
+    return pool[Math.floor(draw('career-life-' + group) * pool.length / 100)][0];
   };
   const workingYear = employee ? Math.floor(phase2EmploymentPeriod(s).elapsed / 12) : -1;
   if (employee && workplace && fallback === 'WK003' && workHistory.length <= workingYear &&
@@ -59,9 +67,12 @@ function careerLifeChoice(s, event, choice) {
   const delta = success ? choice.winDelta : choice.lossDelta;
   const extraStrain = privateEvent && peopleImpact && choice.lifeSignal === 'workFirst' ? Math.min(6, pastWorkFirst * 2) : 0;
   const leaving = choice.lifeSignal === 'layoff';
+  const missingPay = event.id === 'SU011';
   const payout = choice.lifeSignal === 'payout' && success && careerLifeHasOptions(s);
-  const holding = choice.lifeSignal === 'payout'
-    ? (payout ? '保有していたストックオプションの精算が確定した。' : '今回の現金受取はなかった。') : '';
+  const holding = event.id === 'SU008' && choice.lifeSignal !== 'payout'
+    ? (success ? choice.win : choice.loss) + ' 株式報酬は現金化しなかった。'
+    : choice.lifeSignal === 'payout'
+    ? (payout ? `ストックオプションが換金され、個人の口座に${settings.optionPayout}万円が入った。` : choice.loss) : '';
   const operatingExpense = Math.max(0, (company?.monthlyExpense ?? 0) - (company?.lastFounderPay ?? 0));
   const revenueFactor = company && ['PL007', 'PL009'].includes(event.id) && !success ? 0.92 : 1;
   return {
@@ -71,7 +82,20 @@ function careerLifeChoice(s, event, choice) {
     delta: delta - extraStrain,
     happinessDelta: wellbeingStat(choice.stat) === 'happiness' ? 0 : (success ? 3 : -3) - extraStrain,
     outcome: success ? 'win' : 'loss',
-    personBonus: payout ? settings.optionPayout : leaving && success ? 30 : 0,
+    sideBusiness: success && choice.lifeSignal === 'trial',
+    ...(event.id === 'SU012' && choice.id === 'SU012-C01' && !success ? { oneOffCost: 8 } : {}),
+    personBonus: missingPay ? (success && choice.id === 'SU011-C01' ? 12 : 0) : payout ? settings.optionPayout : leaving && success ? 30 : 0,
+  };
+}
+
+// Only the first venture after this job benefits from the promises made at work.
+function startupPromises(s) {
+  const history = phase2CompanyHistory(s.phase2.history);
+  const won = id => history.some(entry => entry.choiceId === id && entry.eventOutcome === 'win');
+  return {
+    partner: won('SU009-C01') || won('SU011-C02'),
+    backer: won('SU010-C01'),
+    spinout: won('SU005-C01') && !history.some(entry => entry.eventId === 'FD004' || entry.company),
   };
 }
 
@@ -79,7 +103,7 @@ function careerLifeHasOptions(s) {
   if (s.employer !== 'スタートアップ' || s.phase2.route !== 'employee') return false;
   const start = phase2CareerStartMonth(s);
   const latest = s.phase2.history.findLast(entry => entry.month >= start && ['options', 'payout'].includes(entry.lifeSignal));
-  return latest?.lifeSignal === 'options';
+  return latest?.lifeSignal === 'options' && !s.phase2.history.some(entry => entry.month >= start && entry.eventId === 'SU008');
 }
 
 function phase2LivingCost(s, months) {

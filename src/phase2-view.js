@@ -150,7 +150,14 @@ function phase2EventView(s, hasRecap) {
   const affected = hardThing || CAREER_LIFE_DATA.events[event.id] || PRESSURE_EVENTS[event.id] || SATIRE_EVENTS[event.id];
   const bonus = wellbeingBonus(s);
   const mood = affected && bonus ? `<p class="milestone-context">幸福度 ${esc(s.stats.happiness)}｜${bonus > 0 ? '余裕あり' : '消耗中'}・成功率補正 ${bonus > 0 ? '+' : ''}${bonus}ポイント</p>` : '';
-  const notes = `${mood}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。準備ができれば早めに独立できます。</p>` : ''}
+  const promises = startupPromises(s);
+  const benefits = [
+    promises.partner && !s.company && '共同創業の約束あり・設立時に有料導入',
+    promises.backer && !s.company?.seedFunded && '投資家の推薦あり・シード審査で有利',
+    promises.spinout && !s.company && '独立後の保守案件あり',
+  ].filter(Boolean);
+  const support = benefits.length ? `<p class="milestone-context">${benefits.join(' ／ ')}</p>` : '';
+  const notes = `${support}${mood}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。準備ができれば早めに独立できます。</p>` : ''}
     ${needsPersonalFunds ? `<p class="milestone-context">個人の手元資金 ${phase2LargeMoney(s.stats.cash)}</p>` : ''}
     ${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
     ${varietyExperience(s, VARIETY_DATA.events[event.id]) ? `<p class="milestone-context">${esc(event.experienceNote)}</p>` : ''}

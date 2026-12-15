@@ -132,6 +132,33 @@ function measure() {
     assert.ok(wins(70) > wins(40) && wins(40) > wins(19));
   }
 
+  if (!reportOnly) {
+    const s = profile(42);
+    s.career = 'EMPLOYEE';
+    s.employer = 'スタートアップ';
+    s.screen = 'ending';
+    s.stats.cash = 150;
+    startPhase2(s);
+    const won = choiceId => ({ eventId: choiceId.split('-')[0], choiceId, eventOutcome: 'win', month: s.months });
+    s.phase2.history.push(won('SU009-C01'), won('SU010-C01'), won('SU005-C01'));
+    phase2ApplyCareer(s, {id: 'WK006-C02', action: 'independent'});
+    s.phase2.history.push(won('WK006-C02'));
+    const offer = phase2Event(s);
+    assert.equal(offer.title, '前職から最初の発注書');
+    const contract = JSON.parse(JSON.stringify(s));
+    choosePhase2(contract, 'FD004-C01');
+    assert.ok(contract.phase2.history.at(-1).personal.income >= 35);
+    assert.ok(!startupPromises(contract).spinout);
+    choosePhase2(s, 'FD004-C03');
+    assert.equal(s.company.cofounder, 'active');
+    assert.equal(s.company.employees, 0);
+    assert.equal(s.company.monthlyRevenue, 6);
+    assert.equal(seedDeclineChance(s, {action: 'fund'}), 8);
+    s.phase2.history.push({...won('CO002-C04'), company: {closing: true}});
+    assert.ok(!Object.values(startupPromises(s)).some(Boolean));
+    assert.equal(seedDeclineChance(s, {action: 'fund'}), 20);
+  }
+
   for (const growth of [false, true]) {
     const runs = Array.from({length: 500}, (_, i) => play(Math.imul(2654435761, i + 1) >>> 0, growth));
     const sum = (key) => runs.reduce((total, run) => total + run[key], 0);
