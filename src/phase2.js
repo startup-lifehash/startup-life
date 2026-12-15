@@ -219,11 +219,18 @@ function riskySeedApplication(s, choice) {
 function seedDeclineChance(s, choice) {
   if (choice.action !== 'fund') return 0;
   const { seedDefaultDeclineChance, seedRiskDeclineChance, seedProvenDeclineChance } = RECOVERY_DATA.settings;
-  if (riskySeedApplication(s, choice)) return seedRiskDeclineChance;
-  return s.company?.retentionConfirmed ? seedProvenDeclineChance : seedDefaultDeclineChance;
+  const chance = riskySeedApplication(s, choice) ? seedRiskDeclineChance
+    : s.company?.retentionConfirmed ? seedProvenDeclineChance : seedDefaultDeclineChance;
+  return startupPromises(s).backer ? Math.max(4, chance - 12) : chance;
 }
 
 function resolvedPhase2Choice(s, event, choice) {
+  if (choice.id === 'FD004-C03' && startupPromises(s).partner) {
+    return { ...choice, companyRevenue: 6, launchResult: '共同創業者が試作を仕上げ、設立月から有料の試験導入が決まった。社員はまだゼロ。創業者は二人。' };
+  }
+  if (choice.id === 'FD004-C01' && startupPromises(s).spinout) {
+    return { ...choice, personBonus: 35, result: '前職から引き継いだ保守の初回分が入金された。発注元の担当者欄には、昨日までの上司の名前がある。' };
+  }
   if (event.id === 'PF001') return {
     ...choice, usesCurrentAccounts: true,
     companyRevenue: s.company.monthlyRevenue * (choice.id === 'PF001-C02' ? 0.8 : 1),
@@ -347,6 +354,12 @@ function phase2Event(s) {
     id = promotion ? 'WK005' : growthEventId(s) ?? (decisions === 0 ? 'WK001' : decisions === 1 ? 'WK002' : 'WK003');
   } else {
     id = laterLifeEventId(s) ?? listingEventId(s) ?? (decisions === 0 ? 'FD001' : decisions < 3 ? 'FD002' : 'FD004');
+  }
+  if (id === 'FD004' && startupPromises(s).spinout) {
+    const event = phase2EventById(id);
+    return { ...event, id, title: '前職から最初の発注書',
+      text: '独立後に引き継ぐ約束だった保守の依頼が届いた。返答期限は今日。他の仕事や法人設立を優先すれば、この発注は流れる。',
+      choices: event.choices.map(c => c.id === 'FD004-C01' ? { ...c, label: '個人で初回の保守を受ける' } : c) };
   }
   if (id === 'FD004' && last?.eventId === 'FD004') id = 'FD005';
   id = nextPressureEvent(s, id) ?? careerLifeEventId(s, id);
@@ -712,6 +725,8 @@ function phase2Statement(s, choice) {
 
 function phase2ApplyCareer(s, choice) {
   if (choice.action === 'retire') s.career = 'RETIRED';
+  if (choice.action === 'independent' && (startupPromises(s).partner ||
+    choice.id === 'SU011-C02' && choice.outcome === 'win')) s.flags.cofounder_agreed = true;
   if (choice.sideBusiness) s.flags.side_business = true;
   if (choice.action === 'pilot' || choice.id === 'WK006-C01') s.phase2.hasCustomer = true;
   if (phase2CareerChange(choice)) delete s.phase2.leadsDepartment;
@@ -817,6 +832,8 @@ function choosePhase2(s, id, investorChoiceId) {
     eventId: event.id,
     ...(event.title !== phase2EventById(event.id).title ? { eventTitle: event.title } : {}),
     choiceId: id,
+    ...(choice.launchResult ? { teamChoice: { label: selected.label, result: choice.launchResult } } : {}),
+    ...(choice.id === 'FD004-C01' && choice.personBonus ? { teamChoice: { label: selected.label, result: choice.result } } : {}),
     ...(event.teamCopy && event.smallTeam.choices[id]
       ? { teamChoice: { label: selected.label, result: selected.result } } : {}),
     ...(investorChoiceId ? { investorChoiceId } : {}),

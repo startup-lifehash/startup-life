@@ -93,7 +93,7 @@ def check(page):
         [k, Math.round(x.toSorted((a,b) => a-b)[Math.floor(x.length/2)])]));
       return { work: [...observed], private: [...privateSeen], budget };
     }""")
-    assert len(result["work"]) == 16, result
+    assert len(result["work"]) == 20, result
     assert len(result["private"]) >= 11, result
     assert 70 <= result["budget"]["startup"] <= 120 < result["budget"]["large"] <= 210, result
     print("OK 680通りの就職と600通りの起業と子どもの後日談の条件を確認。3年の現金増加中央値（万円）", result["budget"])
@@ -114,17 +114,17 @@ def check(page):
           render();
           const event = phase2Event(s);
           if (event.group !== group) throw Error('Workplace event missing');
-          return event.id;
+          return [event.id, event.art ?? `assets/events/${event.id}.png`];
         }""", [group, employer])
         expect(page.get_by_text("年換算の手取り", exact=True)).to_be_visible()
         expect(page.get_by_text("幸福度", exact=True)).to_be_visible()
         page.wait_for_function("""id => {
           const image = document.querySelector(".illustrated-event .event-scene img");
-          return image?.getAttribute("src").includes(id + ".png") && image.naturalWidth === 480;
+          return image?.getAttribute("src").includes(id[1]) && image.naturalWidth === 480;
         }""", arg=image)
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         page.locator("[data-phase2-choice]").first.click()
-        assert page.evaluate("(id) => state.phase2.history.at(-1).eventId === id", image)
+        assert page.evaluate("(id) => state.phase2.history.at(-1).eventId === id", image[0])
     print("OK 320pxで勤務先ごとのイベント、手取り・幸福度と挿絵を確認")
 
 

@@ -17,14 +17,14 @@
   <script src="src/variety-data.js?v=event-variety"></script>
   <script src="src/hard-things-data.js?v=company-size"></script>
   <script src="src/hard-things.js?v=balance-context"></script>
-  <script src="src/career-life-data.js?v=career-life"></script>
-  <script src="src/career-life.js?v=balance-context"></script>
+  <script src="src/career-life-data.js?v=startup-launch"></script>
+  <script src="src/career-life.js?v=startup-launch"></script>
   <script src="src/pressure-data.js?v=satire-branches"></script>
   <script src="src/scale-events.js?v=balance-context"></script>
   <script src="src/life-ending.js?v=ending-cards"></script>
   <script src="src/satire-events.js?v=balance-context"></script>
-  <script src="src/phase2.js?v=balance-context"></script>
-  <script src="src/phase2-view.js?v=balance-context"></script>
+  <script src="src/phase2.js?v=startup-launch"></script>
+  <script src="src/phase2-view.js?v=startup-launch"></script>
 </head>
 <body>
 <div class="wrap">
@@ -417,6 +417,7 @@ function eventOptions(e, continuingStartup, context) {
       <span>${esc(choiceLabel(c.choice_id, c.label, continuingStartup))}</span>
       <em aria-hidden="true">›</em>
     </button>`).join('');
+  const routes = e.event_id === 'ST009' ? '<p class="milestone-context">大手なら独立資金を貯めやすい。スタートアップなら共同創業や出資の縁も。給料日に社長がいれば、の話だ。</p>' : '';
   const contextNote = context ? `<p class="milestone-context">${esc(context)}</p>` : '';
   if (continuingStartup) {
     const employment = choices.filter(c => ['ST009-C01', 'ST009-C02'].includes(c.choice_id));
@@ -424,11 +425,11 @@ function eventOptions(e, continuingStartup, context) {
     return `<p class="event-text">卒業が近づいた。在学中に始めた事業の検証を、ここからどう続ける？</p>${contextNote}
       <div class="options">${buttons(startup)}</div>
       <details class="career-alternatives">
-        <summary>方針を変えて就職を考える</summary>
+        <summary>方針を変えて就職を考える</summary>${routes}
         <div class="options">${buttons(employment, startup.length)}</div>
       </details>`;
   }
-  return `<p class="event-text">${esc(e.description)}</p>${contextNote}<div class="options">${buttons(choices)}</div>`;
+  return `<p class="event-text">${esc(e.description)}</p>${contextNote}${routes}<div class="options">${buttons(choices)}</div>`;
 }
 
 function renderEvent(s) {
