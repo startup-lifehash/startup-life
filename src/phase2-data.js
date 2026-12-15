@@ -348,8 +348,8 @@ const PHASE2_DATA = {
         },
         {
           "id": "FD005-C02",
-          "label": "同じ作業を製品にして、有料で試してもらう",
-          "result": "請求書の品名から「作業一式」を消した。今回は製品名で入金があった。",
+          "label": "集計用のひな形を作り、有料で試してもらう",
+          "result": "請求書の品名から「作業一式」を消した。今回は集計用のひな形に値段がついた。",
           "personIncome": 0,
           "personExpense": 0,
           "capital": 0,
@@ -444,9 +444,28 @@ const PHASE2_DATA = {
         }
       ]
     },
+    "PF001": {
+      "title": "会社のカードで家賃は払えない",
+      "art": "assets/events/FD004.png",
+      "text": "会社の通帳は会社のもの。個人の引き落としが残高を超えた。知人から、生活費の不足分を補える継続の保守案件が来た。どこで時間をつくる？",
+      "choices": [
+        {
+          "id": "PF001-C01", "label": "夜と週末を保守に充てる",
+          "result": "家賃は払えた。カレンダーから土日の色が消えた。",
+          "action": "keep", "stat": "happiness", "delta": -9, "reservePerMonth": 10,
+          "personIncome": 0, "personExpense": 0, "capital": 0, "customerBonus": 0
+        },
+        {
+          "id": "PF001-C02", "label": "自社の受注を減らし、平日に受ける",
+          "result": "平日の保守で生活をつないだ。断った案件は、競合の導入事例になった。",
+          "action": "keep", "stat": "happiness", "delta": 2, "reservePerMonth": 7,
+          "personIncome": 0, "personExpense": 0, "capital": 0, "customerBonus": 0
+        }
+      ]
+    },
     "CO002": {
       "title": "次の支払いが迫る",
-      "text": "今のペースでは、生活費か法人の支払いに余裕がない。支出を絞る、資金を入れる、事業を閉じる。来月まで判断を延ばせない。",
+      "text": "今の赤字が続くと、会社の現金はあとひと月もつかどうか。支出を絞る、資金を入れる、事業を閉じる。来月まで判断を延ばせない。",
       "choices": [
         {
           "id": "CO002-C01",

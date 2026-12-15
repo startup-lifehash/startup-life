@@ -95,7 +95,7 @@ def check(page):
     }""")
     assert len(result["work"]) == 16, result
     assert len(result["private"]) >= 11, result
-    assert 100 <= result["budget"]["startup"] < result["budget"]["large"] < 600, result
+    assert 70 <= result["budget"]["startup"] <= 120 < result["budget"]["large"] <= 210, result
     print("OK 680通りの就職と600通りの起業と子どもの後日談の条件を確認。3年の現金増加中央値（万円）", result["budget"])
 
     for group, employer in (("large", "大手・外資系企業"), ("startup", "スタートアップ")):

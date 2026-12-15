@@ -40,6 +40,10 @@ function measure() {
     const counts = { pressure: 0, privatePressure: 0, hardThings: 0, fd004Repeat: 0, forcedRepeat: 0 };
     for (let attempt = 0; attempt < 145 && !phase2Finished(s); attempt++) {
       const event = phase2Event(s);
+      if (!reportOnly && (['HT004', 'HT014'].includes(event.id) || event.title === PHASE2_DATA.events.CO002.title)) {
+        const runway = phase2Runway(s.company);
+        assert.ok(runway !== null && runway <= 1, 'False corporate emergency ' + event.id);
+      }
       const allowed = event.choices.filter(choice => !phase2Statement(s, resolvedPhase2Choice(s, event, choice)).reason);
       assert.ok(allowed.length, `No choices: seed ${seed}, ${event.id}`);
       const seriesAChoice = s.company?.seriesAFunded ? 'GR003-C02' : 'GR003-C05';
@@ -93,6 +97,39 @@ function measure() {
     assert.ok(choices.every(choice => !phase2Statement(s, choice).reason));
     resolvePhase2Choice(s, 'FD005-C02');
     assert.ok(phase2HasCustomer(s));
+  }
+
+  if (!reportOnly) {
+    const s = profile(42);
+    s.career = 'FOUNDER';
+    s.screen = 'ending';
+    startPhase2(s);
+    s.company = { cash: 8000, employees: 0, monthlyRevenue: 25, monthlyExpense: 10, ownershipPct: 100 };
+    s.stats.cash = -1;
+    assert.equal(phase2Event(s).id, 'PF001');
+    const cash = s.company.cash;
+    choosePhase2(s, 'PF001-C01');
+    assert.ok(s.stats.cash > 0 && s.company.cash > cash);
+    for (const id of ['GR002', 'GR004', 'LP002']) {
+      const event = phase2CompanyEvent(phase2EventById(id), s.company);
+      assert.ok(event.teamCopy);
+      const hire = event.choices.find(c => c.action === 'expand');
+      assert.equal(phase2StaffAfter(s, event, hire), 1);
+    }
+    assert.equal(phase2Runway({...s.company, growthScale: 'seed', employees: 10,
+      monthlyRevenue: 500, monthlyExpense: 500, cash: 100}), 1);
+    const event = { ...PRESSURE_EVENTS.PS001, id: 'PS001' };
+    const scores = [19, 20, 39, 40, 69, 70].map(score => {
+      s.stats.happiness = score;
+      return wellbeingBonus(s);
+    });
+    assert.deepEqual(scores, [-16, -8, -8, 0, 0, 8]);
+    const wins = score => {
+      s.stats.happiness = score;
+      return Array.from({length: 200}, (_, seed) =>
+        pressureOutcome({...s, seed}, event, event.choices[0]).outcome).filter(x => x === 'win').length;
+    };
+    assert.ok(wins(70) > wins(40) && wins(40) > wins(19));
   }
 
   for (const growth of [false, true]) {

@@ -34,9 +34,9 @@ function hardThingEventId(s, fallback, needsCash) {
   const draw = key => recoveryRoll(s, s.months, key);
   const anchor = id => available(id) && draw(id) < settings.anchorChance ? id : null;
   const previousLoss = last?.eventOutcome === 'loss';
-  const chains = { HT009: 'HT007', HT007: 'HT012', HT012: 'HT004', HT015: 'HT007' };
+  const chains = { HT009: 'HT007', HT007: 'HT012', HT015: 'HT007' };
   const followup = previousLoss && chains[last?.eventId];
-  if (followup && available(followup, followup === 'HT012') &&
+  if (!needsCash && followup && available(followup, followup === 'HT012') &&
     draw(followup + '-followup') < settings.anchorChance) return followup;
 
   if (needsCash) {
@@ -83,7 +83,7 @@ function hardThingEventId(s, fallback, needsCash) {
 function hardThingChoice(s, event, choice, selectedOutcome) {
   const { settings, effects } = HARD_THINGS_DATA;
   const { company } = s;
-  const chance = settings.baseOutcomeChance + settings.historyBonus * hardThingContext(s, event);
+  const chance = settings.baseOutcomeChance + wellbeingBonus(s) + settings.historyBonus * hardThingContext(s, event);
   const outcome = selectedOutcome ?? choice.outcomes[recoveryRoll(s, s.months, choice.id) < chance ? 0 : 1];
   const { effect } = outcome;
   const profile = effects[effect];

@@ -5,26 +5,26 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=milestones">
+  <link rel="stylesheet" href="ui.css?v=balance-context">
   <script src="src/starting-profiles.js?v=starting-backgrounds"></script>
   <script src="src/character-events.js?v=character-events"></script>
-  <script src="src/phase2-data.js?v=satire-opening"></script>
-  <script src="src/growth-data.js?v=growth-scale"></script>
+  <script src="src/phase2-data.js?v=balance-context"></script>
+  <script src="src/growth-data.js?v=balance-context"></script>
   <script src="src/outcome-data.js?v=company-size"></script>
   <script src="src/listing-data.js?v=career-tone"></script>
-  <script src="src/retirement-data.js?v=life-plans"></script>
+  <script src="src/retirement-data.js?v=balance-context"></script>
   <script src="src/recovery-data.js?v=company-size"></script>
   <script src="src/variety-data.js?v=event-variety"></script>
   <script src="src/hard-things-data.js?v=company-size"></script>
-  <script src="src/hard-things.js?v=company-size"></script>
+  <script src="src/hard-things.js?v=balance-context"></script>
   <script src="src/career-life-data.js?v=career-life"></script>
-  <script src="src/career-life.js?v=industry-satire"></script>
+  <script src="src/career-life.js?v=balance-context"></script>
   <script src="src/pressure-data.js?v=satire-branches"></script>
-  <script src="src/scale-events.js?v=satire-branches"></script>
+  <script src="src/scale-events.js?v=balance-context"></script>
   <script src="src/life-ending.js?v=ending-cards"></script>
-  <script src="src/satire-events.js?v=industry-satire"></script>
-  <script src="src/phase2.js?v=industry-satire"></script>
-  <script src="src/phase2-view.js?v=ending-cards"></script>
+  <script src="src/satire-events.js?v=balance-context"></script>
+  <script src="src/phase2.js?v=balance-context"></script>
+  <script src="src/phase2-view.js?v=balance-context"></script>
 </head>
 <body>
 <div class="wrap">
@@ -247,7 +247,7 @@ function history(s) {
   const negotiation = investorChoiceById(meeting?.choiceId);
   for (const entry of s.phase2?.history ?? []) {
     const choice = recordedPhase2Choice(entry);
-    choices.push({ month: entry.month, title: phase2EventById(entry.eventId).title, label: choice.label, result: choice.result });
+    choices.push({ month: entry.month, title: entry.eventTitle ?? phase2EventById(entry.eventId).title, label: choice.label, result: choice.result });
   }
   if (negotiation?.decision === 'redirect') {
     choices.push({ month: meeting.month, title: CHARACTER_EVENTS.investor.title, label: negotiation.label, result: negotiation.result });
@@ -292,6 +292,7 @@ function experiencePanel(entries) {
 
 function personalFinances(s) {
   return `<dl class="personal-finances">
+    ${happinessCell(s)}
     <div><dt>手元資金</dt><dd>${esc(s.stats.cash)}万円</dd></div>
     ${s.stats.debt > 0 ? `<div><dt>奨学金残高</dt><dd>${esc(s.stats.debt)}万円</dd></div>` : ''}
   </dl>`;
@@ -341,7 +342,6 @@ function renderProfile(s) {
     </div>
     ${personalFinances(s)}
     ${background ? `<p class="profile-context"><strong>${esc(background.title)}</strong>${esc(background.description)}</p>` : ''}
-    ${happinessMeter(s)}
     <div class="actions">${btn('引き直す')}${btn('この人物で始める', 'primary')}</div>
   </section>`;
   const [reroll, start] = app.querySelectorAll('button');
@@ -349,19 +349,15 @@ function renderProfile(s) {
   start.onclick = () => showScreen(() => advance(() => nextEvent(s)));
 }
 
-function happinessMeter(s) {
-  const value = esc(s.stats.happiness);
-  return `<dl class="career-wellbeing"><div><dt>幸福度</dt><dd>
-    <meter aria-label="幸福度" min="0" max="100" low="40" optimum="100" value="${value}"></meter>
-    <span>${value} / 100</span>
-  </dd></div></dl>`;
+function happinessCell(s) {
+  return `<div class="wellbeing-cell"><dt>幸福度</dt><dd>${esc(s.stats.happiness)} / 100</dd></div>`;
 }
 
 function hud(s) {
   return `<div class="hud">
     <div class="hud-cell"><span class="symbol calendar" aria-hidden="true"></span><span class="hud-date">${date(s.months)}</span></div>
     <div class="hud-cell"><span class="symbol coin" aria-hidden="true"></span><span class="hud-label">手元資金</span><b>${esc(s.stats.cash)}万円</b></div>
-  </div>${happinessMeter(s)}`;
+  </div><dl class="personal-finances">${happinessCell(s)}</dl>`;
 }
 
 function cashChanges(changes) {
@@ -492,7 +488,6 @@ function renderCareerMilestone(s) {
     <div class="ending-body">
       <p class="ending-description">${esc(description)}</p>
       ${personalFinances(s)}
-      ${happinessMeter(s)}
       <p class="meta">${date(s.months)}｜${s.history.length}回の意思決定</p>
       <div class="actions">${btn(founder ? '事業検証へ' : '初出勤へ', 'primary')}${btn('もう一度プレイ')}${btn('結果をコピー')}</div>
     </div>
