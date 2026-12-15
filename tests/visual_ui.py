@@ -89,7 +89,7 @@ def check_screens(browser, url, width, directory):
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
         expect(button(page, "初出勤へ")).to_be_visible()
         expect(page.locator("#app")).not_to_contain_text(re.compile(r"就活編|第[0-9]+章"))
-        expect(page.locator(".personal-finances dd")).to_have_text([f'{game_state(page)["stats"]["cash"]}万円'])
+        expect(page.locator(".personal-finances div:not(.wellbeing-cell) dd")).to_have_text([f'{game_state(page)["stats"]["cash"]}万円'])
         page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth > 0")
         check_layout(page)
         screenshot(page, directory, width, "ending")
@@ -120,7 +120,7 @@ def check_character_profile(browser, url):
             expect(bio).to_contain_text("実家の家計に余裕は少ない。")
             first_profile = game_state(page)
             assert first_profile["stats"]["debt"] > 0
-            expect(page.locator(".personal-finances dd")).to_have_text([
+            expect(page.locator(".personal-finances div:not(.wellbeing-cell) dd")).to_have_text([
                 f'{first_profile["stats"]["cash"]}万円', f'{first_profile["stats"]["debt"]}万円',
             ])
             button(page, "引き直す").click()
@@ -129,7 +129,7 @@ def check_character_profile(browser, url):
             expect(bio).to_contain_text(f'{profile["home"]}で暮らす21歳。')
             expect(bio).to_contain_text(f'{profile["school"]}で{profile["major"]}を専攻している。')
             expect(bio).to_contain_text("実家の家計には余裕がある。")
-            expect(page.locator(".personal-finances dd")).to_have_text([f'{profile["stats"]["cash"]}万円'])
+            expect(page.locator(".personal-finances div:not(.wellbeing-cell) dd")).to_have_text([f'{profile["stats"]["cash"]}万円'])
             expect(page.get_by_text("ステータス詳細", exact=True)).to_have_count(0)
 
             button(page, "この人物で始める").click()

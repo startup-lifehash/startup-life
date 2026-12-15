@@ -298,6 +298,24 @@ const RETIREMENT_DATA = {
   }
 };
 
+const SMALL_TEAM_PLANS = {
+  LP001: {
+    below: 2, title: '見積もりの承認者は自分',
+    text: '見積もりを書いて、自分で承認する。次の数年もこの手順でいく？',
+    art: 'assets/events/FD004.png',
+    choices: { 'LP001-C01': { label: '料金表を作って見積もりを減らす', result: '料金表を送った。「お見積もり不要です」の一行が今月一番うれしい。' } },
+  },
+  LP002: {
+    below: 1, title: '一人目の採用ページ',
+    text: '契約更新のたびに、同じ顧客から「担当者の方はお元気ですか」と聞かれる。毎年、私だ。',
+    art: 'assets/events/FD004.png',
+    choices: {
+      'LP002-C01': { label: '創業者だけで回せる件数に絞る', result: '営業を減らした。来年も自分が担当する。' },
+      'LP002-C02': { label: '一人雇って営業先を広げる', result: '担当者が増えた。顧客から「本当にいたんですね」と返事が来た。' },
+    },
+  },
+};
+
 // Plans cover the advertised period, with an early stop when cash or a milestone demands attention.
 const LATER_LIFE_PLANS = Object.fromEntries([
   ['LP001', '承認者は、発注する人より多い', '事業が回るようになった。次の数年、どの判断まで自分の机に戻す？', 'LC101',
@@ -338,6 +356,7 @@ const LATER_LIFE_PLANS = Object.fromEntries([
     ['頼まれた案件をまとめて引き受ける', '残りの案件を受けた。請求書の枚数と、出かけられなかった日が増えた。', 1, 1, -3, 'keep', 8]],
 ].map(([id, title, text, art, ...plans]) => [id, {
   title, text, art: 'assets/events/' + art + '.png',
+  smallTeam: SMALL_TEAM_PLANS[id],
   choices: plans.map(([label, result, revenueFactor, costFactor, delta, action = 'keep', reservePerMonth], index) => ({
     id: id + '-C0' + (index + 1), label, result, revenueFactor, costFactor, delta, action, reservePerMonth,
     stat: 'happiness', personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,

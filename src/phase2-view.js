@@ -44,6 +44,7 @@ function phase2Accounts(s) {
     const takeHome = recovering ? Math.max(monthly, phase2LivingCost(s, 1) + 2) : monthly;
     accounts.push(['年換算の手取り', phase2Balance(takeHome * 12)]);
   }
+  accounts.push(['幸福度', `${esc(s.stats.happiness)} / 100`]);
   const debt = s.stats.debt ?? 0;
   const detailRows = [
     ...(company ? [['個人の現預金', phase2LargeMoney(s.stats.cash)]] : []),
@@ -53,7 +54,6 @@ function phase2Accounts(s) {
   ];
   return `<dl class="phase2-accounts${company ? ' company-accounts' : ''}">${phase2Rows(accounts)}</dl>
     ${company ? phase2RunwayView(company) : ''}
-    ${happinessMeter(s)}
     ${company || debt ? `<details class="account-details">
       <summary>${company ? '個人資産・持分' : '個人資産の内訳'}</summary>
       <dl class="phase2-summary">${phase2Rows(detailRows)}</dl>
@@ -126,8 +126,8 @@ function phase2EventView(s, hasRecap) {
   let needsPersonalFunds = s.company && event.choices.some(choice => choice.capital > 0);
   const hardThing = HARD_THINGS_DATA.events[event.id];
   const options = event.choices.map(choice => {
-    if (hardThing || CAREER_LIFE_DATA.events[event.id] || PRESSURE_EVENTS[event.id]) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
-    const { company, reason, elapsedMonths } = phase2Statement(s, choice.outcomes ? choice : resolvedPhase2Choice(s, event, choice));
+    if (hardThing) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
+    const { company, reason, elapsedMonths } = phase2Statement(s, choice.outcomes && !CAREER_LIFE_DATA.events[event.id] ? choice : resolvedPhase2Choice(s, event, choice));
     if (s.company && reason === '個人資金が足りません') needsPersonalFunds = true;
     const riskyFunding = !reason && riskySeedApplication(s, choice);
     if (riskyFunding) pendingOffer = true;
@@ -147,7 +147,10 @@ function phase2EventView(s, hasRecap) {
   const monthsToLaunch = s.phase2.route === 'employee' && event.id !== 'WK006'
     ? phase2EmploymentPeriod(s).remaining : 0;
   const satireHistory = SATIRE_EVENTS[event.id] ? satireSource(s, event.id) : null;
-  const notes = `${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。準備ができれば早めに独立できます。</p>` : ''}
+  const affected = hardThing || CAREER_LIFE_DATA.events[event.id] || PRESSURE_EVENTS[event.id] || SATIRE_EVENTS[event.id];
+  const bonus = wellbeingBonus(s);
+  const mood = affected && bonus ? `<p class="milestone-context">幸福度 ${esc(s.stats.happiness)}｜${bonus > 0 ? '余裕あり' : '消耗中'}・成功率補正 ${bonus > 0 ? '+' : ''}${bonus}ポイント</p>` : '';
+  const notes = `${mood}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。準備ができれば早めに独立できます。</p>` : ''}
     ${needsPersonalFunds ? `<p class="milestone-context">個人の手元資金 ${phase2LargeMoney(s.stats.cash)}</p>` : ''}
     ${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
     ${varietyExperience(s, VARIETY_DATA.events[event.id]) ? `<p class="milestone-context">${esc(event.experienceNote)}</p>` : ''}
@@ -356,6 +359,10 @@ function retirementView(s) {
     values: [...companyRows, ['個人の純資産', phase2Balance(personalAssets)], ['幸福度', facts.happiness + ' / 100']],
   };
   const score = facts.happiness;
+  const privateEnding = score >= 70 ? '予定表の「終日休み」を、予定どおり休めた。'
+    : score >= 40 ? '最後の会食を断った。何をするかは、これから決める。'
+    : score >= 20 ? '仕事用の携帯を返した。まだ振動した気がする。'
+    : 'お疲れさまでした。返信を書いたまま、朝になった。';
   return `<section class="panel phase2-panel illustrated-event retirement-panel">
     ${scene('ending', artwork, { fallback: 'assets/events/RT001.png' })}
     <div class="phase2-event-content">
@@ -373,6 +380,7 @@ function retirementView(s) {
           ['幸福度', `${esc(score)}<small> / 100</small>`],
         ])}
       </dl>
+      <p class="meta">幸福度 ${score}｜${esc(privateEnding)}</p>
       <div class="actions">${btn('もう一度プレイ', 'primary')}
         <button type="button" data-share-result="${esc(shareText)}">結果をシェア</button>
         <button type="button" data-share-image="${esc(JSON.stringify(shareCard))}">結果画像を共有</button>
@@ -382,7 +390,7 @@ function retirementView(s) {
         <summary>仕事と暮らしの記録</summary>
         <dl class="phase2-summary">${phase2Rows([...careerRows, ...lifeRows])}</dl>
         ${setbacks.length ? `<h3>事業で直面した出来事</h3>
-          <ul>${setbacks.map(entry => `<li>${esc(phase2EventById(entry.eventId).title)}。 ${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
+          <ul>${setbacks.map(entry => `<li>${esc(entry.eventTitle ?? phase2EventById(entry.eventId).title)}。 ${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
         ${lifeChoices.length ? `<h3>生活に関する選択</h3>
           <ul>${lifeChoices.map(entry => `<li>${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
       </details>

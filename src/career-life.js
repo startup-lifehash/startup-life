@@ -52,8 +52,7 @@ function careerLifeChoice(s, event, choice) {
   const pastWorkFirst = history.filter(entry => entry.lifeSignal === 'workFirst').length;
   const privateEvent = event.group === 'private';
   const peopleImpact = ['relationships', 'happiness'].includes(wellbeingStat(choice.stat));
-  let chance = 55 + (s.stats.happiness >= 70 ? 8 : 0) + (s.stats.network >= 25 ? 6 : 0);
-  if (s.stats.happiness < 40) chance -= Math.ceil((40 - s.stats.happiness) / 2);
+  let chance = 55 + wellbeingBonus(s) + (s.stats.network >= 25 ? 6 : 0);
   if (privateEvent && choice.lifeSignal === 'privateFirst' && supported) chance += company?.employees >= 2 ? 20 : 10;
   if (privateEvent && choice.lifeSignal === 'workFirst') chance -= Math.min(18, pastWorkFirst * 6);
   const success = recoveryRoll(s, s.months, choice.id) < Math.min(90, Math.max(15, chance));
@@ -94,6 +93,8 @@ function phase2LivingCost(s, months) {
     cost += (elapsed + month < 12 ? initial : Math.max(initial + 3, adultRentFloor) +
       age30Cost * (Number(age + month >= 360) + Number(age + month >= 480))) + family;
   }
+  // Working adults pay for housing, commuting, meals and other recurring costs.
+  if (s.phase2.route === 'employee') cost = Math.max(cost, (18 + family) * months);
   return cost;
 }
 

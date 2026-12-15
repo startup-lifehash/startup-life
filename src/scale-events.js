@@ -124,7 +124,7 @@ function pressureOutcome(s, event, choice) {
     context[event.prerequisite] ? 10 : 0;
   const preparation = privateEvent && s.phase2.history.some(entry =>
     ['delegated', 'boundary'].includes(entry.lifeSignal)) ? 8 : 0;
-  const chance = Math.max(20, Math.min(85, choice.chance + preparation - risk));
+  const chance = Math.max(20, Math.min(85, choice.chance + preparation - risk + wellbeingBonus(s)));
   const win = recoveryRoll(s, s.months, choice.id) < chance;
   const staffLoss = pressureStaffLoss(event.id, choice.id, win);
   const downRound = event.id === 'PS027' && choice.approach === 1 && win;

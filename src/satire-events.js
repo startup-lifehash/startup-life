@@ -145,7 +145,7 @@ function satireOutcome(s, event, choice) {
   const personal = ['child', 'personal', 'wealth'].includes(event.gate);
   const source = satireSource(s, event.id);
   const preparation = source?.eventOutcome === 'win' ? 10 : source?.eventOutcome === 'loss' ? -8 : 0;
-  const chance = (choice.careful ? 66 : 54) + (personal && s.stats.happiness >= 70 ? 8 : 0) + preparation;
+  const chance = (choice.careful ? 66 : 54) + wellbeingBonus(s) + preparation;
   const win = recoveryRoll(s, s.months, choice.id) < chance;
   const company = s.company;
   return {

@@ -32,9 +32,8 @@ def happiness_migration(browser, url):
             stats = game_state(page)["stats"]
             assert stats["happiness"] == 50 and "health" not in stats
             page.evaluate("() => { state.stats.happiness = 0; render(); }")
-            meter = page.get_by_role("meter", name="幸福度")
-            expect(meter).to_have_count(1)
-            expect(meter).to_have_attribute("value", "0")
+            expect(page.locator("meter")).to_have_count(0)
+            expect(page.locator(".wellbeing-cell dd")).to_have_text("0 / 100")
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
             page.locator("[data-choice]").first.click()
             assert len(game_state(page)["history"]) == 1
@@ -341,8 +340,8 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
         expect(timeline.locator(".log").first).to_contain_text("就活解禁")
         expect(timeline.locator(".log").last).to_contain_text("初出勤、最初の一カ月")
         assert first["personal"]["salary"] == round(salary * .85, 2)
-        assert first["personal"]["livingCost"] == 15
-        assert round(first["personal"]["after"] - first["personal"]["before"], 2) == round(salary * .85 - 15, 2)
+        assert first["personal"]["livingCost"] == 18
+        assert round(first["personal"]["after"] - first["personal"]["before"], 2) == round(salary * .85 - 18, 2)
         recap = page.locator(".brief-result")
         expect(recap).to_contain_text("手順書のリンク")
         expect(recap.get_by_role("heading", name="個人の収支")).to_be_hidden()
@@ -521,11 +520,17 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
         button(page, "先へ進む").click()
         month(page, "FD003-C01")
         if restart:
+            # Isolate voluntary liquidation from the optional personal guarantee branch.
+            page.evaluate("HARD_THINGS_DATA.settings.anchorChance = 0")
             while page.locator('[data-phase2-choice="CO001-C01"]').count():
                 month(page, "CO001-C01")
             before = game_state(page)
             company = before["company"]
-            assert before["stats"]["cash"] < 0 or company["cash"] <= company["monthlyExpense"] - company["monthlyRevenue"]
+            if before["stats"]["cash"] < 0 and company["cash"] > company["monthlyExpense"] - company["monthlyRevenue"]:
+                expect(page.get_by_text("会社のカードで家賃は払えない")).to_be_visible()
+                month(page, "PF001-C01")
+                company = game_state(page)["company"]
+            assert company["cash"] <= company["monthlyExpense"] - company["monthlyRevenue"]
             expect(page.get_by_text("次の支払いが迫る")).to_be_visible()
             expect(page.locator(".cash-runway")).to_contain_text("月間バーン")
             if screenshots:
@@ -919,8 +924,11 @@ def financing_and_recovery(browser, url, screenshots):
         month(page, "FD002-C01")
         button(page, "先へ進む").click()
         month(page, "FD003-C01")
+        # Keep household cash out of the funding rejection / contract renewal scenarios.
+        page.evaluate("state.stats.cash = 300; render()")
         proof = game_state(page)
         month(page, "CO001-C01")
+        page.evaluate("state.company.cash = phase2Burn(state.company); render()")
         risky = game_state(page)
         offer = page.locator('[data-phase2-choice="CO001-C03"], [data-phase2-choice="CO002-C03"]')
         expect(offer).to_be_enabled()
