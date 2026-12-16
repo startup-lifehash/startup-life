@@ -342,10 +342,6 @@ function retirementView(s) {
     ...(successor ? [['会社の引き継ぎ', '後継者に経営を任せた']] : []),
     ...(s.company ? [['終了時の創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
   ];
-  const lifeRows = [
-    ['人間関係', `${esc(s.stats.relationships)} / 100`],
-    ['自由な時間', `${esc(s.stats.free_time)} / 100`],
-  ];
   const personalAssets = phase2Round(s.stats.cash - (s.stats.debt ?? 0));
   const facts = endingFacts(s, company);
   const [title, line] = LIFE_TITLES.find(([, , matches]) => matches(facts));
@@ -395,7 +391,7 @@ function retirementView(s) {
       <p class="meta" role="status" data-share-status></p>
       <details class="retirement-record">
         <summary>仕事と暮らしの記録</summary>
-        <dl class="phase2-summary">${phase2Rows([...careerRows, ...lifeRows])}</dl>
+        <dl class="phase2-summary">${phase2Rows(careerRows)}</dl>
         ${setbacks.length ? `<h3>事業で直面した出来事</h3>
           <ul>${setbacks.map(entry => `<li>${esc(entry.eventTitle ?? phase2EventById(entry.eventId).title)}。 ${esc(recordedPhase2Choice(entry).label)}</li>`).join('')}</ul>` : ''}
         ${lifeChoices.length ? `<h3>生活に関する選択</h3>

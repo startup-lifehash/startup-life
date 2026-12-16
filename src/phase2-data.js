@@ -1,7 +1,6 @@
 // Phase 2のイベントと調整用の数値。Driveの「11. Phase 2 シード調達と事業拡大」から同期。
 const PHASE2_DATA = {
   "settings": {
-    "trialMonths": 6,
     "livingCost": 12,
     "largeSalary": 26,
     "startupSalary": 23,
@@ -27,8 +26,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.product",
-          "delta": 3,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -42,8 +39,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "network",
-          "delta": 5,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -63,8 +58,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.management",
-          "delta": 4,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -78,8 +71,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.product",
-          "delta": 5,
           "sideBusiness": true,
           "action": "keep",
           "customerBonus": 0
@@ -99,8 +90,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.sales",
-          "delta": 4,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -114,8 +103,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.sales",
-          "delta": 5,
           "sideBusiness": false,
           "action": "pilot",
           "customerBonus": 0
@@ -129,8 +116,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.product",
-          "delta": 2,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -150,8 +135,6 @@ const PHASE2_DATA = {
           "capital": 10,
           "companyRevenue": 0,
           "companyExpense": 2,
-          "stat": "skill.management",
-          "delta": 4,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -165,8 +148,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.product",
-          "delta": 3,
           "sideBusiness": false,
           "action": "pilot",
           "customerBonus": 0
@@ -180,8 +161,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.product",
-          "delta": 2,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -201,8 +180,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 6,
           "companyExpense": 3,
-          "stat": "skill.sales",
-          "delta": 5,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -216,8 +193,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 3,
           "companyExpense": 1,
-          "stat": "skill.product",
-          "delta": 3,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -237,8 +212,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.management",
-          "delta": 3,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -252,8 +225,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.sales",
-          "delta": 4,
           "sideBusiness": true,
           "action": "pilot",
           "customerBonus": 0
@@ -267,8 +238,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.product",
-          "delta": 3,
           "sideBusiness": false,
           "action": "independent",
           "customerBonus": 0
@@ -288,8 +257,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.sales",
-          "delta": 4,
           "sideBusiness": false,
           "action": "pilot",
           "customerBonus": 2
@@ -303,8 +270,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "free_time",
-          "delta": -3,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -318,8 +283,6 @@ const PHASE2_DATA = {
           "capital": 10,
           "companyRevenue": 0,
           "companyExpense": 2,
-          "stat": "skill.management",
-          "delta": 4,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
@@ -340,8 +303,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "free_time",
-          "delta": -3,
           "action": "keep",
           "customerBonus": 0,
           "reservePerMonth": 5
@@ -355,8 +316,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.product",
-          "delta": 4,
           "action": "pilot",
           "customerBonus": 0,
           "reservePerMonth": 1
@@ -370,8 +329,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "network",
-          "delta": 5,
           "action": "keep",
           "customerBonus": 0,
           "reservePerMonth": 3
@@ -391,8 +348,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 4,
           "companyExpense": 10,
-          "stat": "skill.sales",
-          "delta": 6,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 2
@@ -406,8 +361,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 3,
           "companyExpense": 1,
-          "stat": "free_time",
-          "delta": -4,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 2
@@ -421,8 +374,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 3,
           "companyExpense": 6,
-          "stat": "skill.management",
-          "delta": 4,
           "sideBusiness": false,
           "action": "fund",
           "customerBonus": 2
@@ -436,7 +387,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "health",
           "delta": 4,
           "sideBusiness": false,
           "action": "close",
@@ -450,16 +400,28 @@ const PHASE2_DATA = {
       "text": "会社の通帳は会社のもの。個人の引き落としが残高を超えた。知人から、生活費の不足分を補える継続の保守案件が来た。どこで時間をつくる？",
       "choices": [
         {
-          "id": "PF001-C01", "label": "夜と週末を保守に充てる",
+          "id": "PF001-C01",
+          "label": "夜と週末を保守に充てる",
           "result": "家賃は払えた。カレンダーから土日の色が消えた。",
-          "action": "keep", "stat": "happiness", "delta": -9, "reservePerMonth": 10,
-          "personIncome": 0, "personExpense": 0, "capital": 0, "customerBonus": 0
+          "action": "keep",
+          "delta": -9,
+          "reservePerMonth": 10,
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "customerBonus": 0
         },
         {
-          "id": "PF001-C02", "label": "自社の受注を減らし、平日に受ける",
+          "id": "PF001-C02",
+          "label": "自社の受注を減らし、平日に受ける",
           "result": "平日の保守で生活をつないだ。断った案件は、競合の導入事例になった。",
-          "action": "keep", "stat": "happiness", "delta": 2, "reservePerMonth": 7,
-          "personIncome": 0, "personExpense": 0, "capital": 0, "customerBonus": 0
+          "action": "keep",
+          "delta": 2,
+          "reservePerMonth": 7,
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "customerBonus": 0
         }
       ]
     },
@@ -476,8 +438,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 3,
           "companyExpense": 1,
-          "stat": "free_time",
-          "delta": -6,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 2
@@ -491,8 +451,6 @@ const PHASE2_DATA = {
           "capital": 10,
           "companyRevenue": 30,
           "companyExpense": 6,
-          "stat": "skill.management",
-          "delta": 3,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 2
@@ -506,8 +464,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 3,
           "companyExpense": 6,
-          "stat": "skill.management",
-          "delta": 4,
           "sideBusiness": false,
           "action": "fund",
           "customerBonus": 2
@@ -521,7 +477,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "health",
           "delta": 4,
           "sideBusiness": false,
           "action": "close",
@@ -542,8 +497,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.management",
-          "delta": 3,
           "sideBusiness": false,
           "action": "reemploy",
           "customerBonus": 0
@@ -557,8 +510,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.product",
-          "delta": 3,
           "sideBusiness": false,
           "action": "restart",
           "customerBonus": 0
@@ -579,8 +530,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 210,
           "companyExpense": 430,
-          "stat": "skill.sales",
-          "delta": 6,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 20
@@ -595,8 +544,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 170,
           "companyExpense": 180,
-          "stat": "skill.product",
-          "delta": 6,
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 20
@@ -610,7 +557,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "health",
           "delta": 4,
           "sideBusiness": false,
           "action": "close",
@@ -632,8 +578,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.product",
-          "delta": 4,
           "sideBusiness": false,
           "action": "independent",
           "customerBonus": 0
@@ -647,8 +591,6 @@ const PHASE2_DATA = {
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "stat": "skill.management",
-          "delta": 3,
           "sideBusiness": false,
           "action": "independent",
           "customerBonus": 0

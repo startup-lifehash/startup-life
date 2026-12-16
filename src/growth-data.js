@@ -18,7 +18,10 @@ const GROWTH_DATA = {
         "below": 1,
         "text": "顧客から届く表を、創業者が手作業で整えて返す。自動化したのは受付メールだけだ。来月もお金を払ってくれる理由を探そう。",
         "choices": {
-          "GR001-C01": { "label": "毎週届く表の使い道を聞く", "result": "月曜の会議に間に合えばいいらしい。集計を定型化し、翌月の発注も受けた。" }
+          "GR001-C01": {
+            "label": "毎週届く表の使い道を聞く",
+            "result": "月曜の会議に間に合えばいいらしい。集計を定型化し、翌月の発注も受けた。"
+          }
         }
       },
       "title": "続けて使う理由",
@@ -35,8 +38,6 @@ const GROWTH_DATA = {
           "companyExpense": 6,
           "fundedRevenue": 160,
           "fundedExpense": 205,
-          "stat": "skill.sales",
-          "delta": 4,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -52,8 +53,6 @@ const GROWTH_DATA = {
           "companyExpense": 12,
           "fundedRevenue": 230,
           "fundedExpense": 320,
-          "stat": "skill.sales",
-          "delta": 3,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -69,8 +68,6 @@ const GROWTH_DATA = {
           "companyExpense": 5,
           "fundedRevenue": 125,
           "fundedExpense": 148,
-          "stat": "free_time",
-          "delta": -2,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -83,8 +80,14 @@ const GROWTH_DATA = {
         "art": "assets/events/CO002.png",
         "text": "営業も集計も問い合わせも創業者が担当。「開発部に確認します」と返信して、椅子を回した。",
         "choices": {
-          "GR002-C01": { "label": "最初の一人を週3日で雇い、集計を自動化する", "result": "従業員が一人になった。開発部への相談に、初めて返事が来た。" },
-          "GR002-C02": { "label": "定型の集計だけを引き受ける", "result": "特注を断って作業を定型化した。創業者だけでも納品が間に合う。" }
+          "GR002-C01": {
+            "label": "最初の一人を週3日で雇い、集計を自動化する",
+            "result": "従業員が一人になった。開発部への相談に、初めて返事が来た。"
+          },
+          "GR002-C02": {
+            "label": "定型の集計だけを引き受ける",
+            "result": "特注を断って作業を定型化した。創業者だけでも納品が間に合う。"
+          }
         }
       },
       "title": "販路を広げるか、黒字を積むか",
@@ -101,8 +104,6 @@ const GROWTH_DATA = {
           "companyExpense": 27,
           "fundedRevenue": 260,
           "fundedExpense": 385,
-          "stat": "skill.management",
-          "delta": 4,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -118,8 +119,6 @@ const GROWTH_DATA = {
           "companyExpense": 11,
           "fundedRevenue": 194,
           "fundedExpense": 150,
-          "stat": "skill.management",
-          "delta": 3,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -135,8 +134,6 @@ const GROWTH_DATA = {
           "companyExpense": 8,
           "fundedRevenue": 164,
           "fundedExpense": 160,
-          "stat": "free_time",
-          "delta": -2,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -159,8 +156,6 @@ const GROWTH_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 300,
           "fundedExpense": 620,
-          "stat": "skill.management",
-          "delta": 4,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -177,8 +172,6 @@ const GROWTH_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 240,
           "fundedExpense": 360,
-          "stat": "skill.management",
-          "delta": 4,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -194,8 +187,6 @@ const GROWTH_DATA = {
           "companyExpense": 19,
           "fundedRevenue": 415,
           "fundedExpense": 318,
-          "stat": "skill.product",
-          "delta": 4,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -211,7 +202,6 @@ const GROWTH_DATA = {
           "companyExpense": 12,
           "fundedRevenue": 205,
           "fundedExpense": 158,
-          "stat": "health",
           "delta": 4,
           "sideBusiness": false,
           "capital": 0,
@@ -228,8 +218,6 @@ const GROWTH_DATA = {
           "companyExpense": 14,
           "fundedRevenue": 18,
           "fundedExpense": 14,
-          "stat": "skill.management",
-          "delta": 3,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -238,10 +226,17 @@ const GROWTH_DATA = {
     },
     "GR004": {
       "smallTeam": {
-        "below": 1, "text": "一社だけ集計の書式が違う。専用の処理を作れば大口契約。ただし、今の人数ではほかの納品に間に合わない。",
+        "below": 1,
+        "text": "一社だけ集計の書式が違う。専用の処理を作れば大口契約。ただし、今の人数ではほかの納品に間に合わない。",
         "choices": {
-          "GR004-C01": { "label": "週3日で一人雇い、専用の処理を作る", "result": "初めて従業員を雇った。入社初日の資料は、先方の集計ルール全四十ページ。" },
-          "GR004-C02": { "label": "書式を統一し、今の顧客に絞る", "result": "特注は引き受けず、毎週の集計を予定どおり納めた。" }
+          "GR004-C01": {
+            "label": "週3日で一人雇い、専用の処理を作る",
+            "result": "初めて従業員を雇った。入社初日の資料は、先方の集計ルール全四十ページ。"
+          },
+          "GR004-C02": {
+            "label": "書式を統一し、今の顧客に絞る",
+            "result": "特注は引き受けず、毎週の集計を予定どおり納めた。"
+          }
         }
       },
       "title": "大口一社に寄せる？",
@@ -258,8 +253,6 @@ const GROWTH_DATA = {
           "companyExpense": 26,
           "fundedRevenue": 495,
           "fundedExpense": 377,
-          "stat": "skill.sales",
-          "delta": 4,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -275,8 +268,6 @@ const GROWTH_DATA = {
           "companyExpense": 14,
           "fundedRevenue": 236,
           "fundedExpense": 168,
-          "stat": "skill.product",
-          "delta": 4,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -298,8 +289,6 @@ const GROWTH_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "skill.management",
-          "delta": 5,
           "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
@@ -315,8 +304,6 @@ const GROWTH_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "skill.sales",
-          "delta": 4,
           "sideBusiness": true,
           "capital": 0,
           "customerBonus": 0
@@ -332,7 +319,6 @@ const GROWTH_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "health",
           "delta": 5,
           "sideBusiness": false,
           "capital": 0,

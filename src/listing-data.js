@@ -23,8 +23,6 @@ const LISTING_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 455,
           "fundedExpense": 386,
-          "stat": "skill.management",
-          "delta": 6,
           "capital": 0,
           "customerBonus": 0
         },
@@ -39,7 +37,6 @@ const LISTING_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 430,
           "fundedExpense": 320,
-          "stat": "happiness",
           "delta": 5,
           "capital": 0,
           "customerBonus": 0
@@ -61,8 +58,6 @@ const LISTING_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 455,
           "fundedExpense": 386,
-          "stat": "reputation",
-          "delta": 10,
           "capital": 0,
           "customerBonus": 0
         },
@@ -77,8 +72,6 @@ const LISTING_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 435,
           "fundedExpense": 327,
-          "stat": "free_time",
-          "delta": 6,
           "capital": 0,
           "customerBonus": 0
         }
@@ -99,7 +92,6 @@ const LISTING_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 550,
           "fundedExpense": 488,
-          "stat": "health",
           "delta": -7,
           "capital": 0,
           "customerBonus": 0
@@ -115,8 +107,6 @@ const LISTING_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 485,
           "fundedExpense": 389,
-          "stat": "free_time",
-          "delta": 7,
           "capital": 0,
           "customerBonus": 0
         }
@@ -137,8 +127,6 @@ const LISTING_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "relationships",
-          "delta": -6,
           "capital": 0,
           "customerBonus": 0
         },
@@ -153,8 +141,6 @@ const LISTING_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "relationships",
-          "delta": 8,
           "capital": 0,
           "customerBonus": 0
         },
@@ -169,8 +155,6 @@ const LISTING_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "free_time",
-          "delta": 8,
           "capital": 0,
           "customerBonus": 0
         }
@@ -191,7 +175,6 @@ const LISTING_DATA = {
           "companyExpense": 21,
           "fundedRevenue": 470,
           "fundedExpense": 370,
-          "stat": "health",
           "delta": -7,
           "capital": 0,
           "customerBonus": 0
@@ -207,7 +190,6 @@ const LISTING_DATA = {
           "companyExpense": 16,
           "fundedRevenue": 407,
           "fundedExpense": 294,
-          "stat": "health",
           "delta": 9,
           "capital": 0,
           "customerBonus": 0

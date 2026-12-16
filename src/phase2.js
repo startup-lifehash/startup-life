@@ -775,13 +775,9 @@ function choosePhase2(s, id, investorChoiceId) {
   const compensationChanged = Boolean(s.company && company && elapsedMonths > 0 &&
     !company.sale && !company.closing &&
     phase2Round(company.founderPay / elapsedMonths) !== phase2Round(s.company.lastFounderPay ?? 0));
-  const stat = wellbeingStat(choice.stat);
-  const previous = s.stats[stat];
-  const next = happinessValue(previous + choice.delta);
-  s.stats[stat] = next;
-  if (stat !== 'happiness' && choice.happinessDelta) {
-    s.stats.happiness = happinessValue(s.stats.happiness + choice.happinessDelta);
-  }
+  const previous = s.stats.happiness;
+  const next = happinessValue(previous + (choice.delta ?? 0));
+  s.stats.happiness = next;
   s.stats.cash = personal.after;
   if (personal.loanPayment) s.stats.debt = phase2Round(s.stats.debt - personal.loanPayment);
   if (company?.personalGuarantee) s.stats.debt = phase2Round((s.stats.debt ?? 0) + company.personalGuarantee);
@@ -855,7 +851,7 @@ function choosePhase2(s, id, investorChoiceId) {
     ...(compensationChanged ? { compensationChanged } : {}),
     personal,
     company,
-    change: { field: stat, delta: next - previous },
+    ...(next !== previous ? { change: { field: 'happiness', delta: next - previous } } : {}),
   };
   const history = phase2CompanyHistory(s.phase2.history);
   if (s.company && !history.some(item => item.eventId === 'RK001') &&

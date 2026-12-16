@@ -46,8 +46,6 @@ const OUTCOME_DATA = {
           "companyExpense": 17,
           "fundedRevenue": 435,
           "fundedExpense": 320,
-          "stat": "free_time",
-          "delta": 7,
           "capital": 0,
           "customerBonus": 0
         },
@@ -62,7 +60,6 @@ const OUTCOME_DATA = {
           "companyExpense": 33,
           "fundedRevenue": 510,
           "fundedExpense": 465,
-          "stat": "health",
           "delta": -8,
           "capital": 0,
           "customerBonus": 0
@@ -78,7 +75,6 @@ const OUTCOME_DATA = {
           "companyExpense": 14,
           "fundedRevenue": 318,
           "fundedExpense": 205,
-          "stat": "happiness",
           "delta": 6,
           "capital": 0,
           "customerBonus": 0
@@ -100,8 +96,6 @@ const OUTCOME_DATA = {
           "companyExpense": 27,
           "fundedRevenue": 455,
           "fundedExpense": 315,
-          "stat": "free_time",
-          "delta": -7,
           "capital": 0,
           "customerBonus": 0
         },
@@ -116,7 +110,6 @@ const OUTCOME_DATA = {
           "companyExpense": 15,
           "fundedRevenue": 280,
           "fundedExpense": 172,
-          "stat": "happiness",
           "delta": 7,
           "capital": 0,
           "customerBonus": 0
@@ -138,8 +131,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "free_time",
-          "delta": 8,
           "capital": 0,
           "customerBonus": 0
         },
@@ -154,7 +145,6 @@ const OUTCOME_DATA = {
           "companyExpense": 15,
           "fundedRevenue": 350,
           "fundedExpense": 227,
-          "stat": "happiness",
           "delta": 5,
           "capital": 0,
           "customerBonus": 0
@@ -176,8 +166,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "relationships",
-          "delta": 5,
           "capital": 0,
           "customerBonus": 0
         },
@@ -192,8 +180,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "free_time",
-          "delta": 5,
           "capital": 0,
           "customerBonus": 0
         },
@@ -208,8 +194,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "skill.product",
-          "delta": 5,
           "capital": 0,
           "customerBonus": 0
         }
@@ -230,8 +214,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "free_time",
-          "delta": -6,
           "capital": 0,
           "customerBonus": 0
         },
@@ -246,8 +228,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "network",
-          "delta": 7,
           "capital": 0,
           "customerBonus": 0
         },
@@ -262,8 +242,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "relationships",
-          "delta": 8,
           "capital": 0,
           "customerBonus": 0
         }
@@ -284,8 +262,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "free_time",
-          "delta": 6,
           "capital": 0,
           "customerBonus": 0
         },
@@ -300,8 +276,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "skill.management",
-          "delta": 7,
           "capital": 0,
           "customerBonus": 0
         },
@@ -316,8 +290,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "skill.product",
-          "delta": 5,
           "capital": 0,
           "customerBonus": 0
         }
@@ -338,8 +310,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "skill.management",
-          "delta": 6,
           "capital": 0,
           "customerBonus": 0
         },
@@ -354,8 +324,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "free_time",
-          "delta": 6,
           "capital": 0,
           "customerBonus": 0
         },
@@ -370,8 +338,6 @@ const OUTCOME_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "skill.product",
-          "delta": 6,
           "capital": 0,
           "customerBonus": 0
         }

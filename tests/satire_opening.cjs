@@ -40,6 +40,8 @@ function measure() {
     const counts = { pressure: 0, privatePressure: 0, hardThings: 0, fd004Repeat: 0, forcedRepeat: 0 };
     for (let attempt = 0; attempt < 145 && !phase2Finished(s); attempt++) {
       const event = phase2Event(s);
+      assert.deepEqual(Object.keys(s.stats).sort(), ["cash", "debt", "happiness"]);
+      assert.ok(Object.values(s.stats).every(Number.isFinite));
       if (!reportOnly && (['HT004', 'HT014'].includes(event.id) || event.title === PHASE2_DATA.events.CO002.title)) {
         const runway = phase2Runway(s.company);
         assert.ok(runway !== null && runway <= 1, 'False corporate emergency ' + event.id);

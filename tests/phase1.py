@@ -46,6 +46,7 @@ def after_happiness_migration(snapshot):
     if "health" in stats:
         health = stats.pop("health")
         stats["happiness"] = (health + stats.get("happiness", health) + 1) // 2
+    stats = {key: stats[key] for key in ("cash", "debt", "happiness")}
     return {**snapshot, "stats": stats}
 
 
@@ -114,7 +115,7 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
             if event == "ST005" and choice in (1, 2):
                 assert result["elapsed"] == min(3, 9 - before["months"])
             if event == "ST001":
-                assert after["months"] == 1 and after["stats"] != before["stats"]
+                assert after["months"] == 1 and after["stats"] == before["stats"]
                 render_and_check(page, "event")
                 expect(page.get_by_text("1カ月経過")).to_be_visible()
                 page.locator(".history summary").click()
