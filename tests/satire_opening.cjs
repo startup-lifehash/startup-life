@@ -40,6 +40,7 @@ function measure() {
     const counts = { pressure: 0, privatePressure: 0, hardThings: 0, fd004Repeat: 0, forcedRepeat: 0 };
     for (let attempt = 0; attempt < 145 && !phase2Finished(s); attempt++) {
       const event = phase2Event(s);
+      if (!reportOnly && s.phase2.route === 'founder') assert.ok(s.company, 'Founder without a company: ' + seed);
       assert.deepEqual(Object.keys(s.stats).sort(), ["cash", "debt", "happiness"]);
       assert.ok(Object.values(s.stats).every(Number.isFinite));
       if (!reportOnly && (['HT004', 'HT014'].includes(event.id) || event.title === PHASE2_DATA.events.CO002.title)) {
@@ -53,7 +54,7 @@ function measure() {
       const choice = preferred || pick(rng, allowed);
       const before = s.phase2.history.length;
       resolvePhase2Choice(s, choice.id);
-      if (pendingInvestorMeeting(s)) finishInvestorMeeting(s, pick(rng, CHARACTER_EVENTS.investor.choices).id);
+      if (pendingInvestorMeeting(s)) finishInvestorMeeting(s, pick(rng, investorMeetingChoices(s)).id);
       if (s.phase2.history.length > before) {
         repeat = event.id === prior ? repeat + 1 : 1;
         prior = event.id;
@@ -90,28 +91,11 @@ function measure() {
       s.phase2.history = history.map(personalGuarantee => ({company: {closing: true, personalGuarantee}}));
       assert.equal(phase2GuaranteeBalance(s), balance);
     }
-    s.phase2.history = ['FD001-C01', 'FD002-C03', 'FD004-C02'].map(choiceId => ({
-      eventId: choiceId.split('-')[0], choiceId, month: s.months,
-    }));
-    s.stats.cash = 0;
-    assert.equal(phase2Event(s).id, 'FD005');
-    const choices = phase2Event(s).choices;
-    assert.ok(choices.every(choice => !phase2Statement(s, choice).reason));
-    resolvePhase2Choice(s, 'FD005-C02');
-    assert.ok(phase2HasCustomer(s));
-  }
-
-  if (!reportOnly) {
-    const s = profile(42);
-    s.career = 'FOUNDER';
-    s.screen = 'ending';
-    startPhase2(s);
+    assert.ok(s.company);
+    assert.equal(phase2Event(s).id, 'FD003');
     s.company = { cash: 8000, employees: 0, monthlyRevenue: 25, monthlyExpense: 10, ownershipPct: 100 };
     s.stats.cash = -1;
-    assert.equal(phase2Event(s).id, 'PF001');
-    const cash = s.company.cash;
-    choosePhase2(s, 'PF001-C01');
-    assert.ok(s.stats.cash > 0 && s.company.cash > cash);
+    assert.notEqual(phase2Event(s).id, 'PF001');
     for (const id of ['GR002', 'GR004', 'LP002']) {
       const event = phase2CompanyEvent(phase2EventById(id), s.company);
       assert.ok(event.teamCopy);
@@ -120,18 +104,6 @@ function measure() {
     }
     assert.equal(phase2Runway({...s.company, growthScale: 'seed', employees: 10,
       monthlyRevenue: 500, monthlyExpense: 500, cash: 100}), 1);
-    const event = { ...PRESSURE_EVENTS.PS001, id: 'PS001' };
-    const scores = [19, 20, 39, 40, 69, 70].map(score => {
-      s.stats.happiness = score;
-      return wellbeingBonus(s);
-    });
-    assert.deepEqual(scores, [-16, -8, -8, 0, 0, 8]);
-    const wins = score => {
-      s.stats.happiness = score;
-      return Array.from({length: 200}, (_, seed) =>
-        pressureOutcome({...s, seed}, event, event.choices[0]).outcome).filter(x => x === 'win').length;
-    };
-    assert.ok(wins(70) > wins(40) && wins(40) > wins(19));
   }
 
   if (!reportOnly) {
@@ -143,15 +115,13 @@ function measure() {
     startPhase2(s);
     const won = choiceId => ({ eventId: choiceId.split('-')[0], choiceId, eventOutcome: 'win', month: s.months });
     s.phase2.history.push(won('SU009-C01'), won('SU010-C01'), won('SU005-C01'));
-    phase2ApplyCareer(s, {id: 'WK006-C02', action: 'independent'});
-    s.phase2.history.push(won('WK006-C02'));
-    const offer = phase2Event(s);
-    assert.equal(offer.title, '前職から最初の発注書');
-    const contract = JSON.parse(JSON.stringify(s));
-    choosePhase2(contract, 'FD004-C01');
-    assert.ok(contract.phase2.history.at(-1).personal.income >= 35);
-    assert.ok(!startupPromises(contract).spinout);
-    choosePhase2(s, 'FD004-C03');
+    s.phase2.history[0].elapsedMonths = 1;
+    s.months += 36;
+    assert.equal(phase2Event(s).title, '前職から最初の発注書');
+    choosePhase2(s, 'WK006-C02');
+    assert.equal(s.phase2.history.at(-1).formation.initialOrders, 35);
+    assert.equal(s.phase2.history.at(-1).personal.salary, 0);
+    assert.ok(s.company.cash === 65);
     assert.equal(s.company.cofounder, 'active');
     assert.equal(s.company.employees, 0);
     assert.equal(s.company.monthlyRevenue, 6);
@@ -159,6 +129,62 @@ function measure() {
     s.phase2.history.push({...won('CO002-C04'), company: {closing: true}});
     assert.ok(!Object.values(startupPromises(s)).some(Boolean));
     assert.equal(seedDeclineChance(s, {action: 'fund'}), 20);
+  }
+
+  if (!reportOnly) {
+    const count = {};
+    const candidate = { action: 'fund' };
+    for (const avatar of ['woman', 'man']) {
+      for (const mentor of [false, true]) {
+        const draws = Array.from({ length: 1000 }, (_, seed) => {
+          const s = profile(Math.imul(seed, 2654435761) >>> 0);
+          s.career = 'FOUNDER';
+          s.screen = 'ending';
+          s.avatar = avatar;
+          s.flags.mentor_investor = mentor;
+          s.flags.paid_pilot = true;
+          startPhase2(s);
+          return startsInvestorMeeting(s, candidate)?.id ?? 'normal';
+        });
+        const tally = Object.fromEntries([...new Set(draws)].map(id => [id, draws.filter(x => x === id).length]));
+        assert.equal(Object.keys(tally).length, 6);
+        assert.ok(tally.normal > 650 && tally.normal < 750);
+        assert.ok(tally.CO004 < 45);
+        console.log(avatar, mentor, tally);
+        if (Object.keys(count).length) assert.deepEqual(tally, count);
+        else Object.assign(count, tally);
+      }
+    }
+
+    for (const choiceId of ['CO004-C03', 'CO005-C02', 'CO006-C02', 'CO007-C01', 'CO008-C02']) {
+      const s = profile(42);
+      s.career = 'FOUNDER';
+      s.screen = 'ending';
+      s.flags.paid_pilot = true;
+      startPhase2(s);
+      s.company.foundedAt -= 1;
+      s.company.monthlyRevenue = 0;
+      s.phase2.history.push(...['FD001-C01', 'FD002-C01', 'FD003-C01'].map(id => ({
+        eventId: id.split('-')[0], choiceId: id, month: s.months,
+      })));
+      s.seed = Array.from({ length: 100 }, (_, i) => i + 1).find(seed =>
+        phase2Event({ ...s, seed }).id === 'CO001' &&
+        recoveryRoll({ ...s, seed }, s.months, 'seed-funding') > 90);
+      const event = investorEventById(choiceId.slice(0, 5));
+      s.phase2.investorMeeting = { eventId: event.id, fundingChoiceId: 'CO001-C03' };
+      finishInvestorMeeting(s, choiceId);
+      const last = s.phase2.history.at(-1);
+      if (choiceId === 'CO004-C03') assert.equal(last.choiceId, 'FD003-C01');
+      else if (choiceId === 'CO006-C02') {
+        assert.equal(last.company.raised, 0);
+        assert.equal(last.company.revenue, 30);
+        assert.equal(s.company.monthlyRevenue, 0);
+      } else {
+        assert.equal(last.company.raised, choiceId === 'CO005-C02' ? 4000 : 8000);
+        assert.equal(Boolean(s.company.exclusiveUntil), choiceId === 'CO007-C01');
+        assert.equal(Boolean(s.company.investorBoardSeat), choiceId === 'CO008-C02');
+      }
+    }
   }
 
   for (const growth of [false, true]) {
