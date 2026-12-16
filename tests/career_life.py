@@ -116,7 +116,7 @@ def check(page):
           if (event.group !== group) throw Error('Workplace event missing');
           return [event.id, event.art ?? `assets/events/${event.id}.png`];
         }""", [group, employer])
-        expect(page.get_by_text("年換算の手取り", exact=True)).to_be_visible()
+        expect(page.get_by_text("個人の純資産", exact=True)).to_be_visible()
         expect(page.get_by_text("幸福度", exact=True)).to_be_visible()
         page.wait_for_function("""id => {
           const image = document.querySelector(".illustrated-event .event-scene img");

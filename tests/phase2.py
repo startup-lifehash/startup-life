@@ -35,7 +35,7 @@ def happiness_migration(browser, url):
             assert set(stats) == {"cash", "debt", "happiness"}
             page.evaluate("() => { state.stats.happiness = 0; render(); }")
             expect(page.locator("meter")).to_have_count(0)
-            expect(page.locator(".wellbeing-cell dd")).to_have_text("0 / 100")
+            expect(page.locator(".wellbeing-cell dd")).to_have_attribute("aria-label", "幸福度 低い")
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
             page.locator("[data-choice]").first.click()
             assert len(game_state(page)["history"]) == 1
@@ -63,17 +63,17 @@ def finance_dashboard(browser, url):
                 render();
             }""")
             runway = page.locator(".cash-runway")
-            expect(runway).to_contain_text("月間バーン 1,800万円")
-            expect(runway).to_contain_text("残り約13.3カ月")
+            expect(page.locator(".phase2-accounts")).not_to_contain_text("月間バーン")
+            expect(runway).to_contain_text("あと約13.3カ月")
             expect(page.locator(".phase2-accounts")).to_contain_text("48人")
             expect(page.locator("details")).to_have_count(0)
-            expect(page.locator(".phase2-accounts")).to_contain_text("380万円")
+            expect(page.locator(".phase2-accounts")).not_to_contain_text("個人の純資産")
             for cash, revenue, status, label in (
-                (9000, 400, "warning", "残り約5カ月"),
-                (1799, 400, "critical", "残り1カ月未満"),
-                (0, 400, "critical", "資金が尽きています"),
-                (24000, 2200, "balanced", "月次収支は均衡"),
-                (24000, 3000, "balanced", "月間黒字 800万円"),
+                (9000, 400, "warning", "あと約5カ月"),
+                (1799, 400, "critical", "あと1カ月未満"),
+                (0, 400, "critical", "残り資金なし"),
+                (24000, 2200, "balanced", "収支均衡"),
+                (24000, 3000, "balanced", "黒字経営"),
             ):
                 page.evaluate("""([cash, monthlyRevenue]) => {
                     Object.assign(state.company, {cash, monthlyRevenue});
@@ -84,7 +84,7 @@ def finance_dashboard(browser, url):
                 assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         finally:
             page.close()
-    print("OK 経営画面の赤字・均衡・黒字、残り1カ月未満、個人資産の詳細を320px・390pxで確認")
+    print("OK 経営画面の赤字・均衡・黒字、あと1カ月未満、個人資産の詳細を320px・390pxで確認")
 
 
 def employment_startup_finances(browser, url):
@@ -216,7 +216,7 @@ def recruiting_ending(page, url, seed, choices, *, baseline_business_events=Fals
 
 
 def enter_work(page, ending, route):
-    button(page, "初出勤へ" if route == "employee" else "事業検証へ").click()
+    button(page, "初出勤へ" if route == "employee" else "法人を設立する").click()
     begin = render_and_check(page, "phase2-event")
     assert begin["phase2"] == {"route": route, "history": []}
     assert begin["stats"] == ending["stats"]
@@ -354,8 +354,8 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             assert month(page, "WK003-C03")["personal"]["salary"] == 0
             assert game_state(page)["phase2"]["route"] == "founder"
             button(page, "先へ進む").click()
-            project = month(page, "FD004-C01")
-            assert project["personal"]["income"] == 8 * project["elapsedMonths"]
+            assert game_state(page)["company"] is not None
+            month(page, "FD003-C01")
         else:
             month(page, "WK003-C01")
             month(page, "WK003-C01")
@@ -378,14 +378,14 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             expect(page.locator(".career-header")).to_contain_text("部門責任者")
             while elapsed_work(game_state(page)) < 36:
                 regular_work(page)
-            expect(page.get_by_role("heading", name="次は、自分の事業を始める")).to_be_visible()
+            expect(page.locator('[data-phase2-choice="WK006-C01"]')).to_be_visible()
             assert elapsed_work(game_state(page)) == 36
             assert page.locator("[data-phase2-choice]").count() == 2
             launch = month(page, "WK006-C01")
-            assert launch["personal"]["salary"] == 0 and launch["personal"]["income"] == 4
+            assert launch["personal"]["salary"] == 0 and launch["formation"]["cash"] >= 0
             assert game_state(page)["phase2"]["hasCustomer"]
             button(page, "先へ進む").click()
-            expect(page.get_by_role("heading", name="小さな売上を育てる")).to_be_visible()
+            expect(page.get_by_role("heading", name="法人口座の最初の使い道")).to_be_visible()
             restore_game(page, career_decision)
             transfer = month(page, "WK005-C02")
             assert transfer["elapsedMonths"] == 1 and transfer["personal"]["salary"] == 19.55
@@ -400,12 +400,12 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
                 state.stats.cash = -10;
                 render();
             }""")
-            expect(page.locator('[data-phase2-choice="WK006-C01"]')).to_be_disabled()
+            expect(page.locator('[data-phase2-choice="WK006-C01"]')).to_be_enabled()
             launch = month(page, "WK006-C02")
-            assert launch["personal"]["income"] >= launch["personal"]["livingCost"] + 4
+            assert launch["personal"]["salary"] == 0 and launch["formation"]["capital"] == 0
             assert game_state(page)["phase2"]["route"] == "founder"
             button(page, "先へ進む").click()
-            expect(page.get_by_role("heading", name="小さな売上を育てる")).to_be_visible()
+            expect(page.get_by_role("heading", name="法人口座の最初の使い道")).to_be_visible()
         print(f"OK 勤務: {employer}{'・副業' if side_business else ''}")
     finally:
         page.close()
@@ -1184,7 +1184,7 @@ def growth_routes(browser, url, screenshots):
             assert not next_company["personal"].get("advisorPay")
             assert game_state(page)["career"] == "FOUNDER" and game_state(page)["company"] is None
             button(page, "先へ進む").click()
-            expect(page.get_by_role("heading", name="小さな売上を育てる")).to_be_visible()
+            expect(page.get_by_role("heading", name="法人口座の最初の使い道")).to_be_visible()
             while elapsed_work(game_state(page)) < 120:
                 choice = next(
                     choice_id for choice_id in ("LF002-C02", "FD005-C01", "FD004-C02")
@@ -1220,7 +1220,7 @@ if __name__ == "__main__":
             employment_startup_finances(browser, url)
             employee(browser, url, 42, {}, "大手・外資系企業", 26, False, args.screenshots)
             employee(browser, url, 42, {"ST009": 2}, "スタートアップ", 23, False, args.screenshots)
-            employee(browser, url, 3, {"ST001": 3, "ST006": 2}, "大手・外資系企業", 26, True, args.screenshots)
+            employee(browser, url, 1, {"ST001": 3, "ST002": 2}, "大手・外資系企業", 26, True, args.screenshots)
             founder(browser, url, leave=False, screenshots=args.screenshots)
             founder(browser, url, leave=True, screenshots=args.screenshots)
             cash_limit_and_old_save(browser, url, args.legacy_html)

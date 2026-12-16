@@ -556,3 +556,16 @@ button.primary {
 }
 .retirement-panel [data-share-status]:empty { display: none; }
 .retirement-panel .ending-scene img { aspect-ratio: 15 / 7; object-fit: cover; }
+
+.phase2-accounts .wellbeing-cell { grid-column: 1 / -1; }
+.wellbeing-cell dd { display: flex; align-items: center; gap: .5rem; color: #942b53; }
+.wellbeing-track { display: block; width: clamp(90px, 40vw, 160px); height: 10px; background: #d4b9cf; }
+.wellbeing-fill { display: block; width: var(--current); height: 100%; background: #8e396a; animation: wellbeing-change .34s ease-out; }
+.wellbeing-fill[data-low="true"] { background: #aa4031; }
+@keyframes wellbeing-change { from { width: var(--previous); } to { width: var(--current); } }
+@media (prefers-reduced-motion: reduce) { .wellbeing-fill { animation: none; } }
+.phase2-accounts .cash-runway {
+  display: block; padding: 0; border: 0; background: none; font-size: .72rem; color: #56456d;
+}
+.phase2-accounts .cash-runway[data-status="critical"] { color: #9b3029; }
+.phase2-accounts .cash-runway[data-status="balanced"] { color: #335a3f; }

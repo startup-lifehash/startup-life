@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=simple-ui">
+  <link rel="stylesheet" href="ui.css?v=plan32">
   <script src="src/starting-profiles.js?v=starting-backgrounds"></script>
   <script src="src/character-events.js?v=plan32"></script>
   <script src="src/phase2-data.js?v=plan32"></script>
@@ -313,7 +313,16 @@ function renderProfile(s) {
 }
 
 function happinessCell(s) {
-  return `<div class="wellbeing-cell"><dt>幸福度</dt><dd>${esc(s.stats.happiness)} / 100</dd></div>`;
+  const current = s.stats.happiness;
+  const latest = s.phase2?.history.at(-1);
+  const change = latest ? latest.change?.delta ?? 0
+    : s.history.at(-1)?.changes?.find(item => item.name === '幸福度')?.value ?? 0;
+  const prior = happinessValue(current - change);
+  const level = current < 30 ? '低い' : current >= 70 ? '高い' : '安定';
+  return `<div class="wellbeing-cell"><dt>幸福度</dt><dd aria-label="幸福度 ${level}">
+    <span aria-hidden="true">♥</span><span class="wellbeing-track" aria-hidden="true">
+      <span class="wellbeing-fill" data-low="${current < 30}" style="--previous:${prior}%;--current:${current}%"></span>
+    </span></dd></div>`;
 }
 
 function hud(s) {
