@@ -12,11 +12,25 @@ const rules = Array.from(html.matchAll(/<script src="(src\/[^?]+)\?/g), match =>
 const data = html.match(/id="game-data" type="application\/json">([^\n]+)<\/script>/)[1];
 const inline = html.split('<script>')[1].split('validate();\nstate')[0];
 const document = { getElementById: () => ({ textContent: data }), querySelector: () => ({}) };
-const context = vm.createContext({ document, console, assert, reportOnly: process.argv.includes('--report-only') });
+const context = vm.createContext({ document, console, assert, assetExists: file => fs.existsSync(path.join(root,file)), reportOnly: process.argv.includes('--report-only') });
 
 vm.runInContext(rules + '\n' + inline + '\n(' + measure.toString() + ')()', context);
 
 function measure() {
+  if (!reportOnly) {
+    const registries = [PHASE2_DATA, GROWTH_DATA, OUTCOME_DATA, LISTING_DATA, RETIREMENT_DATA,
+      RECOVERY_DATA, CAREER_LIFE_DATA, HARD_THINGS_DATA, VARIETY_DATA].map(data => data.events);
+    registries.push(SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
+    const ids = registries.flatMap(registry => Object.keys(registry));
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ids) {
+      const event = phase2EventById(id);
+      assert.ok(event.title && event.text && event.choices.length, id);
+      assert.equal(new Set(event.choices.map(c => c.id)).size, event.choices.length, id);
+      assert.ok(assetExists(event.art || 'assets/events/' + id + '.png'), id);
+    }
+    console.log('Registered events',ids.length);
+  }
   const studentPriorities = new Set(['ST001-C03', 'ST009-C03', 'ST007-C01', 'ST003-C01']);
   const founderPriorities = new Set([
     'FD001-C02', 'FD002-C01', 'FD004-C03', 'CO001-C03', 'CO003-C01', 'GR001-C01', 'GR002-C01',
@@ -52,6 +66,29 @@ function measure() {
       const seriesAChoice = s.company?.seriesAFunded ? 'GR003-C02' : 'GR003-C05';
       const preferred = growth && allowed.find(choice => founderPriorities.has(choice.id) || choice.id === seriesAChoice);
       const choice = preferred || pick(rng, allowed);
+      const current = s.company;
+      const venture = phase2CompanyHistory(s.phase2.history);
+      const runway = current && phase2Runway(current);
+      const team = phase2Employees(current);
+      const longTerm = /^LP00[1-4]$/.test(event.id);
+      const check = (key, condition) => {
+        if (!condition) return;
+        counts[key] = 1;
+        if (!reportOnly) assert.fail(key + ' seed ' + seed + ' at ' + event.id);
+      };
+      if (!reportOnly && longTerm) assert.ok(ventureMonths(s) >= 72);
+      check('premature', longTerm && (!current.retentionConfirmed || s.months-current.foundedAt < 36));
+      check('repeatPlan', longTerm && prior === event.id);
+      check('forcedHire', event.id === 'GR004' && !team && allowed.length === 2 && allowed.every(c =>
+        phase2Statement(s, resolvedPhase2Choice(s, event, c)).company.employees > 0));
+      check('oldInvestor', event.id === 'FD003' && !!s.phase2.investorMeeting);
+      check('phantomLoss', event.id === 'GB002' && !venture.some(e => e.eventId === 'RK001' ||
+        e.choiceId === 'HT011-C01' && e.eventOutcome === 'loss' || e.choiceId === 'PS009-C03' && e.eventOutcome === 'loss'));
+      check('lateCelebration', event.id === 'SA021' && venture.at(-1)?.company?.round !== 'ipo');
+      check('prematureTeam', event.id === 'GB005' && team < 3);
+      check('ghostPartner', event.id === 'FD003' && current.cofounder === 'active' && s.flags.cofounder_unaligned && !s.flags.cofounder_agreed);
+      if (event.id.startsWith('CB')) counts.callback = 1;
+      if (event.id === 'FD003' && s.phase2.history.some(e => e.company?.sale || e.company?.closing || e.company?.departure)) counts.restart = 1;
       const before = s.phase2.history.length;
       resolvePhase2Choice(s, choice.id);
       if (pendingInvestorMeeting(s)) finishInvestorMeeting(s, pick(rng, investorMeetingChoices(s)).id);
@@ -64,6 +101,15 @@ function measure() {
         priorForced = forced;
         if (event.id.startsWith('GB')) counts.breaks++;
         const latest = s.phase2.history.at(-1);
+        check('bigJump', longTerm && !current.retentionConfirmed && latest.month-latest.elapsedMonths-current.foundedAt <= 12 && latest.elapsedMonths >= 36);
+        if (latest.company?.closing) {
+          counts.closure = 1;
+          if (latest.company.before <= 0) counts.emptyAtClose = 1;
+          if (runway != null && runway <= 1) counts.shortAtClose = 1;
+          else counts.otherClose = 1;
+        }
+        if (latest.company?.round === 'ipo') counts.ipo = 1;
+        if (latest.company?.departure) counts.departure = 1;
         if (latest.company?.sale) counts.saleAge ??= Math.floor(phase2AgeMonths(s) / 12);
         if (s.company && !s.company.seedFunded) counts.peak = Math.max(counts.peak ?? 0, phase2Employees(s.company));
         if (!reportOnly && event.id === 'HT016') assert.ok(latest.company.employeesBefore >= 5);
@@ -223,12 +269,79 @@ function measure() {
     assert.equal(outcomeEventId(s), 'EX001');
   }
 
+  if (!reportOnly) {
+    for (const pause of [false, true]) {
+      for (let seed = 1; seed <= 1000; seed++) {
+        const s = profile(seed);
+        nextEvent(s);
+        while (s.career === 'STUDENT') {
+          if (s.pending === 'ST003' && s.flags.paid_pilot) {
+            assert.ok(!eventOptions(s, eventMap.get('ST003')).includes('まだ顧客も売上もない'));
+          }
+          const n = s.pending === 'ST001' || (pause && s.pending === 'ST008') ? 3 : 1;
+          choose(s, choicesFor(s.pending)[n - 1].choice_id);
+          nextEvent(s);
+        }
+        startPhase2(s);
+        if (s.flags.startup_paused) assert.ok(!s.company?.cofounder);
+      }
+    }
+    console.log('Student continuity: 2 x 1000');
+    const s = profile(101);
+    s.career = 'FOUNDER';
+    s.screen = 'ending';
+    startPhase2(s);
+    s.phase2.hasCustomer = true;
+    s.months += 18;
+    Object.assign(s.company,{monthlyRevenue:100,monthlyExpense:60,employees:1,cash:500});
+    for (const [id, event] of Object.entries(CALLBACKS)) {
+      assert.ok(!callbackEligible(s,id), id + ' before cause');
+      for (const choice of event.choices) {
+        const outcomes = new Set();
+        for (let seed = 1; seed < 100; seed++) {
+          const resolved = callbackChoice({...s, seed}, choice);
+          outcomes.add(resolved.outcome);
+          assert.ok(!phase2Statement(s,resolved).reason);
+        }
+        assert.equal(outcomes.size,2);
+      }
+    }
+    Object.assign(s.company,{cofounder:'active',investorBoardSeat:true,seedFunded:true,
+      retentionConfirmed:true,familyIntroduction:true});
+    s.phase2.history.push({eventId:'GR004',choiceId:'GR004-C01',month:s.months,
+      customerRenewed:true,company:{employees:1,employeesBefore:0}});
+    for (const id of Object.keys(CALLBACKS)) assert.ok(callbackEligible(s,id),id);
+    s.phase2.history.push({eventId:'RK001',choiceId:'RK001-C01',month:s.months,
+      company:{employees:0,employeesBefore:1}});
+    assert.ok(!callbackEligible(s,'CB003') && !callbackEligible(s,'CB004'));
+    assert.ok(!pressurePrerequisite(s,'PS002'));
+    for (const exit of ['sale','closing','departure']) {
+      const t = clone(s);
+      t.phase2.history.push({eventId:'EX001',choiceId:'EX001-C01',month:t.months,company:{[exit]:true}});
+      t.phase2.investorMeeting = {eventId:'CO006',choiceId:'CO006-C01'};
+      t.phase2.harassmentSeen = true;
+      t.company = null;
+      phase2ApplyCareer(t,{action:'close'});
+      t.months += 240;
+      t.career = 'FOUNDER';
+      t.phase2.route = 'founder';
+      incorporate(t);
+      assert.equal(ventureMonths(t),0);
+      assert.equal(phase2Event(t).id,'FD003');
+      assert.ok(!t.phase2.investorMeeting && !ventureFacts(t).lost);
+      assert.ok(!laterLifeEventId(t) || laterLifeEventId(t) === 'LC104');
+      assert.ok(Object.keys(CALLBACKS).every(id => !callbackEligible(t,id)));
+      for (let seed = 1; seed < 150; seed++) assert.notEqual(startsInvestorMeeting({...t,seed},{action:'fund'})?.id,'CO004');
+    }
+    console.log('Venture reset and 10 callback choices x 2 outcomes OK');
+  }
   for (const growth of [false, true]) {
     const runs = Array.from({length: 500}, (_, i) => play(Math.imul(2654435761, i + 1) >>> 0, growth));
     const sum = (key) => runs.reduce((total, run) => total + run[key], 0);
     const lengths = runs.map(run => run.choices).sort((a, b) => a - b);
     const ages = runs.map(r => r.saleAge).filter(Boolean).sort((a,b) => a-b);
     const report = {
+      ...Object.fromEntries(['premature','repeatPlan','forcedHire','oldInvestor','phantomLoss','lateCelebration','prematureTeam','ghostPartner','bigJump','closure','emptyAtClose','shortAtClose','otherClose','ipo','departure','restart','callback'].map(k => [k, runs.filter(r => r[k]).length])),
       sold: ages.length, soldUnder30: ages.filter(a => a < 30).length, firstSaleMedian: ages[Math.floor(ages.length / 2)],
       organicTeams: runs.filter(r => r.peak >= 2).length,
       runs: runs.length, median: (lengths[249] + lengths[250]) / 2,
