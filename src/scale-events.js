@@ -59,7 +59,7 @@ function pressureContext(s) {
     speed: Boolean(lastHiring && s.months - lastHiring.month <= 36),
     lean: companyHistory.slice(-6).filter(entry =>
       ['GR003-C02', 'CO003-C02', 'GX001-C03', 'GX002-C03'].includes(entry.choiceId)).length >= 2,
-    board: Boolean(company?.seedFunded && company.ownershipPct <= 55 && !company.hasSuccessor),
+    board: Boolean(company?.seedFunded && (company.investorBoardSeat || company.ownershipPct <= 55) && !company.hasSuccessor),
     valuation: (company?.valuation ?? 0) >= 750000 && phase2Burn(company) > 0,
     audit: Boolean(company?.ipoPrepared),
   };
@@ -69,7 +69,7 @@ function eligiblePressureEvent(s, event, context) {
   const { staff } = context;
   if (event.prerequisite === 'private') return s.phase2.route !== 'employee' && phase2ElapsedMonths(s) >= 18;
   if (!s.company || staff < event.min || (event.max !== null && staff > event.max)) return false;
-  if (['board', 'valuation', 'audit'].includes(event.prerequisite)) return context[event.prerequisite];
+  if (['board', 'valuation', 'audit', 'speed', 'lean'].includes(event.prerequisite)) return context[event.prerequisite];
   return true;
 }
 
@@ -124,7 +124,7 @@ function pressureOutcome(s, event, choice) {
     context[event.prerequisite] ? 10 : 0;
   const preparation = privateEvent && s.phase2.history.some(entry =>
     ['delegated', 'boundary'].includes(entry.lifeSignal)) ? 8 : 0;
-  const chance = Math.max(20, Math.min(85, choice.chance + preparation - risk + wellbeingBonus(s)));
+  const chance = Math.max(20, Math.min(85, choice.chance + preparation - risk));
   const win = recoveryRoll(s, s.months, choice.id) < chance;
   const staffLoss = pressureStaffLoss(event.id, choice.id, win);
   const downRound = event.id === 'PS027' && choice.approach === 1 && win;

@@ -127,7 +127,7 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
             expect(page.locator(".milestone-banner h2")).to_be_visible()
             if after["career"] != "STUDENT":
                 assert after["screen"] == "ending"
-                action = "事業検証へ" if after["career"] == "FOUNDER" else "初出勤へ"
+                action = "法人を設立する" if after["career"] == "FOUNDER" else "初出勤へ"
                 expect(page.get_by_role("button", name=action)).to_be_visible()
                 break
             assert after["screen"] == "result"
@@ -166,7 +166,7 @@ def run(url, chromium):
             pitch_a = play(browser, url, 1, {"ST001": 3, "ST009": 3}, "起業家への第一歩")
             pitch_b = play(browser, url, 2, {"ST001": 3, "ST009": 4}, "休学して起業へ")
             assert {pitch_a["ST004"], pitch_b["ST004"]} == {"ST004-C01-O01", "ST004-C01-O02"}
-            side = play(browser, url, 3, {"ST001": 3, "ST006": 2}, "会社員と副業の二足のわらじ")
+            side = play(browser, url, 1, {"ST001": 3, "ST002": 2}, "会社員と副業の二足のわらじ")
             assert side["ST010"] == "ST010-C01-O01"
         finally:
             browser.close()

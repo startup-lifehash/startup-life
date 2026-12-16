@@ -196,6 +196,19 @@ const PHASE2_DATA = {
           "sideBusiness": false,
           "action": "keep",
           "customerBonus": 0
+        },
+        {
+          "id": "FD003-C03",
+          "label": "半年だけ実家を頼り、法人の試作に時間を使う",
+          "result": "生活費の負担が少し軽くなった。初回の進捗報告を求めたのは、投資家より先に親だった。",
+          "personIncome": 0,
+          "personExpense": 0,
+          "capital": 0,
+          "companyRevenue": 0,
+          "companyExpense": 0,
+          "delta": 3,
+          "action": "keep",
+          "customerBonus": 0
         }
       ]
     },
@@ -354,8 +367,8 @@ const PHASE2_DATA = {
         },
         {
           "id": "CO001-C02",
-          "label": "既存顧客に絞り、個人では受託をする",
-          "result": "会社の費用を抑え、自分の生活費は別の仕事でまかなった。自由時間は減った。",
+          "label": "既存顧客に絞り、法人で受託する",
+          "result": "会社の費用を抑え、法人で受託した。自由時間は減った。",
           "personIncome": 12,
           "personExpense": 0,
           "capital": 0,
@@ -431,8 +444,8 @@ const PHASE2_DATA = {
       "choices": [
         {
           "id": "CO002-C01",
-          "label": "費用を削り、個人では受託を増やす",
-          "result": "広告を止め、今いる顧客への対応に絞った。個人の生活費は外の仕事で立て直した。",
+          "label": "固定費を削り、法人で受託を取る",
+          "result": "広告を止め、受託の売上を会社の支払いに回した。",
           "personIncome": 18,
           "personExpense": 0,
           "capital": 0,

@@ -83,7 +83,7 @@ function hardThingEventId(s, fallback, needsCash) {
 function hardThingChoice(s, event, choice, selectedOutcome) {
   const { settings, effects } = HARD_THINGS_DATA;
   const { company } = s;
-  const chance = settings.baseOutcomeChance + wellbeingBonus(s) + settings.historyBonus * hardThingContext(s, event);
+  const chance = settings.baseOutcomeChance + settings.historyBonus * hardThingContext(s, event);
   const outcome = selectedOutcome ?? choice.outcomes[recoveryRoll(s, s.months, choice.id) < chance ? 0 : 1];
   const { effect } = outcome;
   const profile = effects[effect];

@@ -57,6 +57,10 @@ def check(page):
                 s.company.monthlyExpense = 5000;
                 s.company.ownershipPct = 40;
                 s.company.ipoPrepared = true;
+                s.phase2.history.push(
+                    {eventId:'CO003', choiceId:'CO003-C02', month:44, company:{employees:staff, employeesBefore: Math.max(0,staff-10)}},
+                    {eventId:'GR003', choiceId:'GR003-C02', month:50}
+                );
                 const id = nextPressureEvent(s, 'GR004');
                 if (id) {
                     observed.add(id);
@@ -90,7 +94,7 @@ def check(page):
     assert result == {"count": 32, "titles": 50}
 
     assert page.evaluate("""() => {
-        if (Object.keys(SATIRE_EVENTS).length !== 25 || Object.keys(SATIRE_FOLLOWUPS).length < 10 ||
+        if (Object.keys(SATIRE_EVENTS).length !== 26 || Object.keys(SATIRE_FOLLOWUPS).length < 10 ||
             Object.keys(LATER_LIFE_PLANS).length !== 12) return false;
         for (const [id, event] of Object.entries(SATIRE_EVENTS)) {
             for (const choice of event.choices) {

@@ -204,7 +204,7 @@ def check_avatar_art(browser, url, directory):
 
 def check_event_artwork(browser, url, directory):
     seen = set()
-    for seed, choices in ((1, {"ST001": 3, "ST009": 3}), (3, {"ST001": 3, "ST006": 2})):
+    for seed, choices in ((1, {"ST001": 3, "ST009": 3}), (4, {"ST001": 3, "ST002": 2, "ST006": 2})):
         page = browser.new_page(
             viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
         )
@@ -250,7 +250,7 @@ def check_event_artwork(browser, url, directory):
                 if event_id == "ST002":
                     assert after["screen"] == "event" and after["pending"] != event_id
                     brief = page.locator(".brief-result")
-                    expect(brief).to_contain_text("名刺交換が止まらない。")
+                    expect(brief).to_contain_text(after["history"][-1]["text"])
                     expect(brief).to_contain_text("1カ月経過")
                     expect(brief.locator(".chip")).to_have_count(0)
                     expect(button(page, "次へ")).to_have_count(0)

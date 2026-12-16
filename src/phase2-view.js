@@ -63,7 +63,7 @@ function phase2Route(s) {
       if (s.company.listed) return s.company.stage === 'STABLE' ? '上場企業・安定運営' : '上場企業・経営中';
       return stages[s.company.stage] ?? '創業・設立済み';
     }
-    return s.studentStatus === '休学' ? '休学・事業検証' : '創業・事業検証';
+    return s.studentStatus === '休学' ? '休学・会社経営' : '会社経営';
   }
   return `${s.employer || '会社員'}${s.phase2.leadsDepartment ? '・部門責任者' : ''}${s.flags.side_business ? '・副業あり' : ''}`;
 }
@@ -114,7 +114,7 @@ function phase2EventView(s, hasRecap) {
   let deal = null;
   let offer = null;
   let pendingOffer = false;
-  let needsPersonalFunds = s.company && event.choices.some(choice => choice.capital > 0);
+  let needsPersonalFunds = s.company && (event.id === 'HT014' || event.choices.some(choice => choice.capital > 0));
   const hardThing = HARD_THINGS_DATA.events[event.id];
   const options = event.choices.map(choice => {
     if (hardThing) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
@@ -138,9 +138,6 @@ function phase2EventView(s, hasRecap) {
   const monthsToLaunch = s.phase2.route === 'employee' && event.id !== 'WK006'
     ? phase2EmploymentPeriod(s).remaining : 0;
   const satireHistory = SATIRE_EVENTS[event.id] ? satireSource(s, event.id) : null;
-  const affected = hardThing || CAREER_LIFE_DATA.events[event.id] || PRESSURE_EVENTS[event.id] || SATIRE_EVENTS[event.id];
-  const bonus = wellbeingBonus(s);
-  const mood = affected && bonus ? `<p class="milestone-context">幸福度 ${esc(s.stats.happiness)}｜${bonus > 0 ? '余裕あり' : '消耗中'}・成功率補正 ${bonus > 0 ? '+' : ''}${bonus}ポイント</p>` : '';
   const promises = startupPromises(s);
   const benefits = [
     promises.partner && !s.company && '共同創業の約束あり・設立時に有料導入',
@@ -148,7 +145,11 @@ function phase2EventView(s, hasRecap) {
     promises.spinout && !s.company && '独立後の保守案件あり',
   ].filter(Boolean);
   const support = benefits.length ? `<p class="milestone-context">${benefits.join(' ／ ')}</p>` : '';
-  const notes = `${support}${mood}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。準備ができれば早めに独立できます。</p>` : ''}
+  const familySupport = s.company?.familyHousingOffered && s.company.foundedAt === s.months && event.id === 'FD003'
+    ? '<p class="milestone-context">「半年だけなら家にいていい」親に話した計画が、当面の住居費の支えになった。</p>' : '';
+  const board = s.company?.investorBoardSeat && event.id === 'SA008'
+    ? '<p class="milestone-context">シードの契約で指名権を渡した取締役が、今回の議案を持ち込んだ。</p>' : '';
+  const notes = `${support}${familySupport}${board}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。準備ができれば早めに独立できます。</p>` : ''}
     ${needsPersonalFunds ? `<p class="milestone-context">個人の手元資金 ${phase2LargeMoney(s.stats.cash)}</p>` : ''}
     ${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
     ${varietyExperience(s, VARIETY_DATA.events[event.id]) ? `<p class="milestone-context">${esc(event.experienceNote)}</p>` : ''}
@@ -170,22 +171,23 @@ function phase2EventView(s, hasRecap) {
   return illustratedPhase2Event(event, options, { hasRecap, notes });
 }
 
-function investorMeetingView() {
-  const event = CHARACTER_EVENTS.investor;
-  const options = event.choices.map(choice => `<button type="button" class="phase2-choice" data-investor-choice="${esc(choice.id)}">${esc(choice.label)}</button>`).join('');
+function investorMeetingView(s) {
+  const event = investorEventById(s.phase2.investorMeeting.eventId);
+  const options = investorMeetingChoices(s).map(choice => `<button type="button" class="phase2-choice" data-investor-choice="${esc(choice.id)}">${esc(choice.label)}</button>`).join('');
   return illustratedPhase2Event(event, options);
 }
 
 function phase2Highlights(entry) {
   const { personal, company } = entry;
   const hiring = company?.growthScale && company.employees > (company.employeesBefore ?? company.employees);
-  return `${hiring ? `<p class="milestone-context">従業員 ${esc(company.employeesBefore)}人 → ${esc(company.employees)}人</p>` : ''}
+  return `${entry.formation ? `<p class="milestone-context">設立時の会社の現金 ${phase2LargeMoney(entry.formation.cash)}
+    ${entry.formation.initialOrders ? '・前職の保守契約が入金済み' : entry.formation.partner ? '・共同創業者と試験導入を開始' : ''}</p>` : ''}
+  ${hiring ? `<p class="milestone-context">従業員 ${esc(company.employeesBefore)}人 → ${esc(company.employees)}人</p>` : ''}
   ${company?.raised ? `<p class="milestone-context">${phase2LargeMoney(company.raised)}を法人で調達　
     創業者持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%</p>` : ''}
   ${company?.sale ? `<p class="milestone-context">株式売却で ${phase2LargeMoney(company.sale.proceeds)}を受け取った（税引前）</p>` : ''}
-  ${company && (entry.compensationChanged || personal.capital || company.sale || company.closing)
-    ? `<p class="meta">${entry.compensationChanged ? `今回の月あたり役員報酬 ${phase2LargeMoney(
-      phase2Round(personal.founderPay / entry.elapsedMonths))}　` : ''}個人の手元資金 ${phase2LargeMoney(personal.after)}</p>` : ''}`;
+  ${company && (personal.capital || company.sale || company.personalGuarantee)
+    ? `<p class="meta">個人の手元資金 ${phase2LargeMoney(personal.after)}</p>` : ''}`;
 }
 
 function phase2ResultView(s) {
@@ -343,7 +345,7 @@ function renderPhase2(s) {
   app.innerHTML = `${status}
     ${showRecap && !finalScreen ? briefResult(eventScreen ? `${phase2Duration(previous.elapsedMonths ?? 1)}後` : '最後の選択の結果',
       date(previous.month), recordedPhase2Choice(previous).result, phase2Highlights(previous)) : ''}
-    ${investorMeeting ? investorMeetingView()
+    ${investorMeeting ? investorMeetingView(s)
       : eventScreen ? phase2EventView(s, showRecap) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s, showRecap)}
     ${finalScreen ? '' : experiencePanel(experiences(s))}`;
   if (investorMeeting) {

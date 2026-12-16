@@ -18,7 +18,12 @@ function careerLifeEventId(s, fallback) {
       (id !== 'SU009' || !s.flags.cofounder_agreed) &&
       (!event.condition || pastSignal(event.condition)));
     if (!eligible.length) return fallback;
-    const pool = group !== 'startup' ? eligible : eligible.flatMap(item => {
+    const pool = group === 'private' ? eligible.flatMap(item => {
+      const [id] = item;
+      const strain = ['PL007', 'PL008', 'PL009', 'PL010'].includes(id);
+      const room = ['PL002', 'PL003', 'PL012'].includes(id);
+      return Array(s.stats.happiness < 30 && strain || s.stats.happiness >= 70 && room ? 3 : 1).fill(item);
+    }) : group !== 'startup' ? eligible : eligible.flatMap(item => {
       const weight = { SU004: 3, SU005: 3, SU008: 12, SU009: 4, SU010: 4, SU011: 2, SU012: 3 };
       return Array(weight[item[0]] ?? 1).fill(item);
     });
@@ -61,7 +66,7 @@ function careerLifeChoice(s, event, choice) {
   const privateEvent = event.group === 'private';
   const contacts = s.flags.event_network || s.flags.internship || s.flags.mentor_customer || s.flags.mentor_investor;
   let chance = 55 + wellbeingBonus(s) + (!privateEvent && contacts ? 6 : 0);
-  if (privateEvent && choice.lifeSignal === 'privateFirst' && supported) chance += company?.employees >= 2 ? 20 : 10;
+  if (privateEvent && choice.lifeSignal === 'privateFirst' && (supported || s.stats.happiness < 30)) chance += company?.employees >= 2 ? 20 : 10;
   if (privateEvent && choice.lifeSignal === 'workFirst') chance -= Math.min(18, pastWorkFirst * 6);
   const success = recoveryRoll(s, s.months, choice.id) < Math.min(90, Math.max(15, chance));
   const delta = success ? choice.winDelta : choice.lossDelta;
@@ -113,8 +118,9 @@ function phase2LivingCost(s, months) {
   const family = s.phase2.history.some(entry => entry.lifeSignal === 'child') ? familyCost : 0;
   let cost = 0;
   for (let month = 0; month < months; month++) {
+    const housingSupport = s.company?.familyHousingUntil > s.months + month ? 4 : 0;
     cost += (elapsed + month < 12 ? initial : Math.max(initial + 3, adultRentFloor) +
-      age30Cost * (Number(age + month >= 360) + Number(age + month >= 480))) + family;
+      age30Cost * (Number(age + month >= 360) + Number(age + month >= 480))) + family - housingSupport;
   }
   // Working adults pay for housing, commuting, meals and other recurring costs.
   if (s.phase2.route === 'employee') cost = Math.max(cost, (18 + family) * months);

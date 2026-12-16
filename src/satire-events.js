@@ -75,11 +75,14 @@ const SATIRE_EVENTS = Object.fromEntries([
   ['SA025', '前回の成功で今度の資料が通る', '新しい事業の話をした。投資家がメモしていたのは、前の会社の売却額だった。', 'return',
     ['新しい顧客の証拠から出す', '一人が契約書を見たいと言った。次の面談も今回の製品の話になった。', '契約が先だと言われたあと、前回の成功について取材を頼まれた。'],
     ['知名度を使って顧客を探す', '広報経由で今回の顧客に会えた。前の会社の資料は使わずに済んだ。', '問い合わせが急増した。全件が前の製品についてだった。']],
+  ['SA026', '以前の担当者から電話', '退職時に紹介状を渡した社員から電話が来た。新しい職場で導入先を探しているという。こちらに見積もりを頼みたいらしい。', 'formerStaff',
+    ['契約条件をそろえて提案する', '発注が決まった。紹介先の稟議書には、あなたが昔書いた推薦文が添付されていた。', '紹介してくれた本人が決裁会議に呼ばれなかった。見積もりだけ次の担当者に引き継がれた。'],
+    ['小さな試験導入から始める', '試験導入の枠が取れた。向こうの担当者は、こちらにいた頃と同じ質問から始めた。', '試験導入はできた。稟議の結論は「担当者が知り合いなので相見積もり」だった。']],
 ].map(([id, title, text, gate, ...options]) => [id, {
   title, text, gate,
   art: 'assets/events/' + ({
     SA016: 'PL003', SA017: 'PL009', SA018: 'PL001', SA019: 'PL012', SA020: 'LC106',
-    SA022: 'EX002', SA023: 'AD001',
+    SA022: 'EX002', SA023: 'AD001', SA026: 'GR004',
   }[id] ?? id) + '.png',
   choices: options.map(([label, win, loss], i) => ({ id: id + '-C0' + (i + 1), label, win, loss, careful: i === 0 })),
 }]));
@@ -87,7 +90,7 @@ const SATIRE_EVENTS = Object.fromEntries([
 const SATIRE_FOLLOWUPS = {
   HT001: ['SA002', 'SA025'], HT006: ['SA022'], HT007: ['SA014'], HT009: ['SA012', 'SA015'],
   HT015: ['SA011'], PS011: ['SA011'], PS018: ['SA012'], PS025: ['SA008'],
-  PS029: ['SA018'], PS031: ['SA019'], IP003: ['SA021'], CO003: ['SA006'],
+  PS009: ['SA026'], PS029: ['SA018'], PS031: ['SA019'], IP003: ['SA021'], CO003: ['SA006'],
 };
 
 function satireEligible(s, event) {
@@ -99,14 +102,15 @@ function satireEligible(s, event) {
     case 'runway': return company && phase2Burn(company) > 0 && phase2Runway(company) <= 6 &&
       phase2Runway(company) > 1;
     case 'funded': return Boolean(company?.seedFunded);
-    case 'unfunded': return company && !company.seedFunded && phase2HasCustomer(s);
+    case 'unfunded': return company && !company.seedFunded && phase2HasCustomer(s) && s.phase2.investorMeeting?.eventId !== 'CO006';
     case 'solo': return founder && !company && phase2ElapsedMonths(s) >= 18;
     case 'founder': return founder;
     case 'company': return staff >= 2;
     case 'team': return staff >= 5;
     case 'managers': return staff >= 15;
     case 'large': return staff >= 50;
-    case 'board': return company?.seedFunded && company.ownershipPct <= 55;
+    case 'board': return company?.seedFunded && (company.ownershipPct <= 55 || company.investorBoardSeat);
+    case 'formerStaff': return company && Boolean(satireSource(s, 'SA026'));
     case 'child': return founder && personalEventGap(s) && history.some(entry => entry.lifeSignal === 'child');
     case 'personal': return founder && personalEventGap(s);
     case 'wealth': return !company && personalEventGap(s) && s.stats.cash - (s.stats.debt ?? 0) >= 10000;
@@ -122,7 +126,7 @@ function satireEligible(s, event) {
 function satireSource(s, target) {
   const activeCompany = phase2CompanyHistory(s.phase2.history);
   return s.phase2.history.findLast(entry => SATIRE_FOLLOWUPS[entry.eventId]?.includes(target) &&
-    s.months - entry.month <= 48 &&
+    s.months - entry.month <= 48 && (target !== 'SA026' || entry.choiceId === 'PS009-C03') &&
     (activeCompany.includes(entry) || entry.company?.sale || ['PS029', 'PS031'].includes(entry.eventId)));
 }
 
@@ -145,7 +149,7 @@ function satireOutcome(s, event, choice) {
   const personal = ['child', 'personal', 'wealth'].includes(event.gate);
   const source = satireSource(s, event.id);
   const preparation = source?.eventOutcome === 'win' ? 10 : source?.eventOutcome === 'loss' ? -8 : 0;
-  const chance = (choice.careful ? 66 : 54) + wellbeingBonus(s) + preparation;
+  const chance = (choice.careful ? 66 : 54) + preparation;
   const win = recoveryRoll(s, s.months, choice.id) < chance;
   const company = s.company;
   return {
