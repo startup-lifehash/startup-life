@@ -100,7 +100,7 @@ def employment_startup_finances(browser, url):
             s.stats.cash = 600;
             s.phase2.launchLead = true;
             const choice = phase2EventById('WK003').choices.find(c => c.action === 'independent');
-            if (!phase2Statement(s, choice).reason) return false;
+            if (phase2Statement(s, choice).reason) return false;
             s.phase2.hasCustomer = true;
             const statement = phase2Statement(s, choice);
             if (statement.reason) return false;
@@ -149,6 +149,7 @@ def hiring_after_funding(browser, url):
                 personal: {before: 600, after: 600, salary: 0, livingCost: 12}}];
             s.company.employees = 12;
             s.company.cash = 5000;
+            while (s.seed < 1000 && phase2Event(s).id !== 'GR003') s.seed++;
             const round = phase2Event(s);
             const seriesA = round.choices.filter(c => c.action === 'series_a').map(c => scenario(s, c));
             state = s;
@@ -167,7 +168,7 @@ def hiring_after_funding(browser, url):
         expect(page.locator('[data-phase2-choice="GR003-C05"]')).to_contain_text("採用後 25人")
         month(page, "GR003-C01")
         expect(page.locator(".phase2-accounts")).to_contain_text("50人")
-        expect(page.locator(".cash-runway")).to_contain_text("月間バーン")
+        expect(page.locator(".cash-runway")).to_contain_text("あと")
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     finally:
         page.close()
@@ -254,9 +255,9 @@ def month(page, choice_id):
     if acted["screen"] == "phase2-complete" and acted["phase2"].get("ending"):
         return acted["phase2"]["history"][-1]
     milestone = choice_id in {
-        "FD002-C01", "FD004-C03", "WK003-C03", "WK006-C01", "WK006-C02", "CO001-C03", "CO002-C03",
+        "FD002-C01", "FD004-C03", "WK002-C02", "WK003-C03", "WK004-C02", "WK006-C01", "WK006-C02", "CO001-C03", "CO002-C03",
         "CO001-C04", "CO002-C04", "CO003-C03", "RC001-C01", "RC001-C02",
-        "GR001-C01", "GR003-C01", "GR003-C04", "GR003-C05",
+        "GR001-C01", "GR001-C02", "GR001-C03", "GR003-C01", "GR003-C04", "GR003-C05",
         "EX001-C01", "EX002-C02", "EX002-C03", "WK005-C01", "WK005-C02",
         "AD001-C02", "AD001-C03", "AD002-C02", "AD002-C03",
         "IP002-C01", "LC105-C01", "RT001-C01", "RK003-C01",
@@ -319,18 +320,16 @@ def regular_work(page):
     return month(page, f"{event}-C02" if event.startswith("WV") else "WK003-C01")
 
 
-def employee(browser, url, seed, choices, employer, salary, side_business, screenshots):
+def employee(browser, url, seed, choices, employer, salary, screenshots):
     page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
     try:
         ending = recruiting_ending(page, url, seed, choices)
         assert ending["employer"] == employer
-        assert bool(ending["flags"].get("side_business")) == side_business
+        assert not ending["flags"].get("side_business")
         enter_work(page, ending, "employee")
         expect(page.get_by_role("heading", name="初出勤、最初の一カ月")).to_be_visible()
         expect(page.locator(".career-header")).to_contain_text(employer)
-        if side_business:
-            expect(page.locator(".career-header")).to_contain_text("副業あり")
-        if screenshots and not side_business and salary == 26:
+        if screenshots and salary == 26:
             page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
             page.screenshot(path=screenshots / "phase2-390-first-day.png", full_page=True)
         first = month(page, "WK001-C01")
@@ -341,30 +340,23 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
         recap = page.locator(".brief-result")
         expect(recap).to_contain_text("手順書のリンク")
         expect(recap.get_by_role("heading", name="個人の収支")).to_be_hidden()
-        if screenshots and not side_business and salary == 26:
+        if screenshots and salary == 26:
             page.screenshot(path=screenshots / "phase2-390-work.png", full_page=True)
-        second = month(page, "WK002-C01")
-        assert second["elapsedMonths"] == 3 and round(second["personal"]["salary"], 2) == round(salary * .85 * 3, 2)
-        expect(page.locator(".brief-result")).to_contain_text("3カ月後")
-        if not side_business:
-            expect(page.locator('[data-phase2-choice="WK003-C03"]')).to_be_disabled()
-        month(page, "WK003-C02")
-        assert game_state(page)["flags"]["side_business"]
         if salary == 23:
-            assert month(page, "WK003-C03")["personal"]["salary"] == 0
+            assert month(page, "WK002-C02")["personal"]["salary"] == 0
             assert game_state(page)["phase2"]["route"] == "founder"
             button(page, "先へ進む").click()
             assert game_state(page)["company"] is not None
             month(page, "FD003-C01")
         else:
-            month(page, "WK003-C01")
-            month(page, "WK003-C01")
-        if not side_business and salary == 26:
-            expect(page.get_by_role("heading", name="小さなチームを任される")).to_be_visible()
-            expect(page.locator(".career-header")).to_contain_text("23歳・勤務2年目")
-            pilot = month(page, "WK004-C02")
-            assert pilot["elapsedMonths"] == 6 and pilot["personal"]["income"] == 4
-            assert game_state(page)["flags"]["side_business"]
+            second = month(page, "WK002-C01")
+            assert second["elapsedMonths"] == 3
+            expect(page.locator('[data-phase2-choice="WK003-C03"]')).to_be_enabled()
+            while page.evaluate("phase2Event(state).id") != "WK004":
+                regular_work(page)
+            expect(page.locator('[data-phase2-choice="WK004-C02"]')).to_be_enabled()
+            lead = month(page, "WK004-C01")
+            assert lead["personal"]["income"] == 12
             while page.evaluate("phase2Event(state).id") != "WK005":
                 regular_work(page)
             career_decision = render_and_check(page, "phase2-event")
@@ -383,7 +375,7 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             assert page.locator("[data-phase2-choice]").count() == 2
             launch = month(page, "WK006-C01")
             assert launch["personal"]["salary"] == 0 and launch["formation"]["cash"] >= 0
-            assert game_state(page)["phase2"]["hasCustomer"]
+            assert not game_state(page)["phase2"]["hasCustomer"]
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="法人口座の最初の使い道")).to_be_visible()
             restore_game(page, career_decision)
@@ -395,7 +387,6 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
                 regular_work(page)
             assert elapsed_work(game_state(page)) == 36
             page.evaluate("""() => {
-                state.flags.side_business = false;
                 state.phase2.hasCustomer = false;
                 state.stats.cash = -10;
                 render();
@@ -406,7 +397,7 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             assert game_state(page)["phase2"]["route"] == "founder"
             button(page, "先へ進む").click()
             expect(page.get_by_role("heading", name="法人口座の最初の使い道")).to_be_visible()
-        print(f"OK 勤務: {employer}{'・副業' if side_business else ''}")
+        print(f"OK 勤務: {employer}")
     finally:
         page.close()
 
@@ -524,7 +515,7 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
                 company = game_state(page)["company"]
             assert company["cash"] <= company["monthlyExpense"] - company["monthlyRevenue"]
             expect(page.get_by_text("次の支払いが迫る")).to_be_visible()
-            expect(page.locator(".cash-runway")).to_contain_text("月間バーン")
+            expect(page.locator(".cash-runway")).to_contain_text("あと")
             if screenshots:
                 page.screenshot(path=screenshots / "phase2-crisis.png", full_page=True)
             closure = month(page, "CO002-C04")
@@ -1218,9 +1209,9 @@ if __name__ == "__main__":
             finance_dashboard(browser, url)
             hiring_after_funding(browser, url)
             employment_startup_finances(browser, url)
-            employee(browser, url, 42, {}, "大手・外資系企業", 26, False, args.screenshots)
-            employee(browser, url, 42, {"ST009": 2}, "スタートアップ", 23, False, args.screenshots)
-            employee(browser, url, 1, {"ST001": 3, "ST002": 2}, "大手・外資系企業", 26, True, args.screenshots)
+            employee(browser, url, 42, {}, "大手・外資系企業", 26, args.screenshots)
+            employee(browser, url, 42, {"ST009": 2}, "スタートアップ", 23, args.screenshots)
+            employee(browser, url, 1, {"ST001": 3, "ST002": 2}, "スタートアップ", 23, args.screenshots)
             founder(browser, url, leave=False, screenshots=args.screenshots)
             founder(browser, url, leave=True, screenshots=args.screenshots)
             cash_limit_and_old_save(browser, url, args.legacy_html)

@@ -163,3 +163,64 @@ function satireOutcome(s, event, choice) {
     ...(personal ? { lifeSignal: win ? 'boundary' : 'boundaryLoss' } : {}),
   };
 }
+
+// A break is already good news. The roll decides how far it goes, never whether it disappears.
+const BREAKS = Object.fromEntries([
+  ['GB001', '競合の値上げ、うちの営業部', '最大手が最低利用料を十倍にした。解約方法を解説する記事に、なぜかうちの申込先が載っている。', 'GR001',
+    ['移行作業を有料で引き受ける', '移行料だけで今月の売上記録を更新した。最大手には来年も頑張ってほしい。', '移行料が入った。解約に手こずる人向けの説明書が一番売れた。'],
+    ['移行は無料、月額契約で受ける', '新規契約が相次いだ。広告費の欄に、競合の社名を書きたい。', '最初の一社が契約した。問い合わせの残りは競合の解約方法だった。']],
+  ['GB002', '見積もり、敗者復活', '「今回は見送ります」と言われた翌日、同じ会社から「そちらの振込先を教えてください」。採用された他社が、納期を来年と書き直したらしい。', 'GR004',
+    ['特急料金で今期分を納める', '特急料金が満額通った。先方が最初に削ったのは、相見積もりの手順だった。', '特急料金で一部を納めた。残りの納期は他社と同じになった。'],
+    ['標準仕様で毎月納める', '定期契約が通った。比較表は先方がこちらに合わせて作り直した。', '小さな定期契約から始まった。比較表ではまだ補欠だ。']],
+  ['GB003', '社内限定のはずでした', '顧客の社内勉強会で使われた資料が、業界団体の会報に転載された。最後のページにうちの連絡先がある。', 'ST004',
+    ['業界団体に有料講習を売る', '講習は満席。録画の利用料まで振り込まれた。', '講師料が入った。出席者の半分は講師を探している人だった。'],
+    ['会員向けの月額プランを出す', '会員企業がまとめて契約した。入会していないうちにも会報が届くようになった。', '会員が一社増え、うちの契約も一件増えた。同じ会社だ。']],
+  ['GB004', '稟議が通りすぎた', '顧客の担当者が、部署単位で出した申請を全社予算で通してきた。「私も初めて見ました、この決裁印」', 'CO001',
+    ['全社向けの初期設定を請ける', '全拠点分が一括で入金された。担当者はその日から社内の導入事例になった。', '本社分が先に入金された。支店では決裁印の真偽を確認している。'],
+    ['部署ごとの継続契約を積む', '各部署が契約した。先方の組織図がそのまま売上表になった。', '隣の部署が契約した。残りは来期の成功事例を待っている。']],
+  ['GB005', '登壇後、応募が止まらない', '社員が登壇して失敗談を話した。「その程度ならうちよりマシ」と経験者から応募が来た。紹介料はゼロ。', 'ST004',
+    ['経験者を迎えて受注枠を広げる', '二人が入社。最初に直したのは登壇資料の「人手不足」のページだった。', '一人が入社。次の登壇で話す失敗談も持参してくれた。'],
+    ['一人を迎えて当番を減らす', '一人が入社。夜の当番が減り、目覚ましで起きる生活が戻った。', '一人が入社。まず週末だけ電話を切れるようになった。']],
+  ['GB006', '投資先特典、迷惑メールに発見', '出資元の提携特典で、クラウドの利用料が一部無料になる。申請期限は今日。担当者は三度「再送」と書いていた。', 'GR003',
+    ['既存環境に充てて固定費を下げる', '割引が関連サービスにも適用された。経理が初めて迷惑メールを全件確認した。', '本番環境の割引が通った。検証環境は定価のままだ。'],
+    ['余った処理枠を新プランに回す', '大口の契約が増えた。無料枠の使い方で初めて売上会議が開かれた。', '小口の契約が一件増えた。申請書より短い契約書だった。']],
+].map(([id, title, text, art, ...options]) => [id, {
+  title, text, art: 'assets/events/' + art + '.png',
+  choices: options.map(([label, win, modest], i) => ({ id: id + '-C0' + (i + 1), label, win, modest, recurring: i === 1 })),
+}]));
+
+function nextBreak(s, fallback) {
+  const c = s.company;
+  if (!c || !['CO001', 'GR001', 'GR002', 'GR003', 'GR004', 'LP001', 'LP002', 'LP003', 'LP004'].includes(fallback) ||
+      !(c.monthlyRevenue > 0) || c.exclusiveUntil > s.months || (phase2Runway(c) ?? Infinity) < 4) return null;
+  const seen = s.phase2.history.filter(entry => BREAKS[entry.eventId]);
+  if (seen.length >= 3 || s.months - (seen.at(-1)?.month ?? -Infinity) < 24 ||
+      recoveryRoll(s, s.months, 'break') >= (seen.length ? 23 : 35)) return null;
+  const overhead = c.monthlyExpense - (c.lastFounderPay ?? 0) - (c.growthScale ? phase2Employees(c) * 60 : 0);
+  const pool = Object.keys(BREAKS).filter(id => !seen.some(entry => entry.eventId === id) &&
+    (id !== 'GB004' || c.retentionConfirmed) && (id !== 'GB005' || phase2Employees(c) >= 3 && (c.growthScale || phase2Employees(c) <= 13)) &&
+    (id !== 'GB006' || c.seedFunded && !c.listed && overhead >= 10));
+  if (!pool.length) return null;
+  return pool[Math.floor(recoveryRoll(s, s.months, 'break-pick') * pool.length / 100)];
+}
+
+function breakOutcome(s, choice) {
+  const c = s.company;
+  const big = recoveryRoll(s, s.months, choice.id) < (choice.recurring ? 45 : 70);
+  const hiring = choice.id.startsWith('GB005');
+  const discount = choice.id === 'GB006-C01';
+  const referrals = hiring ? (big && !choice.recurring ? 2 : 1) : 0;
+  const operatingCost = Math.max(0, c.monthlyExpense - (c.lastFounderPay ?? 0));
+  const payroll = c.growthScale ? phase2Employees(c) * 60 : 0;
+  const savings = discount ? Math.max(0, operatingCost - payroll) * (big ? 0.35 : 0.15) : 0;
+  const fee = choice.recurring || hiring || discount ? 0 : Math.max(8, Math.round(c.monthlyRevenue * (big ? 1.5 : 0.55)));
+  const growth = choice.recurring && !hiring ? (big ? 1.45 : 1.12) : 1;
+  return {
+    ...choice, action: 'keep', usesCurrentAccounts: true, outcome: big ? 'win' : 'modest',
+    result: big ? choice.win : choice.modest, delta: choice.recurring ? (big ? 10 : 6) : 2,
+    customerAdvance: fee, referrals,
+    companyRevenue: c.monthlyRevenue * growth + (c.growthScale ? referrals * 68 : 0),
+    companyExpense: operatingCost - savings + (c.growthScale ? referrals * 60 : 0),
+    personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,
+  };
+}

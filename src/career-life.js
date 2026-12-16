@@ -14,7 +14,7 @@ function careerLifeEventId(s, fallback) {
       event.group === group && event.age <= age && !seen.some(entry => entry.eventId === id) &&
       (id !== 'SU004' || age < 24) &&
       (id !== 'SU008' || careerLifeHasOptions(s)) &&
-      (id !== 'SU012' || s.flags.side_business || phase2HasCustomer(s)) &&
+      (id !== 'SU012' || pastSignal('trial') || phase2HasCustomer(s) || workingYear >= 1) &&
       (id !== 'SU009' || !s.flags.cofounder_agreed) &&
       (!event.condition || pastSignal(event.condition)));
     if (!eligible.length) return fallback;
@@ -86,7 +86,6 @@ function careerLifeChoice(s, event, choice) {
     companyRevenue: (company?.monthlyRevenue ?? 0) * revenueFactor, companyExpense: operatingExpense,
     delta: delta - extraStrain,
     outcome: success ? 'win' : 'loss',
-    sideBusiness: success && choice.lifeSignal === 'trial',
     ...(event.id === 'SU012' && choice.id === 'SU012-C01' && !success ? { oneOffCost: 8 } : {}),
     personBonus: missingPay ? (success && choice.id === 'SU011-C01' ? 12 : 0) : payout ? settings.optionPayout : leaving && success ? 30 : 0,
   };

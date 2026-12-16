@@ -15,9 +15,9 @@ const VARIETY_DATA = {
       "title": "昇進資料に、別の名前",
       "text": "部長が役員会に出す資料を送ってきた。3カ月かけた改善案の表紙には、あなたの名前の上に課長の名前が貼ってある。修正の締切は今日の17時。",
       "priorChoices": [
-        "WK004-C02"
+        "WK004-C01"
       ],
-      "experienceNote": "社外の試験導入で得た数字を添えられる。",
+      "experienceNote": "チームを率いたときの議事録に担当者の名前が残っている。",
       "choices": [
         {
           "id": "WV001-C01",
@@ -116,18 +116,17 @@ const VARIETY_DATA = {
     "WV002": {
       "fallback": "WK003",
       "weight": 4,
-      "title": "副業申請、ハンコは三つ",
-      "text": "休日に以前の取引先から試作を頼まれた。就業規則では副業可能。申請書の提出先は上司、人事、あと『その他』と書いてある。",
+      "title": "決裁者は出張中",
+      "text": "取引先から「今週なら予算が使えます」と電話が来た。課長の帰国は来週。代理決裁の欄には、課長の名前がある。",
       "priorChoices": [
-        "WK003-C02",
-        "WV002-C02"
+        "WK001-C02"
       ],
-      "experienceNote": "以前から小さく案件を試してきた。今回も契約範囲を説明しやすい。",
+      "experienceNote": "入社時に会った他部署の同期が、決裁できる人を知っていた。",
       "choices": [
         {
           "id": "WV002-C01",
-          "label": "先に正式な兼業申請を出す",
-          "result": "承認は間に合った。依頼主の予算は他社で消化され、次に相談する相手として連絡先だけ残った。",
+          "label": "部長に直接、特急決裁を頼む",
+          "result": "決裁は下りた。先方の経理が一時間早く締めていた。",
           "action": "keep",
           "capital": 0,
           "personIncome": 0,
@@ -141,29 +140,27 @@ const VARIETY_DATA = {
             {
               "outcome": "win",
               "weight": 32,
-              "result": "条件を『休日・競業なし』に絞って承認が下りた。試作は有償になり、継続の相談も来た。",
+              "result": "部長の一筆で受注。特別手当が出た。課長からは海外料金で電話が来た。",
               "personBonus": 8,
               "companyRevenue": 0,
               "companyExpense": 0,
               "fundedRevenue": 0,
-              "fundedExpense": 0,
-              "effect": "side_business"
+              "fundedExpense": 0
             },
             {
               "outcome": "mixed",
               "weight": 38,
-              "result": "承認は間に合った。依頼主の予算は他社で消化され、次に相談する相手として連絡先だけ残った。",
+              "result": "決裁は下りた。先方の経理が一時間早く締めていた。",
               "personBonus": 0,
               "companyRevenue": 0,
               "companyExpense": 0,
               "fundedRevenue": 0,
-              "fundedExpense": 0,
-              "effect": "side_business"
+              "fundedExpense": 0
             },
             {
               "outcome": "loss",
               "weight": 30,
-              "result": "『その他』の押印者が決まらず、発注期限を過ぎた。先方は別の担当者を見つけた。",
+              "result": "部長が課長に転送した。自動返信が二通届いた。",
               "personBonus": 0,
               "companyRevenue": 0,
               "companyExpense": 0,
@@ -174,8 +171,8 @@ const VARIETY_DATA = {
         },
         {
           "id": "WV002-C02",
-          "label": "今は仕事を受けず、依頼内容だけ確かめる",
-          "result": "先方の困り事は分かった。契約の前に社内で確認したい条件を手元に残した。",
+          "label": "先方と納品日を組み直す",
+          "result": "見積もりは来期に持ち越した。案件名の年度だけ変えた。",
           "action": "keep",
           "capital": 0,
           "personIncome": 0,
@@ -189,8 +186,8 @@ const VARIETY_DATA = {
             {
               "outcome": "win",
               "weight": 20,
-              "result": "先方の課題を切り分けたところ、来月も検証が要ると分かった。発注時にまず連絡をもらえることになった。",
-              "personBonus": 0,
+              "result": "来期の予算で正式に契約。案件手当も出た。",
+              "personBonus": 15,
               "companyRevenue": 0,
               "companyExpense": 0,
               "fundedRevenue": 0,
@@ -199,7 +196,7 @@ const VARIETY_DATA = {
             {
               "outcome": "mixed",
               "weight": 62,
-              "result": "先方の困り事は分かった。契約の前に社内で確認したい条件を手元に残した。",
+              "result": "見積もりは来期に持ち越した。案件名の年度だけ変えた。",
               "personBonus": 0,
               "companyRevenue": 0,
               "companyExpense": 0,
@@ -209,7 +206,7 @@ const VARIETY_DATA = {
             {
               "outcome": "loss",
               "weight": 18,
-              "result": "予算は今週限りだった。丁寧にヒアリングしている間に、見積もりを先に出した会社が受けた。",
+              "result": "翌月の予算はゼロだった。担当者はそれを今日知った。",
               "personBonus": 0,
               "companyRevenue": 0,
               "companyExpense": 0,

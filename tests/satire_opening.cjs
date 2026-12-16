@@ -37,7 +37,7 @@ function measure() {
     let repeat = 0;
     let prior = null;
     let priorForced = null;
-    const counts = { pressure: 0, privatePressure: 0, hardThings: 0, fd004Repeat: 0, forcedRepeat: 0 };
+    const counts = { breaks: 0, pressure: 0, privatePressure: 0, hardThings: 0, fd004Repeat: 0, forcedRepeat: 0 };
     for (let attempt = 0; attempt < 145 && !phase2Finished(s); attempt++) {
       const event = phase2Event(s);
       if (!reportOnly && s.phase2.route === 'founder') assert.ok(s.company, 'Founder without a company: ' + seed);
@@ -62,6 +62,11 @@ function measure() {
         const forced = event.id === 'FD004' && allowed.length === 1 ? choice.id : null;
         if (forced && forced === priorForced) counts.forcedRepeat++;
         priorForced = forced;
+        if (event.id.startsWith('GB')) counts.breaks++;
+        const latest = s.phase2.history.at(-1);
+        if (latest.company?.sale) counts.saleAge ??= Math.floor(phase2AgeMonths(s) / 12);
+        if (s.company && !s.company.seedFunded) counts.peak = Math.max(counts.peak ?? 0, phase2Employees(s.company));
+        if (!reportOnly && event.id === 'HT016') assert.ok(latest.company.employeesBefore >= 5);
         if (HARD_THINGS_DATA.events[event.id]) counts.hardThings++;
         const pressure = PRESSURE_EVENTS[event.id];
         if (pressure) {
@@ -187,12 +192,47 @@ function measure() {
     }
   }
 
+  if (!reportOnly) {
+    const s = profile(42);
+    s.career = 'FOUNDER';
+    s.screen = 'ending';
+    startPhase2(s);
+    Object.assign(s.company, { cash: 5000, monthlyRevenue: 500, monthlyExpense: 390, employees: 5 });
+    for (const event of Object.values(BREAKS)) {
+      for (const choice of event.choices) {
+        const seen = new Set();
+        for (let seed = 1; seed <= 200; seed++) {
+          const resolved = breakOutcome({...s, seed}, choice);
+          assert.ok(resolved.delta > 0);
+          seen.add(resolved.outcome);
+        }
+        assert.deepEqual([...seen].sort(), ['modest', 'win']);
+      }
+    }
+    const expand = phase2EventById('GR002').choices[0];
+    const shrink = phase2EventById('GR003').choices.find(c => c.id === 'GR003-C03');
+    assert.equal(phase2Statement(s, expand).company.employees, 7);
+    assert.equal(phase2Statement(s, shrink).company.employees, 3);
+    s.company.stage = 'STABLE';
+    s.company.retentionConfirmed = true;
+    s.phase2.history.push({eventId:'OR002', month:s.months+36, elapsedMonths:36});
+    const window = buyerMonth(s);
+    s.months = window - 1;
+    assert.notEqual(outcomeEventId(s), 'EX001');
+    s.months++;
+    assert.equal(outcomeEventId(s), 'EX001');
+  }
+
   for (const growth of [false, true]) {
     const runs = Array.from({length: 500}, (_, i) => play(Math.imul(2654435761, i + 1) >>> 0, growth));
     const sum = (key) => runs.reduce((total, run) => total + run[key], 0);
     const lengths = runs.map(run => run.choices).sort((a, b) => a - b);
+    const ages = runs.map(r => r.saleAge).filter(Boolean).sort((a,b) => a-b);
     const report = {
+      sold: ages.length, soldUnder30: ages.filter(a => a < 30).length, firstSaleMedian: ages[Math.floor(ages.length / 2)],
+      organicTeams: runs.filter(r => r.peak >= 2).length,
       runs: runs.length, median: (lengths[249] + lengths[250]) / 2,
+      breaks: sum("breaks"), luckyRuns: runs.filter(run => run.breaks > 0).length,
       fd004Repeat: runs.filter(run => run.fd004Repeat).length,
       forcedRepeat: runs.filter(run => run.forcedRepeat).length,
       falseGuarantee: sum('falseGuarantee'), hardThings: sum('hardThings'),

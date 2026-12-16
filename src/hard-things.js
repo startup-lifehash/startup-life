@@ -19,7 +19,7 @@ function hardThingEventId(s, fallback, needsCash) {
       entry.choiceId === 'HT003-C02' && entry.eventOutcome === 'loss') ? 'departed'
     : s.flags.cofounder_agreed || s.flags.cofounder_unaligned || s.flags.part_time_cofounder ? 'active' : null;
   const outsideShareholders = s.company.seedFunded || s.company.liquidationPreference > 0;
-  const requiredStaff = { HT007: 7, HT009: 15, HT010: 1, HT012: 5, HT015: 5, HT017: 2 };
+  const requiredStaff = { HT007: 7, HT009: 15, HT010: 1, HT012: 5, HT015: 5, HT016: 5, HT017: 2 };
   const requirements = {
     HT001: cofounder === 'active',
     HT002: Boolean(cofounder),

@@ -50,7 +50,7 @@ function phase2Route(s) {
     }
     return s.studentStatus === '休学' ? '休学・会社経営' : '会社経営';
   }
-  return `${s.employer || '会社員'}${s.phase2.leadsDepartment ? '・部門責任者' : ''}${s.flags.side_business ? '・副業あり' : ''}`;
+  return `${s.employer || '会社員'}${s.phase2.leadsDepartment ? '・部門責任者' : ''}`;
 }
 
 function phase2CareerTime(s) {
@@ -134,7 +134,7 @@ function phase2EventView(s, hasRecap) {
     ? '<p class="milestone-context">「半年だけなら家にいていい」親に話した計画が、当面の住居費の支えになった。</p>' : '';
   const board = s.company?.investorBoardSeat && event.id === 'SA008'
     ? '<p class="milestone-context">シードの契約で指名権を渡した取締役が、今回の議案を持ち込んだ。</p>' : '';
-  const notes = `${support}${familySupport}${board}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。準備ができれば早めに独立できます。</p>` : ''}
+  const notes = `${support}${familySupport}${board}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。退職を選ぶと、そのまま法人を設立します。</p>` : ''}
     ${needsPersonalFunds ? `<p class="milestone-context">個人の手元資金 ${phase2LargeMoney(s.stats.cash)}</p>` : ''}
     ${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
     ${varietyExperience(s, VARIETY_DATA.events[event.id]) ? `<p class="milestone-context">${esc(event.experienceNote)}</p>` : ''}
@@ -164,10 +164,10 @@ function investorMeetingView(s) {
 
 function phase2Highlights(entry) {
   const { personal, company } = entry;
-  const hiring = company?.growthScale && company.employees > (company.employeesBefore ?? company.employees);
+  const staffingChanged = company && !company.sale && !company.closing && company.employeesBefore !== undefined && company.employees !== company.employeesBefore;
   return `${entry.formation ? `<p class="milestone-context">設立時の会社の現金 ${phase2LargeMoney(entry.formation.cash)}
     ${entry.formation.initialOrders ? '・前職の保守契約が入金済み' : entry.formation.partner ? '・共同創業者と試験導入を開始' : ''}</p>` : ''}
-  ${hiring ? `<p class="milestone-context">従業員 ${esc(company.employeesBefore)}人 → ${esc(company.employees)}人</p>` : ''}
+  ${staffingChanged ? `<p class="milestone-context">従業員 ${esc(company.employeesBefore)}人 → ${esc(company.employees)}人</p>` : ''}
   ${company?.raised ? `<p class="milestone-context">${phase2LargeMoney(company.raised)}を法人で調達　
     創業者持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%</p>` : ''}
   ${company?.sale ? `<p class="milestone-context">株式売却で ${phase2LargeMoney(company.sale.proceeds)}を受け取った（税引前）</p>` : ''}

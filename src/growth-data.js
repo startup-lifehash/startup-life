@@ -16,23 +16,18 @@ const GROWTH_DATA = {
     "GR001": {
       "smallTeam": {
         "below": 1,
-        "text": "顧客から届く表を、創業者が手作業で整えて返す。自動化したのは受付メールだけだ。来月もお金を払ってくれる理由を探そう。",
-        "choices": {
-          "GR001-C01": {
-            "label": "毎週届く表の使い道を聞く",
-            "result": "月曜の会議に間に合えばいいらしい。集計を定型化し、翌月の発注も受けた。"
-          }
-        }
+        "text": "集計表を納品したら「来月も」と返ってきた。続けて届いた要望は三つ。手は二本。どれを契約に入れる？",
+        "choices": {}
       },
-      "title": "続けて使う理由",
-      "text": "最初のお客さんは支払ってくれた。契約を更新してまで使い続ける理由はあるだろうか。資料の「導入済み」の文字と、利用ログの静けさが少し気になる。",
+      "title": "契約更新、追加の一行",
+      "text": "「来期もお願いします」。その下に、追加の要望が三つ並んでいた。今期の予算で引き受けられるのは一つだ。",
       "choices": [
         {
           "id": "GR001-C01",
-          "label": "使い続ける顧客に理由を聞く",
-          "result": "毎週繰り返す仕事に使われていた。契約の更新を確認し、どの業務に役立っているか言葉にできた。",
+          "label": "毎月の定型作業を年間契約にする",
+          "result": "一年分の発注書が届いた。来年の単価も今年と同じに決まった。",
           "action": "confirm_retention",
-          "personIncome": 12,
+          "personIncome": 0,
           "personExpense": 0,
           "companyRevenue": 13,
           "companyExpense": 6,
@@ -40,37 +35,40 @@ const GROWTH_DATA = {
           "fundedExpense": 205,
           "sideBusiness": false,
           "capital": 0,
-          "customerBonus": 0
+          "customerBonus": 0,
+          "delta": 5
         },
         {
           "id": "GR001-C02",
-          "label": "新規の商談を優先する",
-          "result": "新規の契約は取れた。売上は伸びたが、使い続ける理由はまだ分からない。",
-          "action": "keep",
+          "label": "系列展開を見込み、開発に投資する",
+          "result": "系列での利用が決まり、元の契約も更新された。問い合わせ窓口は各社に一つずつ増えた。",
+          "action": "confirm_retention",
           "personIncome": 0,
           "personExpense": 0,
-          "companyRevenue": 20,
+          "companyRevenue": 42,
           "companyExpense": 12,
-          "fundedRevenue": 230,
+          "fundedRevenue": 420,
           "fundedExpense": 320,
           "sideBusiness": false,
           "capital": 0,
-          "customerBonus": 0
+          "customerBonus": 0,
+          "delta": -4
         },
         {
           "id": "GR001-C03",
-          "label": "受託を入れて、検証費を抑える",
-          "result": "受託の合間に既存顧客を支えた。運転資金は補えたが、利用状況を掘り下げる時間は取れなかった。",
-          "action": "keep",
-          "personIncome": 16,
+          "label": "個別対応を保守料込みで請ける",
+          "result": "保守契約が更新された。先方の社内マニュアルに、こちらの電話番号が載った。",
+          "action": "confirm_retention",
+          "personIncome": 0,
           "personExpense": 0,
-          "companyRevenue": 8,
+          "companyRevenue": 23,
           "companyExpense": 5,
-          "fundedRevenue": 125,
+          "fundedRevenue": 200,
           "fundedExpense": 148,
           "sideBusiness": false,
           "capital": 0,
-          "customerBonus": 0
+          "customerBonus": 0,
+          "delta": -2
         }
       ]
     },
@@ -178,7 +176,7 @@ const GROWTH_DATA = {
         },
         {
           "id": "GR003-C02",
-          "label": "追加採用を急がず、対応を整理する",
+          "label": "採用を見送り、対応を自動化する",
           "result": "まず問い合わせを整理し、よくある問題は製品で解決した。販路の拡大は続けるが、採用を増やす順番が見えてきた。",
           "action": "keep",
           "personIncome": 12,
@@ -193,7 +191,7 @@ const GROWTH_DATA = {
         },
         {
           "id": "GR003-C03",
-          "label": "新規の受注を絞り、運営を整える",
+          "label": "受注とチームの規模を絞る",
           "result": "これ以上の受注を一度止めた。今の顧客を支える運営に切り替え、余裕のある働き方を取り戻した。",
           "action": "stabilize",
           "personIncome": 0,
@@ -291,20 +289,21 @@ const GROWTH_DATA = {
           "fundedExpense": 0,
           "sideBusiness": false,
           "capital": 0,
-          "customerBonus": 0
+          "customerBonus": 0,
+          "delta": -4
         },
         {
           "id": "WK004-C02",
-          "label": "今の担当を続け、副業の有料検証を試す",
-          "result": "引き受ける仕事の範囲を守り、終業後に小さな有料の試験導入を行った。将来の独立を考える材料ができた。",
-          "action": "pilot",
-          "personIncome": 4,
-          "personExpense": 2,
+          "label": "役職を断り、退職して起業する",
+          "result": "部下が付くはずだった。登記初日の社員はゼロ。",
+          "action": "independent",
+          "personIncome": 0,
+          "personExpense": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "sideBusiness": true,
+          "sideBusiness": false,
           "capital": 0,
           "customerBonus": 0
         },
