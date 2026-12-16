@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=balance-context">
+  <link rel="stylesheet" href="ui.css?v=simple-ui">
   <script src="src/starting-profiles.js?v=starting-backgrounds"></script>
   <script src="src/character-events.js?v=character-events"></script>
   <script src="src/phase2-data.js?v=simple-stats"></script>
@@ -24,7 +24,7 @@
   <script src="src/life-ending.js?v=ending-cards"></script>
   <script src="src/satire-events.js?v=simple-stats"></script>
   <script src="src/phase2.js?v=simple-stats"></script>
-  <script src="src/phase2-view.js?v=simple-stats"></script>
+  <script src="src/phase2-view.js?v=simple-ui"></script>
 </head>
 <body>
 <div class="wrap">
@@ -224,32 +224,6 @@ function choiceLabel(id, label, continuingStartup) {
   return label;
 }
 
-function history(s) {
-  const continuingStartup = pursuingStartup(s);
-  const choices = s.history.map(entry => ({
-    month: entry.month,
-    title: eventMap.get(entry.event)?.title,
-    label: choiceLabel(entry.outcome?.split('-O')[0], entry.choice, continuingStartup),
-    result: entry.text,
-  }));
-  const meeting = s.phase2?.investorMeeting;
-  const negotiation = investorChoiceById(meeting?.choiceId);
-  for (const entry of s.phase2?.history ?? []) {
-    const choice = recordedPhase2Choice(entry);
-    choices.push({ month: entry.month, title: entry.eventTitle ?? phase2EventById(entry.eventId).title, label: choice.label, result: choice.result });
-  }
-  if (negotiation?.decision === 'redirect') {
-    choices.push({ month: meeting.month, title: CHARACTER_EVENTS.investor.title, label: negotiation.label, result: negotiation.result });
-  }
-  if (!choices.length) return '';
-  choices.sort((first, second) => first.month - second.month);
-  const entries = choices.map(entry => `<div class="log">
-    <small>${date(entry.month)}｜${esc(entry.title)}</small>
-    <b>${esc(entry.label)}</b>${esc(entry.result)}
-  </div>`).join('');
-  return `<details class="panel details history"><summary>これまでの選択（${choices.length}件）</summary>${entries}</details>`;
-}
-
 function experiences(s) {
   const months = s.phase2?.history ?? [];
   const broughtInCustomers = months.some(entry => entry.company?.revenue > 0 ||
@@ -398,30 +372,35 @@ function eventResult(s, choice, milestone) {
     <div class="options">${btn('次へ', 'primary')}</div>`;
 }
 
-function eventOptions(e, continuingStartup, context) {
+function eventOptions(s, e, continuingStartup, employmentOnly) {
   const choices = choicesFor(e.event_id);
-  const buttons = (items, start = 0) => items.map((c, i) => `
+  const buttons = items => items.map((c, i) => `
     <button class="option" type="button" data-choice="${esc(c.choice_id)}">
-      <b aria-hidden="true">${String(start + i + 1).padStart(2, '0')}</b>
+      <b aria-hidden="true">${String(i + 1).padStart(2, '0')}</b>
       <span>${esc(choiceLabel(c.choice_id, c.label, continuingStartup))}</span>
       <em aria-hidden="true">›</em>
     </button>`).join('');
   const routes = e.event_id === 'ST009' ? '<p class="milestone-context">大手なら独立資金を貯めやすい。スタートアップなら共同創業や出資の縁も。給料日に社長がいれば、の話だ。</p>' : '';
+  const context = milestoneContext(s, e.event_id);
   const contextNote = context ? `<p class="milestone-context">${esc(context)}</p>` : '';
   if (continuingStartup) {
     const employment = choices.filter(c => ['ST009-C01', 'ST009-C02'].includes(c.choice_id));
     const startup = choices.filter(c => !employment.includes(c));
+    if (employmentOnly) return `${routes}<div class="options">${buttons(employment)}
+      <button type="button" data-route>事業の選択に戻る</button></div>`;
     return `<p class="event-text">卒業が近づいた。在学中に始めた事業の検証を、ここからどう続ける？</p>${contextNote}
-      <div class="options">${buttons(startup)}</div>
-      <details class="career-alternatives">
-        <summary>方針を変えて就職を考える</summary>${routes}
-        <div class="options">${buttons(employment, startup.length)}</div>
-      </details>`;
+      <div class="options">${buttons(startup)}
+        <button class="option" type="button" data-route><b aria-hidden="true">03</b>
+          <span>方針を変えて就職を考える</span><em aria-hidden="true">›</em></button>
+      </div>`;
+  }
+  if (e.event_id === 'ST003' && s.flags.paid_pilot) {
+    return `<p class="event-text">初めての請求書を送った夜、友人から「共同創業なら半分ずつだよね？」と来た。</p><div class="options">${buttons(choices)}</div>`;
   }
   return `<p class="event-text">${esc(e.description)}</p>${contextNote}${routes}<div class="options">${buttons(choices)}</div>`;
 }
 
-function renderEvent(s) {
+function renderEvent(s, employmentOnly = false) {
   const result = s.screen === 'result';
   const e = eventMap.get(result ? s.result.event : s.pending);
   const continuingStartup = e.event_id === 'ST009' && pursuingStartup(s);
@@ -430,7 +409,7 @@ function renderEvent(s) {
   const milestone = result && recruitingMilestone(s.result);
   const outcome = s.result?.outcome;
   const choice = result ? choiceLabel(outcome?.split('-O')[0], s.result.choice, continuingStartup) : '';
-  const title = continuingStartup ? '事業の続け方' : e.title;
+  const title = employmentOnly ? '勤務先を選ぶ' : continuingStartup ? '事業の続け方' : e.title;
   const label = result ? '選択の結果' : milestoneEvents.has(e.event_id) ? '進路の節目' : 'イベント';
   app.innerHTML = `${hud(s)}
     ${showBrief ? briefResult(`${eventMap.get(previous.event).title}の結果`,
@@ -442,12 +421,18 @@ function renderEvent(s) {
       <div class="event-content">
         ${milestone ? '' : `<div class="event-label">${label}</div>
         <h2 tabindex="-1"${showBrief ? ' aria-describedby="brief-result"' : ''}>${esc(title)}</h2>`}
-        ${result ? eventResult(s, choice, milestone) : eventOptions(e, continuingStartup, milestoneContext(s, e.event_id))}
+        ${result ? eventResult(s, choice, milestone) : eventOptions(s, e, continuingStartup, employmentOnly)}
       </div>
-    </section>${experiencePanel(experiences(s))}${history(s)}`;
+    </section>${experiencePanel(experiences(s))}`;
   if (result) {
     app.querySelector('.event button').onclick = () => showScreen(() => advance(() => nextEvent(s)));
   } else {
+    const route = app.querySelector('[data-route]');
+    if (route) route.onclick = () => {
+      renderEvent(s, !employmentOnly);
+      setArtwork();
+      app.querySelector('.event h2').focus();
+    };
     for (const button of app.querySelectorAll('[data-choice]')) {
       button.onclick = () => showScreen(() => advance(() => resolveChoice(s, button.dataset.choice)), true);
     }
@@ -481,7 +466,7 @@ function renderCareerMilestone(s) {
       <p class="meta">${date(s.months)}｜${s.history.length}回の意思決定</p>
       <div class="actions">${btn(founder ? '事業検証へ' : '初出勤へ', 'primary')}${btn('もう一度プレイ')}${btn('結果をコピー')}</div>
     </div>
-  </section>${experiencePanel(milestones)}${history(s)}`;
+  </section>${experiencePanel(milestones)}`;
   const [continueCareer, replay, copy] = app.querySelectorAll('.ending button');
   continueCareer.onclick = () => showScreen(() => advance(() => startPhase2(s)));
   replay.onclick = () => showScreen(() => advance(() => state = profile(newSeed())));

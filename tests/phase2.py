@@ -66,10 +66,8 @@ def finance_dashboard(browser, url):
             expect(runway).to_contain_text("月間バーン 1,800万円")
             expect(runway).to_contain_text("残り約13.3カ月")
             expect(page.locator(".phase2-accounts")).to_contain_text("48人")
-            details = page.locator(".account-details")
-            expect(details.get_by_text("個人の現預金")).to_be_hidden()
-            details.locator("summary").click()
-            expect(details.get_by_text("380万円")).to_be_visible()
+            expect(page.locator("details")).to_have_count(0)
+            expect(page.locator(".phase2-accounts")).to_contain_text("380万円")
             for cash, revenue, status, label in (
                 (9000, 400, "warning", "残り約5カ月"),
                 (1799, 400, "critical", "残り1カ月未満"),
@@ -336,19 +334,13 @@ def employee(browser, url, seed, choices, employer, salary, side_business, scree
             page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
             page.screenshot(path=screenshots / "phase2-390-first-day.png", full_page=True)
         first = month(page, "WK001-C01")
-        timeline = page.locator(".history")
-        expect(timeline).to_have_count(1)
-        timeline.locator("summary").click()
-        expect(timeline.locator(".log").first).to_contain_text("就活解禁")
-        expect(timeline.locator(".log").last).to_contain_text("初出勤、最初の一カ月")
+        expect(page.locator("details")).to_have_count(0)
         assert first["personal"]["salary"] == round(salary * .85, 2)
         assert first["personal"]["livingCost"] == 18
         assert round(first["personal"]["after"] - first["personal"]["before"], 2) == round(salary * .85 - 18, 2)
         recap = page.locator(".brief-result")
         expect(recap).to_contain_text("手順書のリンク")
         expect(recap.get_by_role("heading", name="個人の収支")).to_be_hidden()
-        recap.get_by_text("収支の内訳", exact=True).click()
-        expect(recap.get_by_role("heading", name="個人の収支")).to_be_visible()
         if screenshots and not side_business and salary == 26:
             page.screenshot(path=screenshots / "phase2-390-work.png", full_page=True)
         second = month(page, "WK002-C01")
@@ -441,8 +433,6 @@ def founder(browser, url, *, leave, screenshots):
             assert second["personal"]["capital"] == 10
             assert second["company"]["capital"] == 10 and second["company"]["after"] == 8
             expect(page.get_by_role("heading", name="法人の収支")).to_be_hidden()
-            page.get_by_text("収支の内訳", exact=True).click()
-            expect(page.get_by_role("heading", name="法人の収支")).to_be_visible()
             if screenshots:
                 page.screenshot(path=screenshots / "phase2-390-incorporation.png", full_page=True)
             button(page, "先へ進む").click()
@@ -686,7 +676,7 @@ def investor_routes(browser, url, screenshots):
                     assert after["months"] == before["months"] and after["company"] == before["company"]
                     assert after["phase2"]["history"] == before["phase2"]["history"]
                     expect(offer).to_have_text("別の投資家にシード出資を打診する")
-                    expect(page.locator(".history .log").last).to_contain_text("交渉を切り上げ")
+                    expect(page.locator(".experience-panel").last).to_contain_text("交渉を切り上げ")
                     assert month(page, "CO001-C03")["company"]["raised"] == 8000
                 else:
                     after = render_and_check(page, "phase2-result")
@@ -753,7 +743,7 @@ def finish_retirement(page, age):
     expect(page.locator(".retirement-metrics dt")).to_have_text(
         ["会社の現金", "従業員数", "個人の純資産", "幸福度"]
     )
-    expect(page.locator(".retirement-record")).not_to_have_attribute("open", "")
+    expect(page.locator("details")).to_have_count(0)
     expect(page.locator(".phase2-accounts")).to_have_count(0)
     expect(page.locator(".retirement-panel")).not_to_contain_text("人間関係")
     expect(button(page, "続きを遊ぶ")).to_have_count(0)
@@ -816,7 +806,6 @@ def retirement_scorecard(browser, url, screenshots):
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
             if screenshots and route == "successor":
                 page.screenshot(path=screenshots / "320-retirement-scorecard.png", full_page=True)
-            page.locator(".retirement-record summary").click()
             expect(page.get_by_text("人間関係", exact=True)).to_have_count(0)
         button(page, "もう一度プレイ").click()
         expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
@@ -1051,8 +1040,8 @@ def listing_route(page, acquisition_offer, screenshots):
     assert elapsed_work(render_and_check(page, "phase2-event")) == 120
     finished = founder_retirement(page)
     assert sum(entry["company"].get("round") == "ipo" for entry in finished["phase2"]["history"] if entry["company"]) == 1
-    expect(page.locator(".retirement-panel")).to_contain_text("上場した事業")
-    expect(page.locator(".retirement-panel")).to_contain_text("緊急時だけ対応するルールを決める")
+    expect(page.locator(".retirement-panel")).to_contain_text("累計調達")
+    assert any(entry["choiceId"] == "LF002-C02" for entry in finished["phase2"]["history"])
     if screenshots:
         page.screenshot(path=screenshots / "390-retirement.png", full_page=True)
 
@@ -1166,7 +1155,6 @@ def growth_routes(browser, url, screenshots):
             assert not next_job["personal"].get("saleProceeds")
             assert next_job["personal"]["advisorPay"] == 12 and next_job["personal"]["salary"] == 0
             expect(page.locator(".career-header")).to_contain_text("パートタイム顧問")
-            expect(page.locator(".phase2-detail")).to_contain_text("顧問料")
             button(page, "先へ進む").click()
             while elapsed_work(game_state(page)) < 72:
                 retained = month(page, "AD001-C01")
@@ -1181,7 +1169,6 @@ def growth_routes(browser, url, screenshots):
             assert hired["personal"]["salary"] == 0
             assert game_state(page)["company"] is None
             expect(page.locator(".career-header")).to_contain_text("招かれた会社・CEO")
-            expect(page.locator(".phase2-detail")).to_contain_text("CEO報酬")
             button(page, "先へ進む").click()
             continued = month(page, "AD002-C01")
             assert continued["personal"]["ceoPay"] == 75 * continued["elapsedMonths"]
@@ -1209,7 +1196,7 @@ def growth_routes(browser, url, screenshots):
             assert month(page, "LP009-C01")["elapsedMonths"] == 114
             assert month(page, "LP010-C01")["elapsedMonths"] == 120
             finish_retirement(page, 60)
-            expect(page.locator(".retirement-panel")).to_contain_text("売却した事業")
+            expect(page.locator(".retirement-panel")).to_contain_text("最後の売却")
             listing_route(page, acquisition_offer, screenshots)
         finally:
             page.close()
