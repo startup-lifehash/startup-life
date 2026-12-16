@@ -78,7 +78,7 @@ function nextPressureEvent(s, fallback) {
   const previous = history.filter(entry => PRESSURE_EVENTS[entry.eventId] &&
     PRESSURE_EVENTS[entry.eventId].prerequisite !== 'private');
   if (previous.length >= 6 || s.months - (previous.at(-1)?.month ?? -Infinity) < 12) return null;
-  const latest = previous.at(-1);
+  const latest = phase2CompanyHistory(history).filter(entry => previous.includes(entry)).at(-1);
   const auditChance = latest?.eventId === 'PS026' && latest.eventOutcome === 'loss' &&
     s.months - latest.month <= 30 ? 48 : 28;
   const audit = fallback === 'IP002' && recoveryRoll(s, s.months, 'pressure-audit') < auditChance;
@@ -90,7 +90,7 @@ function nextPressureEvent(s, fallback) {
   const candidates = companyDraw ? Object.entries(PRESSURE_EVENTS).filter(([id, event]) =>
     !previous.some(entry => entry.eventId === id) && event.prerequisite !== 'private' &&
     (audit ? id === 'PS028' : event.prerequisite !== 'audit') &&
-    eligiblePressureEvent(s, event, context)) : [];
+    eligiblePressureEvent(s, event, context) && pressurePrerequisite(s, id)) : [];
   const followups = {
     PS002: 'PS001', PS007: 'PS012', PS009: 'PS011', PS014: 'PS016',
     PS017: 'PS018', PS020: 'PS023', PS021: 'PS024', PS026: 'PS028',
@@ -111,6 +111,7 @@ function nextPressureEvent(s, fallback) {
 }
 
 function pressureStaffLoss(eventId, choiceId, win) {
+  if (eventId === 'PS010') return win && choiceId === 'PS010-C03' ? 0 : 1;
   if (eventId === 'PS009') return win && choiceId === 'PS009-C02' ? 1 : 2;
   if (eventId === 'PS021') return win ? 2 : 4;
   return 0;

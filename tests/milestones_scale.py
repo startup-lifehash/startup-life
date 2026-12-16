@@ -52,13 +52,19 @@ def check(page):
         for (const staff of [0, 2, 10, 30, 110, 240]) {
             for (let seed = 1; seed <= 500; seed++) {
                 const s = founderFixture(seed);
+                s.company.foundedAt = 10;
+                s.phase2.history.push(
+                  {eventId:'GR001', choiceId:'GR001-C01', month:18},
+                  {eventId:'GR002', choiceId:'GR002-C01', month:26},
+                  {eventId:'GR004', choiceId:'GR004-C01', customerRenewed:true, month:42});
+                s.company.maintenance = true;
                 s.company.employees = staff;
                 s.company.valuation = 2500000;
                 s.company.monthlyExpense = 5000;
                 s.company.ownershipPct = 40;
                 s.company.ipoPrepared = true;
                 s.phase2.history.push(
-                    {eventId:'CO003', choiceId:'CO003-C02', month:44, company:{employees:staff, employeesBefore: Math.max(0,staff-10)}},
+                    {eventId:'CO003', choiceId:'CO003-C02', month:49, company:{employees:staff, employeesBefore: Math.max(0,staff-10)}},
                     {eventId:'GR003', choiceId:'GR003-C02', month:50}
                 );
                 const id = nextPressureEvent(s, 'GR004');

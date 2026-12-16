@@ -40,6 +40,15 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
             const team = id === 'GB005' || id === 'GB006';
             Object.assign(s.company, {cash:5000, employees:team ? 5 : 0, monthlyRevenue:500, monthlyExpense:390,
               retentionConfirmed:team || id === 'GB004', stage:team ? 'STABLE' : 'EARLY'});
+            if (id === 'CB001') s.company.cofounder = 'active';
+            if (id === 'CB002') Object.assign(s.company,{investorBoardSeat:true,seedFunded:true});
+            if (id === 'CB003' || id === 'CB004') {
+              Object.assign(s.company,{employees:1,retentionConfirmed:true,stage:'STABLE'});
+              s.phase2.history.push({eventId:'GR004',choiceId:'GR004-C01',month:s.months,
+                customerRenewed:true,personal:{capital:0},company:{employees:1,employeesBefore:0}});
+            }
+            if (id === 'CB005') s.company.familyIntroduction = true;
+            if (id === 'GB002') s.phase2.history.push({eventId:'HT011', choiceId:'HT011-C01', eventOutcome:'loss',month:s.months});
             if (id === 'GB006') Object.assign(s.company, {seedFunded:true,growthScale:'seed'});
             for (let seed=1; seed<=2000; seed++) {
               s.seed = seed;
@@ -51,7 +60,7 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
             throw Error('Unreachable event ' + id);
           };
         }""")
-        for event in ['GR001'] + [f'GB00{i}' for i in range(1, 7)]:
+        for event in ['GR001'] + [f'GB00{i}' for i in range(1, 7)] + [f'CB00{i}' for i in range(1, 6)]:
             for i in range(1, 4 if event == 'GR001' else 3):
                 page.evaluate('id => showCase(id)', event)
                 page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
@@ -65,6 +74,10 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
                     if i == 2:
                         assert c['employees'] == 1
                         expect(page.locator('#app')).to_contain_text('0人 → 1人')
+                elif event.startswith('CB'):
+                    entry = s['phase2']['history'][-1]
+                    assert entry['eventOutcome'] in ('win', 'loss') and entry['lifeResult']
+                    expect(page.locator('#app')).to_contain_text(entry['lifeResult'])
                 elif event == 'GB005':
                     assert c['employees'] > 5
                 elif i == 2:
@@ -74,6 +87,6 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
                 else:
                     assert c['monthlyRevenue'] == 500 and c['cash'] > 5000
         assert not errors, errors
-        print('OK', width, 'px direct founding, all renewal routes and six opportunities')
+        print('OK', width, 'px direct founding, all renewal routes and six opportunities plus five callbacks')
         page.close()
     browser.close()

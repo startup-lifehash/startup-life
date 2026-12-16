@@ -55,7 +55,7 @@ function phase2Route(s) {
 
 function phase2CareerTime(s) {
   const age = Math.floor(phase2AgeMonths(s) / 12);
-  const year = Math.floor((s.months - phase2CareerStartMonth(s)) / 12) + 1;
+  const year = Math.floor((s.company ? ventureMonths(s) : s.months - phase2CareerStartMonth(s)) / 12) + 1;
   const label = { employee: '勤務', founder: '創業', advisor: '顧問', ceo: 'CEO就任' }[s.phase2.route];
   return label && s.screen !== 'phase2-complete' && !phase2Finished(s) ? `${age}歳・${label}${year}年目` : `${age}歳`;
 }
@@ -115,8 +115,10 @@ function phase2EventView(s, hasRecap) {
       else if (redirected) label = '別の投資家にシード出資を打診する';
       else label = '投資家に出資を打診する';
     }
+    const staffing = company && !company.growthScale && !company.sale && !company.closing &&
+      !choice.outcomes && !BREAKS[event.id] && company.employees !== company.employeesBefore;
     return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled' : ''}>
-      <span>${esc(label)}</span>${!reason && LATER_LIFE_PLANS[event.id] ? `<small>約${phase2Duration(elapsedMonths)}</small>` : ''}${!reason && choice.staffTarget && company?.growthScale
+      <span>${esc(label)}</span>${!reason && staffing ? `<small>従業員 ${company.employeesBefore}人 → ${company.employees}人</small>` : ''}${!reason && (LATER_LIFE_PLANS[event.id] || event.followup) ? `<small>約${phase2Duration(elapsedMonths)}</small>` : ''}${!reason && choice.staffTarget && company?.growthScale
         ? `<small>採用後 ${esc(company.employees)}人</small>` : ''}${reason ? `<small>${esc(reason)}</small>` : ''}
     </button>`;
   }).join('');
@@ -134,7 +136,21 @@ function phase2EventView(s, hasRecap) {
     ? '<p class="milestone-context">「半年だけなら家にいていい」親に話した計画が、当面の住居費の支えになった。</p>' : '';
   const board = s.company?.investorBoardSeat && event.id === 'SA008'
     ? '<p class="milestone-context">シードの契約で指名権を渡した取締役が、今回の議案を持ち込んだ。</p>' : '';
-  const notes = `${support}${familySupport}${board}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。退職を選ぶと、そのまま法人を設立します。</p>` : ''}
+  const founding = event.id === 'FD003' && s.company.foundedAt === s.months;
+  const firstVenture = founding && !s.phase2.history.some(e => e.company?.sale || e.company?.closing || e.company?.departure);
+  const links = [];
+  if (firstVenture && s.history.some(e => e.outcome === 'ST006-C02-O01')) {
+    links.push(s.phase2.history.some(e => e.personal?.salary > 0)
+      ? '親との約束どおり一度は就職した。退職日までは約束していない。'
+      : '登記の報告をした。親からの返信は「就職するって話、いつの間に社長になったの？」。');
+  }
+  if (founding && s.company.cofounder === 'active') links.push(promises.partner
+    ? '前職の同僚と共同創業した。最初の試験導入も決まった。'
+    : '学生時代に役割を決めた友人も、共同創業者として加わった。');
+  if (founding && s.company.maintenance) links.push('前職の保守契約は初回分が入金済み。次の発注はまだだ。');
+  if (founding && s.phase2.history.at(-1)?.eventId === 'SU011') links.push('前職の最終給与と、会社の入金は別の話だ。');
+  const context = links.map(line => `<p class="milestone-context">${esc(line)}</p>`).join('');
+  const notes = `${context}${support}${familySupport}${board}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。退職を選ぶと、そのまま法人を設立します。</p>` : ''}
     ${needsPersonalFunds ? `<p class="milestone-context">個人の手元資金 ${phase2LargeMoney(s.stats.cash)}</p>` : ''}
     ${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
     ${varietyExperience(s, VARIETY_DATA.events[event.id]) ? `<p class="milestone-context">${esc(event.experienceNote)}</p>` : ''}

@@ -17,7 +17,7 @@ function hardThingEventId(s, fallback, needsCash) {
   const cofounder = s.company.cofounder !== undefined ? s.company.cofounder
     : history.some(entry => entry.eventId === 'HT001' ||
       entry.choiceId === 'HT003-C02' && entry.eventOutcome === 'loss') ? 'departed'
-    : s.flags.cofounder_agreed || s.flags.cofounder_unaligned || s.flags.part_time_cofounder ? 'active' : null;
+    : s.flags.cofounder_agreed ? 'active' : null;
   const outsideShareholders = s.company.seedFunded || s.company.liquidationPreference > 0;
   const requiredStaff = { HT007: 7, HT009: 15, HT010: 1, HT012: 5, HT015: 5, HT016: 5, HT017: 2 };
   const requirements = {
@@ -53,7 +53,7 @@ function hardThingEventId(s, fallback, needsCash) {
   }
   if (fallback === 'IP002' && anchor('HT008')) return 'HT008';
 
-  const elapsed = phase2ElapsedMonths(s);
+  const elapsed = ventureMonths(s);
   if (elapsed >= LISTING_DATA.settings.horizonMonths) return null;
   const lastIncident = incidents.at(-1);
   if (lastIncident && s.months - lastIncident.month < settings.cooldownMonths) return null;
