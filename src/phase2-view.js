@@ -17,38 +17,23 @@ function phase2Rows(rows) {
 }
 
 function phase2RunwayView(company) {
-  const balance = phase2OperatingBalance(company);
   const runway = phase2Runway(company);
-  if (runway === null) {
-    return `<p class="cash-runway" data-status="balanced"><strong>
-      ${balance > 0 ? `月間黒字 ${phase2LargeMoney(balance)}` : '月次収支は均衡'}
-    </strong><span>資金減少なし</span></p>`;
-  }
-  const status = runway < 3 ? 'critical' : runway < 6 ? 'warning' : 'deficit';
-  let duration = '資金が尽きています';
-  if (runway >= 1) duration = `残り約${Math.floor(runway * 10) / 10}カ月`;
-  else if (runway > 0) duration = '残り1カ月未満';
-  return `<p class="cash-runway" data-status="${status}">
-    <strong>月間バーン ${phase2LargeMoney(-balance)}</strong><span>${duration}</span>
-  </p>`;
+  const status = runway === null ? 'balanced' : runway < 3 ? 'critical' : runway < 6 ? 'warning' : 'deficit';
+  const label = runway === null ? (phase2OperatingBalance(company) > 0 ? '黒字経営' : '収支均衡')
+    : runway === 0 ? '残り資金なし' : runway < 1 ? 'あと1カ月未満'
+      : `あと約${Math.floor(runway * 10) / 10}カ月`;
+  return `<span class="cash-runway" data-status="${status}">${label}</span>`;
 }
 
 function phase2Accounts(s) {
   const { company } = s;
   const accounts = company
-    ? [['会社の現金', phase2Balance(company.cash)], ['従業員数', `${phase2Employees(company)}人`]]
-    : [['個人の現預金', phase2Balance(s.stats.cash)]];
-  if (s.phase2.route === 'employee') {
-    const monthly = phase2Salary(s, 'keep');
-    const recovering = s.phase2.history.some(entry => entry.choiceId === 'RC001-C01');
-    const takeHome = recovering ? Math.max(monthly, phase2LivingCost(s, 1) + 2) : monthly;
-    accounts.push(['年換算の手取り', phase2Balance(takeHome * 12)]);
-  }
-  const debt = s.stats.debt ?? 0;
-  if (company || debt) accounts.push(['個人の純資産', phase2Balance(phase2Round(s.stats.cash - debt))]);
-  accounts.push(['幸福度', `${esc(s.stats.happiness)} / 100`]);
-  return `<dl class="phase2-accounts${company ? ' company-accounts' : ''}">${phase2Rows(accounts)}</dl>
-    ${company ? phase2RunwayView(company) : ''}`;
+    ? [['会社の現金', phase2Balance(company.cash) + phase2RunwayView(company)],
+       ['従業員数', `${phase2Employees(company)}人`]]
+    : [['個人の純資産', phase2Balance(phase2Round(s.stats.cash - (s.stats.debt ?? 0)))]];
+  return `<dl class="phase2-accounts${company ? ' company-accounts' : ''}">
+    ${phase2Rows(accounts)}${happinessCell(s)}
+  </dl>`;
 }
 
 function phase2Route(s) {

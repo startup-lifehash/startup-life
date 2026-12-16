@@ -35,7 +35,7 @@ def happiness_migration(browser, url):
             assert set(stats) == {"cash", "debt", "happiness"}
             page.evaluate("() => { state.stats.happiness = 0; render(); }")
             expect(page.locator("meter")).to_have_count(0)
-            expect(page.locator(".wellbeing-cell dd")).to_have_text("0 / 100")
+            expect(page.locator(".wellbeing-cell dd")).to_have_attribute("aria-label", "幸福度 低い")
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
             page.locator("[data-choice]").first.click()
             assert len(game_state(page)["history"]) == 1
@@ -216,7 +216,7 @@ def recruiting_ending(page, url, seed, choices, *, baseline_business_events=Fals
 
 
 def enter_work(page, ending, route):
-    button(page, "初出勤へ" if route == "employee" else "事業検証へ").click()
+    button(page, "初出勤へ" if route == "employee" else "法人を設立する").click()
     begin = render_and_check(page, "phase2-event")
     assert begin["phase2"] == {"route": route, "history": []}
     assert begin["stats"] == ending["stats"]
