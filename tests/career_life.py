@@ -37,7 +37,8 @@ def check(page):
               play(s, event.choices[1]);
               break;
             }
-            const selection = event.id === 'WK005' ? event.choices[2] : event.choices[(i + seed) % 2];
+            const staying = event.choices.filter(c => c.action !== 'independent');
+            const selection = event.id === 'WK005' ? event.choices[2] : staying[(i + seed) % Math.min(2, staying.length)];
             play(s, selection);
           }
           if (s.phase2.route !== 'founder') throw Error('Employment never reached entrepreneurship');

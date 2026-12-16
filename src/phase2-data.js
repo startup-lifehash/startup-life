@@ -46,13 +46,13 @@ const PHASE2_DATA = {
       ]
     },
     "WK002": {
-      "title": "定時のあとに",
-      "text": "勤務の流れが見えてきた。帰宅して時間を使える先は、本業の勉強か、横で育てる小さな事業か。",
+      "title": "配属から一カ月、もう異動？",
+      "text": "新規事業の社内公募が出た。募集は一人。応募用紙の最後に「現所属長の承認」とある。",
       "choices": [
         {
           "id": "WK002-C01",
-          "label": "本業に集中する",
-          "result": "仕事の段取りを覚え、どの会議で物事が決まるのか見えてきた。",
+          "label": "社内公募に賭けて、給与を確保する",
+          "result": "応募した。上司の承認待ちの間に、次の給与が振り込まれた。",
           "personIncome": 0,
           "personExpense": 0,
           "capital": 0,
@@ -64,15 +64,15 @@ const PHASE2_DATA = {
         },
         {
           "id": "WK002-C02",
-          "label": "終業後に事業を試す",
-          "result": "終業後の机でもう一つの仕事を始めた。試作品が一歩進んだ。",
+          "label": "退職して、自分の会社を作る",
+          "result": "社内公募の締切より先に、登記の書類を出した。",
           "personIncome": 0,
-          "personExpense": 2,
+          "personExpense": 0,
           "capital": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "sideBusiness": true,
-          "action": "keep",
+          "sideBusiness": false,
+          "action": "independent",
           "customerBonus": 0
         }
       ]
@@ -214,7 +214,7 @@ const PHASE2_DATA = {
     },
     "WK003": {
       "title": "給料日の夜、独立を考える",
-      "text": "給与が入るたびに、続けられる安心と、自由に使える時間の少なさが同時に見えてくる。これからの時間を何に使う？",
+      "text": "給与が入った。貯金は増えた。来期の予定表にもう自分の名前がある。",
       "choices": [
         {
           "id": "WK003-C01",
@@ -230,22 +230,9 @@ const PHASE2_DATA = {
           "customerBonus": 0
         },
         {
-          "id": "WK003-C02",
-          "label": "副業で有料の試験導入を試す",
-          "result": "業務時間外に少額の受注を得た。独立を考えるときに相談できる顧客ができた。",
-          "personIncome": 5,
-          "personExpense": 2,
-          "capital": 0,
-          "companyRevenue": 0,
-          "companyExpense": 0,
-          "sideBusiness": true,
-          "action": "pilot",
-          "customerBonus": 0
-        },
-        {
           "id": "WK003-C03",
-          "label": "退職して、副業の検証に集中する",
-          "result": "給与が途切れる月に入った。検証していた事業の手がかりを持って独立した。",
+          "label": "退職して法人を設立する",
+          "result": "来期の予定表から名前が消えた。登記簿には載った。",
           "personIncome": 0,
           "personExpense": 0,
           "capital": 0,
@@ -444,7 +431,7 @@ const PHASE2_DATA = {
       "choices": [
         {
           "id": "CO002-C01",
-          "label": "固定費を削り、法人で受託を取る",
+          "label": "規模を縮小して受託に切り替える",
           "result": "広告を止め、受託の売上を会社の支払いに回した。",
           "personIncome": 18,
           "personExpense": 0,

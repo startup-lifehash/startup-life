@@ -67,6 +67,9 @@ def check_hard_things(page):
           hardThingEventId({...s, seed: i + 1}, fallback, false)))];
       };
       return {
+        solo: candidates(0, null, false, "GR004"),
+        four: candidates(4, null, false, "GR004"),
+        five: candidates(5, null, false, "GR004"),
         small: candidates(2, null, false, 'GR004'),
         cofounder: candidates(2, 'active', false, 'GR004'),
         beforeDeparture: candidates(6, null, true, 'GR004'),
@@ -80,7 +83,9 @@ def check_hard_things(page):
       };
     }""")
     assert not {"HT001", "HT007", "HT009", "HT012", "HT013", "HT015", "HT018"} & set(sizes["small"])
-    assert {"HT011", "HT016"} <= set(sizes["small"])
+    assert "HT011" in sizes["small"]
+    assert all("HT016" not in sizes[key] for key in ("solo", "small", "four"))
+    assert "HT016" in sizes["five"]
     assert "HT001" in sizes["cofounder"]
     assert "HT007" not in sizes["beforeDeparture"] and "HT007" in sizes["departure"]
     assert "HT009" not in sizes["beforeManagement"] and "HT009" in sizes["management"]
