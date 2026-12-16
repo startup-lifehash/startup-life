@@ -149,7 +149,7 @@ function satireOutcome(s, event, choice) {
   const win = recoveryRoll(s, s.months, choice.id) < chance;
   const company = s.company;
   return {
-    ...choice, action: 'keep', stat: 'happiness', outcome: win ? 'win' : 'loss',
+    ...choice, action: 'keep', outcome: win ? 'win' : 'loss',
     result: win ? choice.win : choice.loss,
     delta: win ? (personal ? 7 : 3) : (choice.careful ? -4 : -8),
     companyRevenue: (company?.monthlyRevenue ?? 0) * (personal ? 1 : win ? (choice.careful ? 1.02 : 1.07) : 0.95),

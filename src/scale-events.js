@@ -6,7 +6,7 @@ const SCALE_ROUNDS = {
 function investmentPlan(id, label, result, action, staffTarget, companyRevenue, companyExpense) {
   return {
     id, label, result, action, staffTarget, companyRevenue, companyExpense,
-    personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0, stat: 'happiness', delta: 2,
+    personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0, delta: 2,
   };
 }
 
@@ -135,7 +135,7 @@ function pressureOutcome(s, event, choice) {
   return {
     ...choice, action: dismissed ? 'delegate' : 'keep', effect: dismissed ? 'oust' : 'pressure',
     outcome: win ? 'win' : 'loss', result: win ? choice.win : choice.loss,
-    stat: 'happiness', delta: win ? 4 : -([8, 11, 15][choice.approach]),
+    delta: win ? 4 : -([8, 11, 15][choice.approach]),
     personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,
     companyRevenue: (company?.monthlyRevenue ?? 0) * (privateEvent ? 1 : win ? 1.04 : 0.84),
     companyExpense: phase2Round(adjustedCost), cancelIpo: auditCancelled,

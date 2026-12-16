@@ -3,8 +3,6 @@ const RETIREMENT_DATA = {
   "settings": {
     "firstLifeAge": 40,
     "secondLifeAge": 50,
-    "earlyRetirementAge": 60,
-    "retirementAge": 65,
     "adviserPay": 18
   },
   "events": {
@@ -39,8 +37,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 22,
           "fundedRevenue": 460,
           "fundedExpense": 321,
-          "stat": "free_time",
-          "delta": 9,
           "capital": 0,
           "customerBonus": 0
         },
@@ -55,7 +51,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 32,
           "fundedRevenue": 520,
           "fundedExpense": 450,
-          "stat": "health",
           "delta": -8,
           "capital": 0,
           "customerBonus": 0
@@ -77,8 +72,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "relationships",
-          "delta": 9,
           "capital": 0,
           "customerBonus": 0
         },
@@ -93,8 +86,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "skill.product",
-          "delta": 8,
           "capital": 0,
           "customerBonus": 0
         }
@@ -115,8 +106,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "free_time",
-          "delta": 8,
           "capital": 0,
           "customerBonus": 0
         },
@@ -131,7 +120,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "health",
           "delta": -6,
           "capital": 0,
           "customerBonus": 0
@@ -153,8 +141,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 19,
           "fundedRevenue": 405,
           "fundedExpense": 296,
-          "stat": "relationships",
-          "delta": 12,
           "capital": 0,
           "customerBonus": 0
         },
@@ -169,8 +155,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 26,
           "fundedRevenue": 480,
           "fundedExpense": 370,
-          "stat": "relationships",
-          "delta": -9,
           "capital": 0,
           "customerBonus": 0
         }
@@ -196,8 +180,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 16,
           "fundedRevenue": 425,
           "fundedExpense": 300,
-          "stat": "free_time",
-          "delta": 12,
           "capital": 0,
           "customerBonus": 0
         },
@@ -212,7 +194,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 21,
           "fundedRevenue": 456,
           "fundedExpense": 336,
-          "stat": "happiness",
           "delta": 7,
           "capital": 0,
           "customerBonus": 0
@@ -234,8 +215,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "relationships",
-          "delta": 9,
           "capital": 0,
           "customerBonus": 0
         },
@@ -250,7 +229,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "health",
           "delta": 8,
           "capital": 0,
           "customerBonus": 0
@@ -272,8 +250,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "free_time",
-          "delta": 5,
           "capital": 0,
           "customerBonus": 0
         },
@@ -288,7 +264,6 @@ const RETIREMENT_DATA = {
           "companyExpense": 18,
           "fundedRevenue": 435,
           "fundedExpense": 301,
-          "stat": "happiness",
           "delta": 5,
           "capital": 0,
           "customerBonus": 0
@@ -359,7 +334,7 @@ const LATER_LIFE_PLANS = Object.fromEntries([
   smallTeam: SMALL_TEAM_PLANS[id],
   choices: plans.map(([label, result, revenueFactor, costFactor, delta, action = 'keep', reservePerMonth], index) => ({
     id: id + '-C0' + (index + 1), label, result, revenueFactor, costFactor, delta, action, reservePerMonth,
-    stat: 'happiness', personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,
+    personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,
     usesCurrentAccounts: true,
   })),
 }]));

@@ -59,13 +59,13 @@ function careerLifeChoice(s, event, choice) {
     phase2CompanyHistory(history).some(entry => ['OR001-C01', 'LC101-C01', 'LC105-C01'].includes(entry.choiceId));
   const pastWorkFirst = history.filter(entry => entry.lifeSignal === 'workFirst').length;
   const privateEvent = event.group === 'private';
-  const peopleImpact = ['relationships', 'happiness'].includes(wellbeingStat(choice.stat));
-  let chance = 55 + wellbeingBonus(s) + (s.stats.network >= 25 ? 6 : 0);
+  const contacts = s.flags.event_network || s.flags.internship || s.flags.mentor_customer || s.flags.mentor_investor;
+  let chance = 55 + wellbeingBonus(s) + (!privateEvent && contacts ? 6 : 0);
   if (privateEvent && choice.lifeSignal === 'privateFirst' && supported) chance += company?.employees >= 2 ? 20 : 10;
   if (privateEvent && choice.lifeSignal === 'workFirst') chance -= Math.min(18, pastWorkFirst * 6);
   const success = recoveryRoll(s, s.months, choice.id) < Math.min(90, Math.max(15, chance));
   const delta = success ? choice.winDelta : choice.lossDelta;
-  const extraStrain = privateEvent && peopleImpact && choice.lifeSignal === 'workFirst' ? Math.min(6, pastWorkFirst * 2) : 0;
+  const extraStrain = privateEvent && choice.lifeSignal === 'workFirst' ? Math.min(6, pastWorkFirst * 2) : 0;
   const leaving = choice.lifeSignal === 'layoff';
   const missingPay = event.id === 'SU011';
   const payout = choice.lifeSignal === 'payout' && success && careerLifeHasOptions(s);
@@ -80,7 +80,6 @@ function careerLifeChoice(s, event, choice) {
     personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,
     companyRevenue: (company?.monthlyRevenue ?? 0) * revenueFactor, companyExpense: operatingExpense,
     delta: delta - extraStrain,
-    happinessDelta: wellbeingStat(choice.stat) === 'happiness' ? 0 : (success ? 3 : -3) - extraStrain,
     outcome: success ? 'win' : 'loss',
     sideBusiness: success && choice.lifeSignal === 'trial',
     ...(event.id === 'SU012' && choice.id === 'SU012-C01' && !success ? { oneOffCost: 8 } : {}),

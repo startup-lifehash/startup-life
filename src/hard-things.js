@@ -100,7 +100,7 @@ function hardThingChoice(s, event, choice, selectedOutcome) {
   const priorOperatingExpense = Math.max(0, company.monthlyExpense - (company.lastFounderPay ?? 0));
   const companyExpense = phase2Round(priorOperatingExpense * profile.expense + profile.oneOff);
   return {
-    ...choice, ...outcome, action, companyRevenue, companyExpense, stat: 'happiness', delta: profile.delta,
+    ...choice, ...outcome, action, companyRevenue, companyExpense, delta: profile.delta,
     personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,
     guaranteedLoan, raise, bridgePreference,
     ...(event.id === 'HT006' && action === 'sell' ? {

@@ -23,6 +23,7 @@ def happiness_migration(browser, url):
             page.goto(url)
             page.evaluate("""() => {
                 const legacy = profile(42);
+                legacy.stats.network = 100; legacy.stats.relationships = 73;
                 legacy.stats.health = 30;
                 legacy.stats.happiness = 69;
                 nextEvent(legacy);
@@ -31,6 +32,7 @@ def happiness_migration(browser, url):
             page.reload()
             stats = game_state(page)["stats"]
             assert stats["happiness"] == 50 and "health" not in stats
+            assert set(stats) == {"cash", "debt", "happiness"}
             page.evaluate("() => { state.stats.happiness = 0; render(); }")
             expect(page.locator("meter")).to_have_count(0)
             expect(page.locator(".wellbeing-cell dd")).to_have_text("0 / 100")
@@ -753,7 +755,7 @@ def finish_retirement(page, age):
     )
     expect(page.locator(".retirement-record")).not_to_have_attribute("open", "")
     expect(page.locator(".phase2-accounts")).to_have_count(0)
-    expect(page.locator(".retirement-panel")).to_contain_text("人間関係")
+    expect(page.locator(".retirement-panel")).not_to_contain_text("人間関係")
     expect(button(page, "続きを遊ぶ")).to_have_count(0)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     return finished
@@ -815,7 +817,7 @@ def retirement_scorecard(browser, url, screenshots):
             if screenshots and route == "successor":
                 page.screenshot(path=screenshots / "320-retirement-scorecard.png", full_page=True)
             page.locator(".retirement-record summary").click()
-            expect(page.get_by_text("人間関係", exact=True)).to_be_visible()
+            expect(page.get_by_text("人間関係", exact=True)).to_have_count(0)
         button(page, "もう一度プレイ").click()
         expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
         page.evaluate("""() => {

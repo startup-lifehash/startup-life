@@ -101,11 +101,11 @@ def check_screens(browser, url, width, directory):
 
 def check_character_profile(browser, url):
     profiles = (
-        (1, "ST001-C03", "skill.product", 5, "まず顧客候補に話を聞くことにした。"),
-        (2, "ST001-C01", "skill.sales", 3, "選考準備を始めた。"),
-        (3, "ST001-C02", "network", 5, "経営者と直接話せる面接に進んだ。"),
+        (1, "ST001-C03", "まず顧客候補に話を聞くことにした。"),
+        (2, "ST001-C01", "選考準備を始めた。"),
+        (3, "ST001-C02", "経営者と直接話せる面接に進んだ。"),
     )
-    for seed, choice_id, field, gain, result_text in profiles:
+    for seed, choice_id, result_text in profiles:
         page = browser.new_page(
             viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
         )
@@ -141,8 +141,8 @@ def check_character_profile(browser, url):
             expect(page.locator(".options")).not_to_contain_text("強みが活きる")
             page.locator(f'[data-choice="{choice_id}"]').click()
             after = game_state(page)
-            expected = {**before["stats"], field: before["stats"][field] + gain}
-            assert after["stats"] == expected
+            assert set(after["stats"]) == {"cash", "debt", "happiness"}
+            assert after["stats"] == before["stats"]
             assert len(after["history"]) == 1
             assert after["screen"] == "event"
             assert after["history"][-1]["text"] == result_text

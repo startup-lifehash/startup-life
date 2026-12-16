@@ -50,8 +50,6 @@ const RECOVERY_DATA = {
           "companyExpense": 6,
           "fundedRevenue": 164,
           "fundedExpense": 116,
-          "stat": "free_time",
-          "delta": 4,
           "capital": 0,
           "customerBonus": 0
         },
@@ -66,8 +64,6 @@ const RECOVERY_DATA = {
           "companyExpense": 7,
           "fundedRevenue": 145,
           "fundedExpense": 177,
-          "stat": "skill.product",
-          "delta": 5,
           "capital": 0,
           "customerBonus": 0
         },
@@ -82,8 +78,6 @@ const RECOVERY_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "free_time",
-          "delta": 5,
           "capital": 0,
           "customerBonus": 0
         }
@@ -104,8 +98,6 @@ const RECOVERY_DATA = {
           "companyExpense": 2,
           "fundedRevenue": 90,
           "fundedExpense": 52,
-          "stat": "free_time",
-          "delta": -3,
           "capital": 0,
           "customerBonus": 0
         },
@@ -120,8 +112,6 @@ const RECOVERY_DATA = {
           "companyExpense": 2,
           "fundedRevenue": 80,
           "fundedExpense": 61,
-          "stat": "skill.product",
-          "delta": 4,
           "capital": 0,
           "customerBonus": 0
         },
@@ -136,8 +126,6 @@ const RECOVERY_DATA = {
           "companyExpense": 0,
           "fundedRevenue": 0,
           "fundedExpense": 0,
-          "stat": "free_time",
-          "delta": 5,
           "capital": 0,
           "customerBonus": 0
         }
@@ -169,7 +157,6 @@ const RECOVERY_DATA = {
           "companyExpense": 13,
           "fundedRevenue": 379,
           "fundedExpense": 275,
-          "stat": "health",
           "delta": 12,
           "capital": 0,
           "customerBonus": 0
@@ -185,7 +172,6 @@ const RECOVERY_DATA = {
           "companyExpense": 13,
           "fundedRevenue": 275,
           "fundedExpense": 200,
-          "stat": "health",
           "delta": 8,
           "capital": 0,
           "customerBonus": 0
@@ -201,7 +187,6 @@ const RECOVERY_DATA = {
           "companyExpense": 35,
           "fundedRevenue": 510,
           "fundedExpense": 415,
-          "stat": "health",
           "delta": -9,
           "capital": 0,
           "customerBonus": 0
@@ -219,8 +204,7 @@ const RECOVERY_DATA = {
       "companyExpense": 7,
       "fundedRevenue": 139,
       "fundedExpense": 123,
-      "stat": "free_time",
-      "delta": 1
+      "delta": 0
     },
     "RK001-C02": {
       "id": "RK001-C02-B",
@@ -231,8 +215,7 @@ const RECOVERY_DATA = {
       "companyExpense": 5,
       "fundedRevenue": 119,
       "fundedExpense": 141,
-      "stat": "skill.product",
-      "delta": 2
+      "delta": 0
     },
     "RK001-C03": {
       "id": "RK001-C03-B",
@@ -243,8 +226,7 @@ const RECOVERY_DATA = {
       "companyExpense": 0,
       "fundedRevenue": 0,
       "fundedExpense": 0,
-      "stat": "network",
-      "delta": 5
+      "delta": 0
     },
     "RK002-C01": {
       "id": "RK002-C01-B",
@@ -255,8 +237,7 @@ const RECOVERY_DATA = {
       "companyExpense": 2,
       "fundedRevenue": 75,
       "fundedExpense": 49,
-      "stat": "free_time",
-      "delta": -5
+      "delta": 0
     },
     "RK002-C02": {
       "id": "RK002-C02-B",
@@ -267,8 +248,7 @@ const RECOVERY_DATA = {
       "companyExpense": 2,
       "fundedRevenue": 105,
       "fundedExpense": 63,
-      "stat": "skill.product",
-      "delta": 7
+      "delta": 0
     },
     "RK002-C03": {
       "id": "RK002-C03-B",
@@ -279,8 +259,7 @@ const RECOVERY_DATA = {
       "companyExpense": 0,
       "fundedRevenue": 0,
       "fundedExpense": 0,
-      "stat": "relationships",
-      "delta": 5
+      "delta": 0
     },
     "RK003-C01": {
       "id": "RK003-C01-B",
@@ -291,7 +270,6 @@ const RECOVERY_DATA = {
       "companyExpense": 14,
       "fundedRevenue": 330,
       "fundedExpense": 265,
-      "stat": "health",
       "delta": 6
     },
     "RK003-C02": {
@@ -303,7 +281,6 @@ const RECOVERY_DATA = {
       "companyExpense": 12,
       "fundedRevenue": 247,
       "fundedExpense": 186,
-      "stat": "health",
       "delta": 6
     },
     "RK003-C03": {
@@ -315,7 +292,6 @@ const RECOVERY_DATA = {
       "companyExpense": 31,
       "fundedRevenue": 425,
       "fundedExpense": 382,
-      "stat": "health",
       "delta": -5
     }
   }
