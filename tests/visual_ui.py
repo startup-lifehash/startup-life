@@ -233,8 +233,12 @@ def check_event_artwork(browser, url, directory):
                     expect(page.locator(".milestone-context")).to_contain_text("有料の試験導入")
                     expect(page.locator(".experience-panel")).to_contain_text("顧客から代金を受け取った")
                     screenshot(page, directory, 390, "milestone-paid-pilot")
+                if event_id == "ST003" and current["flags"].get("paid_pilot"):
+                    expect(page.locator(".event-content")).to_contain_text("初めての請求書")
+                    expect(page.locator(".event-content")).not_to_contain_text("まだ顧客も売上もない")
                 if event_id == "ST009":
-                    expect(page.locator(".milestone-context")).to_have_count(int(bool(current["flags"].get("paid_pilot"))))
+                    if current["flags"].get("paid_pilot"):
+                        expect(page.locator(".event-content")).to_contain_text("有料の試験導入")
                 choice = choices.get(event_id, 1)
                 page.locator(f'[data-choice="{event_id}-C{choice:02}"]').click()
                 after = game_state(page)
@@ -315,11 +319,15 @@ def check_startup_direction(browser, url):
         expect(button(page, "卒業後も事業を続ける")).to_be_visible()
         expect(button(page, "休学して事業検証に専念する")).to_be_visible()
         employment = page.locator('[data-choice="ST009-C01"]')
-        expect(employment).to_be_hidden()
+        expect(employment).to_have_count(0)
         page.evaluate("render()")
         expect(button(page, "卒業後も事業を続ける")).to_be_visible()
-        expect(employment).to_be_hidden()
+        expect(employment).to_have_count(0)
         page.get_by_text("方針を変えて就職を考える", exact=True).click()
+        before = game_state(page)
+        button(page, "事業の選択に戻る").click()
+        assert game_state(page) == before
+        button(page, "方針を変えて就職を考える").click()
         employment.click()
         assert game_state(page)["career"] == "EMPLOYEE"
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()

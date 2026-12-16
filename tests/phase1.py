@@ -118,8 +118,7 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
                 assert after["months"] == 1 and after["stats"] == before["stats"]
                 render_and_check(page, "event")
                 expect(page.get_by_text("1カ月経過")).to_be_visible()
-                page.locator(".history summary").click()
-                expect(page.locator(".history .log")).to_be_visible()
+                expect(page.locator("details")).to_have_count(0)
             if after["screen"] == "event":
                 assert after["pending"] != event
                 expect(page.locator(".brief-result")).to_contain_text(result["text"])
