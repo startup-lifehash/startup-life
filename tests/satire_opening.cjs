@@ -160,6 +160,9 @@ function measure() {
       assert.equal(counts.timeline.at(-1).index, s.phase2.history.length - 1, seed);
       assert.ok(counts.timeline.every(t => t.choice === s.phase2.history[t.index].selectedLabel && t.result));
       assert.notEqual(last.eventId, 'GR005');
+      assert.ok(s.history.filter(e => e.event === 'ST006').length <= 1, seed);
+      assert.ok(s.phase2.history.filter(e => ['OR002','GR004'].includes(e.eventId)).length <= 1, seed);
+      assert.ok(s.phase2.history.filter(e => e.eventId === 'HT011').length <= 1, seed);
       if (ending.reason === 'bankruptcy') {
         assert.equal(last.company.founderPayout, 0);
         assert.equal(last.personal.distribution, 0);
@@ -167,12 +170,21 @@ function measure() {
       if (ending.company.employees === 0) assert.ok(!endingCopy(s)[1].includes('全員のカレンダー'));
       let automatic = 0;
       for (const e of s.phase2.history) {
+        if (e.grade) {
+          assert.ok(e.headline && RESULT_GRADES.includes(e.grade), e.choiceId);
+          assert.equal(recordedPhase2Choice(e).result, e.lifeResult, e.choiceId);
+          if (['GR004','OR002'].includes(e.eventId)) assert.equal(e.customerRenewed, e.eventOutcome === 'win');
+        }
         automatic = e.eventId === 'GR005' ? automatic + e.elapsedMonths : 0;
         assert.ok(automatic <= 12 && e.elapsedMonths <= 36, seed + ' ' + e.eventId);
         assert.ok(e.personal.after >= 0, seed + ' ' + e.choiceId);
       }
     }
     counts.choices = counts.path.filter(([id]) => id !== 'GR005').length;
+    counts.competitor = counts.path.some(([id]) => id === 'HT011');
+    counts.largeDecision = counts.path.some(([id]) => ['GR004','OR002'].includes(id));
+    counts.graded = [...s.history, ...s.phase2.history].filter(e => e.grade).length;
+    counts.totalTurns = counts.choices + s.history.length;
     counts.autoMonths = s.phase2.history.filter(e => e.eventId === 'GR005').reduce((sum, e) => sum + e.elapsedMonths, 0);
     return counts;
   }
@@ -477,6 +489,57 @@ function measure() {
     console.log('Closing priority, personal bills and both repayment paths OK');
   }
 
+  if (!reportOnly) {
+    const s = profile(42);
+    s.screen = 'ending';
+    s.career = 'FOUNDER';
+    startPhase2(s);
+    Object.assign(s.company, {monthlyRevenue:100, monthlyExpense:50, employees:2, cash:5000, retentionConfirmed:true});
+    s.months += 24;
+    function checkOutcomes(id, resolve) {
+      const found = new Map();
+      for (let seed = 1; seed <= 1200 && found.size < 4; seed++) {
+        s.seed = seed;
+        const decision = resolve();
+        assert.deepEqual(decision, resolve(), id);
+        assert.ok(decision.headline && (decision.text || decision.result), id);
+        found.set(decision.grade, decision);
+      }
+      assert.deepEqual([...found.keys()].sort(), RESULT_GRADES.slice().sort(), id);
+      return RESULT_GRADES.map(key => found.get(key));
+    }
+    for (const id of Object.keys(FAMILY_REPLIES)) {
+      const replies = checkOutcomes(id, () => familyDecision(clone(s), id, []));
+      assert.equal(replies[0].offer, 'intro');
+      assert.equal(replies[3].offer, undefined);
+    }
+    for (const id of [...Object.keys(INCIDENT_RESULTS), 'GR004','OR002','CO003','GR001']) {
+      const event = {id, ...phase2EventById(id)};
+      for (const choice of event.choices.filter(c => c.action !== 'close')) {
+        const results = checkOutcomes(choice.id, () => resolvedPhase2Choice(s, event, choice));
+        if (['HT011','GR004','OR002'].includes(id)) {
+          const sales = results.map(c => phase2Statement(s,c).company.revenue);
+          assert.ok(sales.every((x,i) => !i || x < sales[i-1]), choice.id + ' ' + sales);
+        }
+      }
+    }
+    const prior = {eventId:'GR004',choiceId:'GR004-C01',month:s.months,grade:'crisis',customerRenewed:false};
+    s.phase2.history.push(prior);
+    assert.equal(recoveryEventId(s), 'RK001');
+    assert.equal(hardThingEventId(s, 'RK001', false), null);
+    assert.ok(!ventureFacts(s).largeOrder);
+    assert.match(contractAftermath(s, {id:'RK001'}).text,/試作費/);
+    s.phase2.history.pop();
+    const tender = {eventId:'HT011',choiceId:'HT011-C01',eventOutcome:'win'};
+    s.phase2.history.push(tender);
+    assert.equal(tenderFollowup(s, 'GR004').id, 'OP002');
+    assert.equal(tenderFollowup(s, 'CO002'), null);
+    tender.choiceId = 'HT011-C02';
+    assert.equal(tenderFollowup(s, 'GR002').id, 'OP006');
+    tender.eventOutcome = 'loss';
+    assert.equal(tenderFollowup(s, 'GR002'), null);
+    console.log('Decision intensity, history and contract continuity OK');
+  }
   for (const growth of [false, true]) {
     const runs = Array.from({length: 500}, (_, i) => play(Math.imul(2654435761, i + 1) >>> 0, growth));
     const sum = (key) => runs.reduce((total, run) => total + run[key], 0);
@@ -489,6 +552,8 @@ function measure() {
       organicTeams: runs.filter(r => r.peak >= 2).length,
       autoRuns: runs.filter(r => r.autoMonths > 0).length,
       runs: runs.length, median: (lengths[249] + lengths[250]) / 2,
+      competitor: sum('competitor'), largeDecision: sum('largeDecision'), graded: sum('graded'),
+      medianWithStudent: runs.map(r => r.totalTurns).sort((a,b) => a-b)[249],
       breaks: sum("breaks"), luckyRuns: runs.filter(run => run.breaks > 0).length,
       fd004Repeat: runs.filter(run => run.fd004Repeat).length,
       forcedRepeat: runs.filter(run => run.forcedRepeat).length,

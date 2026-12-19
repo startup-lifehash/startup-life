@@ -64,7 +64,8 @@ function organicAccounts(s, choice, employees, currentLedger) {
   if (choice.id === 'GB005-C01') orders += choice.outcome === 'win' ? 95 : 35;
   if (offer) {
     const demand = recoveryRoll(s, s.months, 'orders-' + choice.id);
-    orders += Math.round(offer * (demand < 25 ? 0.2 : demand < 75 ? 0.8 : 1.4));
+    const volume = { breakthrough:1.4, win:.8, loss:.2, crisis:0 }[choice.grade];
+    orders += Math.round(offer * (volume ?? (demand < 25 ? 0.2 : demand < 75 ? 0.8 : 1.4)));
   }
   if (cuts.includes(choice.id)) orders = Math.floor(orders * 0.65);
   if (choice.action === 'pivot') orders = 0;
@@ -83,7 +84,7 @@ const CALLBACKS = Object.fromEntries([
   ['CB003','一人目の社員の時給換算','採用第一号が顧客の見積もりを作った。あなたが無償でやっていた作業に、全部、単価が入っている。','GR003',
     ['手当を出して更新交渉を任せる','解約予定だった顧客が残った。次の更新は社員本人の給与だ。','交渉は決裂。手当の支給だけ予定どおり始まった。'],
     ['二人で担当し、仕事を分ける','打ち合わせが半分で済んだ。先方も二人分の説明を聞かずに済んだ。','こちらの返事が二通届いた。先方は安い方を採用した。']],
-  ['CB004','その特注、全支店にも','専用仕様で契約を更新した大口客から追加の依頼。支店は十倍、予算は「前回を参考に」とある。','GR004',
+  ['CB004','その特注、全支店にも','専用版を納めた大口客から、今度は支店への導入依頼。窓口は十倍、予算は「前回を参考に」とある。','GR004',
     ['全支店分をまとめて受ける','本社が一括で発注した。支店ごとに請求書を出さずに済んだ。','十支店から別々の修正依頼。請求書だけは一枚だった。'],
     ['共通仕様に戻す条件で受ける','共通版が先方の標準になった。次の支店は設定だけで済む。','先方が共通仕様に合わせてくれた。競合の。']],
   ['CB005','親の営業資料は家族写真','「進路は自分で決める」と言った。初めての入金を親に報告した。翌朝、地元の社長から「小さいころから知ってます」と電話が来た。','ST006',
@@ -108,6 +109,17 @@ function callbackEligible(s, id, facts = ventureFacts(s)) {
   }
 }
 
+function callbackWithHistory(s, id) {
+  const event = { id, ...CALLBACKS[id] };
+  if (id === 'CB005') {
+    const family = s.history.find(e => e.event === 'ST006');
+    const contact = family?.outcome === 'ST006-C02-O01' ? '就職の相談で名前が出た取引先' :
+      family?.outcome === 'ST006-C01-O01' ? '親が事業計画を転送した地元の社長' : '親が話をつけていた地元の社長';
+    event.text = '法人での売上を親に報告した。' + contact + 'から電話。「資料を見たよ」。送られていたのは七五三の写真だった。';
+  }
+  return event;
+}
+
 function nextCallback(s, fallback) {
   if (!['CO001','GR001','GR002','GR003','GR004','LP001','LP002'].includes(fallback) ||
       (phase2Runway(s.company) ?? Infinity) < 4) return null;
@@ -115,14 +127,17 @@ function nextCallback(s, fallback) {
   const prior = facts.history.filter(e => CALLBACKS[e.eventId]);
   if (prior.length >= 3 || s.months - (prior.at(-1)?.month ?? -Infinity) < 12) return null;
   const pool = Object.keys(CALLBACKS).filter(id => callbackEligible(s,id,facts));
-  if (!pool.length || recoveryRoll(s,s.months,'callback') >= 46) return null;
+  if (pool.includes('CB005') && s.history.some(e => e.offer === 'intro')) return 'CB005';
+  if (!pool.length || recoveryRoll(s,s.months,'callback') >= 58) return null;
   return pool[Math.floor(recoveryRoll(s,s.months,'callback-pick') * pool.length / 100)];
 }
 
 function callbackChoice(s, choice) {
   const c = s.company;
   const careful = choice.cautious;
-  const win = recoveryRoll(s,s.months,choice.id) < (careful ? 72 : 52);
+  const family = choice.id.startsWith('CB005') && s.history.find(e => e.event === 'ST006');
+  const warmIntro = family?.grade === 'breakthrough';
+  const win = recoveryRoll(s,s.months,choice.id) < (careful ? 72 : 52) + (warmIntro ? 14 : 0);
   const change = win ? (careful ? 1.1 : 1.3) : (careful ? 0.96 : 0.87);
   return { ...choice, action:'keep', usesCurrentAccounts:true, outcome:win ? 'win' : 'loss',
     result:win ? choice.win : choice.loss, delta:win ? (careful ? 6 : 3) : (careful ? -3 : -7),
@@ -196,11 +211,24 @@ function growthDecisionContext(s, id, event, choices) {
         : { ...choice, label: '標準の範囲だけ提案する', result: '先方は標準版を選んだ。残りのシートは、先方の経理に返した。' }),
     };
   }
-  if (previous && ['GR002', 'GR003', 'GR004'].includes(id)) {
+  if (previous && ['GR002', 'GR003'].includes(id)) {
     const choice = recordedPhase2Choice(previous);
-    const current = event.text;
-    return { text: '前回は「' + choice.label + '」。いまの従業員は' +
-      phase2Employees(s.company) + '人。' + current };
+    const n = phase2Employees(s.company);
+    const lead = '前回は「' + choice.label + '」。';
+    if (id === 'GR002') {
+      const branch = previous.choiceId === 'GR002-C03' ? '受託の更新期限' : n ? '新人研修は誰の仕事？' : '一人分の納品枠';
+      return { title:branch, text:lead + (n ? '研修を引き受けると今月の納品枠が減る。来期の商談までにどう備える？'
+        : '今の納品枠は自分一人分。新しく来た相談を、どこまで予定に入れる？'),
+        contextualChoices:true, choices:choices.map(c => c.id === 'GR002-C03'
+          ? {...c,label:'受託の枠を売って当面の資金を作る',result:'受託の枠が埋まった。自社製品の開発日はカレンダーの隅に移った。'}
+          : c.id === 'GR002-C01' ? {...c,label:n ? '研修の時間を確保して販路を増やす' : '集計担当を雇い、新規の相談を受ける'}
+          : {...c,label:'定型の仕事だけで枠を埋める',result:'定型の仕事に予定を絞った。見積書から自由記入欄が消えた。'}) };
+    }
+    return { title: s.company.seriesAFunded ? '採用計画とサポートの行列' : '追加予算の使い道',
+      text:lead + '問い合わせが月末に集中する。次の繁忙期までに何を変える？', contextualChoices:true,
+      choices:choices.map(c => c.id === 'GR003-C02'
+        ? {...c,label:'受付を自動化し、今の体制で続ける',result:'受付を一本化した。質問が集中する時間帯まで正確に分かるようになった。'}
+        : c.id === 'GR003-C03' ? {...c,label:'採算の低い契約から整理する'} : c) };
   }
   return {};
 }
@@ -216,7 +244,7 @@ function repeatedGrowthDecision(s, id) {
   return phase2CompanyHistory(s.phase2.history).filter(entry =>
     entry.eventId === id && entry.company?.growthScale === currentScale &&
     staffBand(entry.company?.employeesBefore ?? 0) === band
-  ).length >= 2;
+  ).length >= 1;
 }
 
 // When the same growth question would recur, put an actual contract decision

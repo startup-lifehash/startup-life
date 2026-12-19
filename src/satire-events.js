@@ -197,6 +197,9 @@ function nextBreak(s, fallback) {
   if (!c || !['CO001', 'GR001', 'GR002', 'GR003', 'GR004', 'LP001', 'LP002', 'LP003', 'LP004'].includes(fallback) ||
       !(c.monthlyRevenue > 0) || c.exclusiveUntil > s.months || (phase2Runway(c) ?? Infinity) < 4) return null;
   const seen = s.phase2.history.filter(entry => BREAKS[entry.eventId]);
+  const retry = lostAccount(phase2CompanyHistory(s.phase2.history));
+  if (retry?.eventId === 'HT011' && s.months - retry.month <= 18 && seen.length < 3 &&
+      !seen.some(e => e.eventId === 'GB002') && recoveryRoll(s, retry.month, 'retender') < 54) return 'GB002';
   if (seen.length >= 3 || s.months - (seen.at(-1)?.month ?? -Infinity) < 24 ||
       recoveryRoll(s, s.months, 'break') >= (seen.length ? 23 : 35)) return null;
   const overhead = c.monthlyExpense - (c.lastFounderPay ?? 0) - (c.growthScale ? phase2Employees(c) * 60 : 0);
