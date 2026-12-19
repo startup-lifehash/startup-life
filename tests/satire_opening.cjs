@@ -12,7 +12,7 @@ const rules = Array.from(html.matchAll(/<script src="(src\/[^?]+)\?/g), match =>
 const data = html.match(/id="game-data" type="application\/json">([^\n]+)<\/script>/)[1];
 const inline = html.split('<script>')[1].split('validate();\nstate')[0];
 const document = { getElementById: () => ({ textContent: data }), querySelector: () => ({}) };
-const context = vm.createContext({ document, console, assert, assetExists: file => fs.existsSync(path.join(root,file)), reportOnly: process.argv.includes('--report-only') });
+const context = vm.createContext({ document, console, assert, traceEnabled: Boolean(process.env.STARTUP_TEST_TRACES), assetExists: file => fs.existsSync(path.join(root,file)), reportOnly: process.argv.includes('--report-only') });
 
 vm.runInContext(rules + '\n' + inline + '\n(' + measure.toString() + ')()', context);
 
@@ -78,7 +78,8 @@ function measure() {
       };
       if (!reportOnly && longTerm) assert.ok(ventureMonths(s) >= 72);
       check('premature', longTerm && (!current.retentionConfirmed || s.months-current.foundedAt < 36));
-      check('repeatPlan', longTerm && prior === event.id);
+      check('repeatPlan', longTerm && venture.some(e => e.eventId === event.id));
+      if (!reportOnly && /^PF10[12]$/.test(event.id)) assert.ok(!venture.some(e => e.eventId === event.id));
       check('forcedHire', event.id === 'GR004' && !team && allowed.length === 2 && allowed.every(c =>
         phase2Statement(s, resolvedPhase2Choice(s, event, c)).company.employees > 0));
       check('oldInvestor', event.id === 'FD003' && !!s.phase2.investorMeeting);
@@ -100,7 +101,7 @@ function measure() {
         if (forced && forced === priorForced) counts.forcedRepeat++;
         priorForced = forced;
         if (event.id.startsWith('GB')) counts.breaks++;
-        const latest = s.phase2.history.at(-1);
+        const latest = s.phase2.history[before];
         check('bigJump', longTerm && !current.retentionConfirmed && latest.month-latest.elapsedMonths-current.foundedAt <= 12 && latest.elapsedMonths >= 36);
         if (latest.company?.closing) {
           counts.closure = 1;
@@ -123,11 +124,28 @@ function measure() {
       nextPhase2(s);
     }
     assert.ok(phase2Finished(s), `Seed ${seed} did not finish`);
-    const facts = endingFacts(s, retirementCompany(s));
-    const [title] = LIFE_TITLES.find(([, , matches]) => matches(facts));
-    const hasGuarantee = s.phase2.history.some(entry => entry.company?.personalGuarantee);
-    counts.falseGuarantee = Number(title === '個人保証だけ現役' && !hasGuarantee);
-    counts.choices = s.phase2.history.length;
+    if (reportOnly && !s.phase2.ending?.company && typeof endingFacts === 'function') {
+      counts.choices = s.phase2.history.length;
+      counts.falseGuarantee = 0;
+      return counts;
+    }
+    const ending = s.phase2.ending;
+    const last = s.phase2.history.at(-1);
+    assert.equal(ending.reason, companyEndingReason(last) ?? 'age');
+    assert.equal(s.screen, 'phase2-complete');
+    const snapshot = JSON.stringify(s);
+    nextPhase2(s);
+    resolvePhase2Choice(s, last.choiceId);
+    finishInvestorMeeting(s, 'CO004-C01');
+    assert.equal(JSON.stringify(s), snapshot);
+    counts.endingReason = ending.reason;
+    counts.falseGuarantee = Number(endingCopy(s)[0] === '個人保証だけ現役' && !phase2GuaranteeBalance(s));
+    counts.timeline = endingTimeline(s);
+    counts.path = s.phase2.history.map(e => [e.eventId, e.choiceId, e.eventOutcome]);
+    assert.ok(counts.timeline.length <= 5);
+    assert.equal(new Set(counts.timeline.map(e => e.id)).size, counts.timeline.length);
+    counts.choices = counts.path.filter(([id]) => id !== 'GR005').length;
+    counts.autoMonths = s.phase2.history.filter(e => e.eventId === 'GR005').reduce((sum, e) => sum + e.elapsedMonths, 0);
     return counts;
   }
 
@@ -175,7 +193,7 @@ function measure() {
     assert.ok(s.company.cash === 65);
     assert.equal(s.company.cofounder, 'active');
     assert.equal(s.company.employees, 0);
-    assert.equal(s.company.monthlyRevenue, 6);
+    assert.equal(s.company.monthlyRevenue, 0);
     assert.equal(seedDeclineChance(s, {action: 'fund'}), 8);
     s.phase2.history.push({...won('CO002-C04'), company: {closing: true}});
     assert.ok(!Object.values(startupPromises(s)).some(Boolean));
@@ -335,6 +353,53 @@ function measure() {
     }
     console.log('Venture reset and 10 callback choices x 2 outcomes OK');
   }
+  if (!reportOnly) {
+    const s = profile(1);
+    s.career = 'FOUNDER';
+    s.screen = 'ending';
+    startPhase2(s);
+    s.months = PHASE2_DATA.settings.graduationMonth + (LIFE_END_AGE - GROWTH_DATA.settings.graduationAge) * 12 - 1;
+    Object.assign(s.company, {
+      stage:'GROWTH', cash:100000, ownershipPct:4, employees:25, liquidationPreference:100000,
+      foundedAt:s.months - 144, seedFunded:true, seriesAFunded:true, retentionConfirmed:true,
+      growthScale:'series-a', monthlyRevenue:6000, monthlyExpense:4500, ipoPrepared:true,
+    });
+    // Exercise the same settlement and click handler with a known selection at age 59y 11m.
+    const selectEvent = phase2Event;
+    try {
+      for (const [id, reason] of [['EX001', 'sale'], ['IP002', 'ipo']]) {
+        const game = clone(s);
+        const choice = phase2EventById(id).choices[0];
+        phase2Event = () => ({ id, ...phase2EventById(id), choices:[choice] });
+        resolvePhase2Choice(game, choice.id);
+        const entry = game.phase2.history.at(-1);
+        assert.equal(game.phase2.ending.reason, reason);
+        assert.equal(game.phase2.ending.age, 60);
+        assert.equal(game.phase2.ending.company.employees, 25);
+        assert.equal(game.stats.cash, entry.personal.after);
+        if (reason === 'sale') {
+          assert.equal(game.phase2.ending.company.share, 4);
+          assert.equal(entry.company.sale.proceeds,
+            phase2Round((entry.company.sale.equityValue - entry.company.sale.preferredPayment) * 0.04));
+        } else {
+          assert.ok(entry.company.raised > 0);
+          assert.equal(entry.personal.saleProceeds ?? 0, 0);
+        }
+      }
+    } finally {
+      phase2Event = selectEvent;
+    }
+    for (const [teamChoice, title] of [
+      [null, '現場が決めた最初の値引き'],
+      [{label:'料金表を作って見積もりを減らす',result:'料金表を送った。'}, '料金表の一番下'],
+    ]) {
+      const event = planFollowup(s, { eventId:'LP001',choiceId:'LP001-C01',teamChoice });
+      assert.equal(event.title, title);
+      assert.ok(event.text.includes(teamChoice?.label ?? '現場に価格と納期の決裁を任せる'));
+    }
+    console.log('IPO and sale on the age limit, plan follow-up variants OK');
+  }
+
   for (const growth of [false, true]) {
     const runs = Array.from({length: 500}, (_, i) => play(Math.imul(2654435761, i + 1) >>> 0, growth));
     const sum = (key) => runs.reduce((total, run) => total + run[key], 0);
@@ -342,8 +407,10 @@ function measure() {
     const ages = runs.map(r => r.saleAge).filter(Boolean).sort((a,b) => a-b);
     const report = {
       ...Object.fromEntries(['premature','repeatPlan','forcedHire','oldInvestor','phantomLoss','lateCelebration','prematureTeam','ghostPartner','bigJump','closure','emptyAtClose','shortAtClose','otherClose','ipo','departure','restart','callback'].map(k => [k, runs.filter(r => r[k]).length])),
+      endings: Object.fromEntries(Object.keys(typeof LIFE_ENDINGS === 'undefined' ? {} : LIFE_ENDINGS).map(reason => [reason, runs.filter(r => r.endingReason === reason).length])),
       sold: ages.length, soldUnder30: ages.filter(a => a < 30).length, firstSaleMedian: ages[Math.floor(ages.length / 2)],
       organicTeams: runs.filter(r => r.peak >= 2).length,
+      autoRuns: runs.filter(r => r.autoMonths > 0).length,
       runs: runs.length, median: (lengths[249] + lengths[250]) / 2,
       breaks: sum("breaks"), luckyRuns: runs.filter(run => run.breaks > 0).length,
       fd004Repeat: runs.filter(run => run.fd004Repeat).length,
@@ -352,6 +419,10 @@ function measure() {
       privatePressure: sum('privatePressure'), pressure: sum('pressure'),
     };
     console.log(growth ? 'growth' : 'random', report);
+    if (traceEnabled) {
+      const exits = Object.keys(LIFE_ENDINGS);
+      console.log(JSON.stringify(Object.fromEntries(exits.map(reason => [reason, runs.filter(r => r.endingReason === reason).slice(0, 2)]))));
+    }
     if (!reportOnly) {
       assert.equal(report.fd004Repeat, 0);
       assert.equal(report.forcedRepeat, 0);

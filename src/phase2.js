@@ -15,8 +15,7 @@ function startPhase2(s) {
 
 function incorporate(s, launch = {}) {
   const promises = startupPromises(s);
-  const recurring = phase2HasCustomer(s) || promises.partner;
-  const hasCustomer = recurring || promises.spinout;
+  const hasCustomer = phase2HasCustomer(s) || promises.partner || promises.spinout;
   const first = !s.phase2.history.some(e => e.company?.closing || e.company?.sale || e.company?.departure);
   delete s.phase2.investorMeeting;
   const lastParentAnswer = s.history.find(entry => entry.event === 'ST006')?.outcome;
@@ -29,7 +28,7 @@ function incorporate(s, launch = {}) {
   s.phase2.hasCustomer = hasCustomer;
   s.company = {
     stage: 'EARLY', cash: capital + initialOrders, debt: 0,
-    monthlyRevenue: recurring ? 6 : 0, monthlyExpense: 0,
+    monthlyRevenue: 0, monthlyExpense: 0,
     maintenance: promises.spinout,
     familyIntroduction: first && lastParentAnswer === 'ST006-C03-O01',
     ...(launch.id === 'WK006-C02' ? { leanLaunch: true } : {}),
@@ -132,7 +131,12 @@ function laterLifeEventId(s) {
   if (s.company) {
     if (!s.company.retentionConfirmed || ventureMonths(s) < 72) return null;
     if (s.company.listed) return later ? 'LP004' : 'LP003';
-    return later ? 'LP002' : 'LP001';
+    const id = later ? 'LP002' : 'LP001';
+    const history = phase2CompanyHistory(s.phase2.history);
+    const prior = history.find(entry => entry.eventId === id);
+    if (!prior) return id;
+    const followup = id === 'LP001' ? 'PF101' : 'PF102';
+    return !history.some(entry => entry.eventId === followup) && s.months - prior.month >= 6 ? followup : null;
   }
   const routes = { advisor: ['LP005', 'LP006'], ceo: ['LP007', 'LP008'],
     founder: ['LP009', 'LP010'], between: ['LP011', 'LP012'] };
@@ -195,7 +199,7 @@ function variedPhase2EventId(s, fallback) {
   const expense = s.company?.seedFunded ? 'fundedExpense' : 'companyExpense';
   const candidates = [[fallback, settings.fallbackWeight]];
   for (const [id, event] of Object.entries(VARIETY_DATA.events)) {
-    if (event.fallback !== fallback || history.filter(entry => entry.eventId === id).length >= settings.maxAppearances) continue;
+    if (event.fallback !== fallback || history.filter(entry => entry.eventId === id).length >= (business ? 1 : settings.maxAppearances)) continue;
     if (business && event.choices.some(choice => choice.outcomes.some(outcome =>
       phase2Statement(s, { ...choice, ...outcome, companyRevenue: outcome[revenue],
         companyExpense: outcome[expense] }).reason
@@ -276,7 +280,7 @@ function seedDeclineChance(s, choice) {
 }
 
 function resolvedPhase2Choice(s, event, choice) {
-  if (LATER_LIFE_PLANS[event.id] || event.followup) return {
+  if (LATER_LIFE_PLANS[event.id] || event.followup || event.id === 'GR005') return {
     ...choice,
     companyRevenue: (s.company?.monthlyRevenue ?? 0) * choice.revenueFactor,
     companyExpense: Math.max(0, (s.company?.monthlyExpense ?? 0) - (s.company?.lastFounderPay ?? 0)) * choice.costFactor,
@@ -367,7 +371,7 @@ function growthEventId(s) {
   const previous = s.phase2.history.at(-1)?.eventId;
   if (!s.company.retentionConfirmed) {
     return elapsed >= GROWTH_DATA.settings.growthUnlockMonths &&
-      (phase2HasCustomer(s) || s.company.monthlyRevenue > 0) && previous !== 'GR001' ? 'GR001' : null;
+      s.company.monthlyRevenue > 0 && previous !== 'GR001' ? 'GR001' : null;
   }
   if (s.company.stage === 'GROWTH' && previous !== 'GR003') return 'GR003';
   if (s.company.stage === 'STABLE' && previous !== 'GR004') return 'GR004';
@@ -391,9 +395,12 @@ function phase2Event(s) {
     if (s.company.foundedAt === s.months) {
       const event = phase2EventById('FD003');
       const proof = phase2HasCustomer(s);
-      return { ...event, id: 'FD003', title: '法人口座の最初の使い道',
-        text: proof ? '発注を受けた会社名で、初めて請求書を出す。次に狙うのは新しい顧客か、今の契約の更新か？'
-          : '法人口座はできた。発注書はまだない。先に試験導入の商談に行くか、小さな受託から資金を作るか？',
+      const text = s.company.maintenance
+        ? '前職の保守代が入金された。今回の発注書の契約期間は一回分。次に請求する仕事を決めたい。'
+        : proof
+          ? '小さな試験導入があった。次の請求書からは法人名義だ。先方の注文書には、まだ「試験」の二文字がある。'
+          : '法人口座はできた。入金欄は空白。先に試験導入の商談に行くか、受託の請求書を一本作るか？';
+      return { ...event, id: 'FD003', title: '法人口座の最初の使い道', text,
         choices: event.choices.filter(choice => choice.id !== 'FD003-C03' || s.company.familyHousingOffered).map(choice => s.company.leanLaunch ? { ...choice, companyExpense: Math.max(0, choice.companyExpense - 1) } : choice).map(choice => choice.id === 'FD003-C02' && !proof ? {
           ...choice, label: '法人で受託し、先に運転資金を作る',
           result: '小さな集計業務を請け負った。最初の入金は自社製品とは別の仕事からだった。', delta: -3,
@@ -454,14 +461,19 @@ function phase2Event(s) {
       return event;
     }
   }
-  if (LATER_LIFE_PLANS[id] && last?.eventId === id && s.company) return planFollowup(s, last);
+  if (id === 'PF101' || id === 'PF102') {
+    const sourceId = id === 'PF101' ? 'LP001' : 'LP002';
+    const source = phase2CompanyHistory(s.phase2.history).find(entry => entry.eventId === sourceId);
+    return planFollowup(s, source);
+  }
   const event = phase2CompanyEvent(phase2EventById(id), s.company);
   if (LATER_LIFE_PLANS[id]) {
     const plan = { id, ...event };
     return event.choices.some(choice => !phase2Statement(s, resolvedPhase2Choice(s, plan, choice)).reason)
       ? plan : budgetReview();
   }
-  if (HARD_THINGS_DATA.events[id] || SCALE_EVENTS[id] || PRESSURE_EVENTS[id]) return { id, ...event };
+  if (PRESSURE_EVENTS[id]) return pressureEventWithContext(s, id, event);
+  if (HARD_THINGS_DATA.events[id] || SCALE_EVENTS[id]) return { id, ...event };
   if (id === 'CO001' && !phase2HasCustomer(s)) return { id, ...event,
     choices: event.choices.map(c => c.id === 'CO001-C02' ? { ...c, label:'知人の紹介で受託案件を探す' } : c) };
   if (id === 'EX002') return { id, ...event, choices: event.choices.filter(choice => choice.id !== 'EX002-C01') };
@@ -482,7 +494,13 @@ function phase2Event(s) {
     return { ...event, id, text: '新しい大口客から直販を頼まれた。シードで結んだ独占契約が満了するまでは、直販の契約を結べない。',
       choices: availableChoices.filter(choice => choice.id !== 'GR004-C01') };
   }
-  return { id, ...event, choices: availableChoices };
+  if (s.company && repeatedGrowthDecision(s, id)) {
+    const operation = { id: 'GR005', ...GROWTH_DATA.events.GR005 };
+    return phase2Statement(s, resolvedPhase2Choice(s, operation, operation.choices[0])).reason
+      ? budgetReview() : operation;
+  }
+  const context = growthDecisionContext(s, id, event, availableChoices);
+  return { id, ...event, choices: availableChoices, ...context };
 }
 
 function phase2CompanyEvent(event, company) {
@@ -795,6 +813,7 @@ function phase2Statement(s, choice) {
   if (s.company && !s.company.retentionConfirmed && ventureMonths(s) < 8) {
     step = Math.min(step, 8 - ventureMonths(s));
   }
+  if (choice.id.startsWith('GR005-')) step = Math.min(step, 3);
   if (choice.id.startsWith('RK')) step = Math.min(step, RECOVERY_DATA.settings.recoveryMonths);
   const immediate = !elapsed || choice.capital || phase2CareerChange(choice) ||
     choice.action === 'list_ipo' || choice.action === 'series_a' || SCALE_ROUNDS[choice.action] ||
@@ -914,6 +933,7 @@ function choosePhase2(s, id, investorChoiceId) {
   s.stats.cash = personal.after;
   if (personal.loanPayment) s.stats.debt = phase2Round(s.stats.debt - personal.loanPayment);
   if (company?.personalGuarantee) s.stats.debt = phase2Round((s.stats.debt ?? 0) + company.personalGuarantee);
+  const companyBefore = s.company;
   if (company && elapsedMonths > 0) {
     if (company.sale) company.sale.employees = phase2Employees(s.company);
     if (choice.action === 'delegate' && ['rescue', 'rescueShrink', 'stepDown', 'stepDownShrink', 'oust'].includes(choice.effect)) {
@@ -975,7 +995,7 @@ function choosePhase2(s, id, investorChoiceId) {
     ...(event.id === 'FD003' && s.company?.foundedAt !== undefined && selected.result !== phase2EventById('FD003').choices.find(c => c.id === id).result
       ? { lifeResult: selected.result, resolvedAction: choice.action } : {}),
     ...(negotiation?.decision === 'advance' ? { lifeResult: negotiation.result, resolvedAction: choice.action } : {}),
-    ...(event.followup ? { teamChoice: { label: selected.label, result: selected.result } } : {}),
+    ...((event.followup || event.contextualChoices) ? { teamChoice: { label: selected.label, result: selected.result } } : {}),
     ...(event.teamCopy && event.smallTeam.choices[id]
       ? { teamChoice: { label: selected.label, result: selected.result } } : {}),
     ...(investorChoiceId ? { investorChoiceId } : {}),
@@ -1002,7 +1022,9 @@ function choosePhase2(s, id, investorChoiceId) {
   if (s.company && !history.some(item => item.eventId === 'RK001') &&
     latestCustomerStrategy([entry])) entry.customerRenewed = !customerContractEnds(s, entry);
   s.phase2.history.push(entry);
-  s.screen = 'phase2-result';
+  const ending = companyEndingReason(entry);
+  if (ending || choice.action === 'retire') finishLife(s, ending ?? 'age', s.company ?? companyBefore);
+  else if (!finishAtAgeLimit(s)) s.screen = 'phase2-result';
 }
 
 function phase2Finished(s) {
@@ -1023,7 +1045,7 @@ function pendingInvestorMeeting(s) {
 }
 
 function resolvePhase2Choice(s, id) {
-  if (s.screen !== 'phase2-event' || pendingInvestorMeeting(s)) return;
+  if (s.screen !== 'phase2-event' || phase2Finished(s) || finishAtAgeLimit(s) || pendingInvestorMeeting(s)) return;
   const choice = phase2Event(s).choices.find(item => item.id === id);
   if (choice?.action === 'fund' && !s.phase2.investorMeeting && !phase2Statement(s, choice).reason) {
     const meeting = startsInvestorMeeting(s, choice);
@@ -1035,27 +1057,31 @@ function resolvePhase2Choice(s, id) {
   }
   choosePhase2(s, id);
   if (finishAtAgeLimit(s)) return;
-  if (s.screen === 'phase2-result' && !phase2Milestone(s.phase2.history.at(-1)) && !lifeEndingOffer(s)) nextPhase2(s);
+  if (s.screen === 'phase2-result' && !phase2Milestone(s.phase2.history.at(-1))) nextPhase2(s);
 }
 
 function finishInvestorMeeting(s, id) {
-  if (s.screen !== 'phase2-event' || !pendingInvestorMeeting(s)) return;
+  if (s.screen !== 'phase2-event' || phase2Finished(s) || finishAtAgeLimit(s) || !pendingInvestorMeeting(s)) return;
   const choice = investorChoiceById(id);
   const meeting = s.phase2.investorMeeting;
   if (!choice || !investorMeetingChoices(s).includes(choice)) return;
   meeting.choiceId = id;
   if (choice.decision === 'fund' || choice.decision === 'advance') {
     choosePhase2(s, meeting.fundingChoiceId, id);
-    if (choice.decision === 'advance' && s.screen === 'phase2-result') nextPhase2(s);
+    if (s.screen === 'phase2-result' && !phase2Milestone(s.phase2.history.at(-1))) nextPhase2(s);
   }
 }
 
 function nextPhase2(s) {
-  if (finishAtAgeLimit(s)) return;
-  if (s.screen === 'phase2-result') {
-    const offer = lifeEndingOffer(s);
-    if (offer) (s.phase2.endingOffers ??= []).push(offer.key);
+  if (phase2Finished(s) || finishAtAgeLimit(s)) return;
+  if (s.screen === 'phase2-result') s.screen = 'phase2-event';
+  else if (s.screen === 'phase2-complete') s.screen = 'phase2-event';
+  while (s.screen === 'phase2-event' && !pendingInvestorMeeting(s)) {
+    const event = phase2Event(s);
+    if (event.id !== 'GR005') break;
+    const before = s.months;
+    choosePhase2(s, event.choices[0].id);
+    if (s.months <= before || s.screen !== 'phase2-result') break;
+    s.screen = 'phase2-event';
   }
-  if (s.screen === 'phase2-result') s.screen = phase2Finished(s) ? 'phase2-complete' : 'phase2-event';
-  else if (s.screen === 'phase2-complete' && !phase2Finished(s)) s.screen = 'phase2-event';
 }

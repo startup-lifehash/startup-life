@@ -95,9 +95,9 @@ def check(page):
                 if (outcomes.size !== 2) throw Error('Deterministic: ' + choice.id);
             }
         }
-        return {count: observed.size, titles: LIFE_TITLES.length};
+        return {count: observed.size, titles: Object.keys(LIFE_ENDINGS).length};
     }""")
-    assert result == {"count": 32, "titles": 50}
+    assert result == {"count": 32, "titles": 8}
 
     assert page.evaluate("""() => {
         if (Object.keys(SATIRE_EVENTS).length !== 26 || Object.keys(SATIRE_FOLLOWUPS).length < 10 ||
@@ -164,9 +164,7 @@ def check(page):
                 };
                 const choice = ready.find(c => c.id === priorities[event.id]) ?? ready[(step + seed) % ready.length];
                 choosePhase2(s, choice.id);
-                const offer = lifeEndingOffer(s);
-                if (offer && ['sale', 'ipo'].includes(offer.reason) && seed % 2 === 0) finishLife(s, offer.reason);
-                else nextPhase2(s);
+                nextPhase2(s);
             }
             if (!phase2Finished(s)) throw Error('Never finished: ' + seed);
             const count = s.phase2.history.length;
@@ -201,19 +199,16 @@ def check(page):
             s.phase2.history.push({choiceId, eventId: choiceId.split('-')[0], month: s.months,
                 elapsedMonths: 1, company, personal: {before: 900, after: 900, livingCost: 12},
                 ...(reason === 'oust' ? {hardThingEffect: 'oust', lifeResult: '採決で退任した。'} : {})});
-            s.screen = 'phase2-result';
+            finishLife(s, companyEndingReason(s.phase2.history.at(-1)));
             state = s;
             render();
         }""", [reason, entry])
-        expect(page.get_by_role("button", name="人生を振り返る")).to_be_visible()
-        # Continuing suppresses only this offer and leaves the accounting intact.
         assert page.evaluate("""() => {
-            const copy = structuredClone(state);
-            const cash = copy.stats.cash;
-            nextPhase2(copy);
-            return copy.screen === 'phase2-event' && !lifeEndingOffer(copy) && copy.stats.cash === cash;
+            const before = JSON.stringify(state);
+            nextPhase2(state);
+            resolvePhase2Choice(state, state.phase2.history.at(-1).choiceId);
+            return JSON.stringify(state) === before;
         }""")
-        page.get_by_role("button", name="人生を振り返る").click()
         expect(page.locator(".retirement-panel")).to_be_visible()
         expect(page.get_by_role("button", name="結果をシェア")).to_be_visible()
         expect(page.locator(".retirement-panel img")).to_have_attribute("src", f"assets/endings/{reason}.png")
@@ -224,7 +219,7 @@ def check(page):
     page.evaluate("Object.defineProperty(navigator, 'share', { value: undefined })")
     page.get_by_role("button", name="結果をシェア").click()
     expect(page.get_by_role("status")).to_contain_text("結果をコピーしました")
-    assert "元代表取締役" in page.evaluate("navigator.clipboard.readText()")
+    assert "議事録で知った退任" in page.evaluate("navigator.clipboard.readText()")
     card = page.locator("[data-share-image]")
     expect(card).to_be_visible()
     with page.expect_download() as result_image:
@@ -235,24 +230,24 @@ def check(page):
     assert int.from_bytes(raw[16:20], "big") == 900
     assert int.from_bytes(raw[20:24], "big") == 990
     expect(page.get_by_role("status")).to_contain_text("結果画像をダウンロード")
-    page.get_by_role("button", name="もう一度プレイ").click()
+    page.get_by_role("button", name="もう一度起業する").click()
     expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
 
     assert page.evaluate("""() => {
         const s = founderFixture();
         s.stats.cash = 15000;
-        if (lifeEndingOffer(s)?.reason !== 'fire') return false;
+
         s.stats.cash = 900;
         s.stats.happiness = 5;
-        if (lifeEndingOffer(s)?.reason !== 'strain') return false;
+
         s.months = (60 - GROWTH_DATA.settings.graduationAge) * 12 + PHASE2_DATA.settings.graduationMonth - 1;
         const event = phase2Event(s);
-        const choice = event.choices.find(c => !phase2Statement(s, resolvedPhase2Choice(s, event, c)).reason);
+        const choice = event.choices.find(c => c.action === 'keep' && !phase2Statement(s, resolvedPhase2Choice(s, event, c)).reason);
         choosePhase2(s, choice.id);
         nextPhase2(s);
         return s.phase2.ending?.age === 60 && s.phase2.ending.reason === 'age' && phase2Finished(s);
     }""")
-    print("OK B/C、32事件×3選択で両結果、50称号、4つの節目＋早期引退・低幸福度・60歳")
+    print("OK B/C、32事件×3選択で両結果、8つの終了理由、共有画像と60歳の決算")
 
 
 if __name__ == "__main__":

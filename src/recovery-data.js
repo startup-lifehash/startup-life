@@ -70,7 +70,7 @@ const RECOVERY_DATA = {
         {
           "id": "RK001-C03",
           "label": "契約を整理して、事業をたたむ",
-          "result": "残りの納品を引き継ぎ、取引と会社を清算した。次の仕事を探す。",
+          "result": "残りの納品を引き継ぎ、取引と会社を清算した。最後の納品書だけ、控えを手元に残した。",
           "action": "close",
           "personIncome": 0,
           "personExpense": 0,
@@ -118,7 +118,7 @@ const RECOVERY_DATA = {
         {
           "id": "RK002-C03",
           "label": "追加の支出を止め、事業をたたむ",
-          "result": "新しい発注を止め、債務の支払いと残金の分配を済ませた。求人と受託の両方を探す。",
+          "result": "新しい発注を止め、債務の支払いと残金の分配を済ませた。出資の回答より先に、口座の解約通知が届いた。",
           "action": "close",
           "personIncome": 0,
           "personExpense": 0,

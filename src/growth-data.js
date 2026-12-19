@@ -13,6 +13,24 @@ const GROWTH_DATA = {
     "graduationAge": 22
   },
   "events": {
+    "GR005": {
+      "title": "今の契約を続ける",
+      "text": "新しい採用や出資は見送り、決めた条件で営業を続ける。",
+      "art": "assets/events/GR004.png",
+      "choices": [{
+        "id": "GR005-C01",
+        "label": "決めた条件で営業を続ける",
+        "result": "既存の契約で営業を続けた。",
+        "action": "keep",
+        "usesCurrentAccounts": true,
+        "revenueFactor": 1,
+        "costFactor": 1,
+        "capital": 0,
+        "personIncome": 0,
+        "personExpense": 0,
+        "customerBonus": 0
+      }]
+    },
     "GR001": {
       "smallTeam": {
         "below": 1,
