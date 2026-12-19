@@ -135,7 +135,7 @@ function phase2GuaranteeBalance(s) {
 
 function phase2LoanPayment(s, months, cashAfterCosts) {
   // Old saves contain the balance without a separate breakdown of personal guarantees.
-  const studentDebt = Math.max(0, (s.stats.debt ?? 0) - phase2GuaranteeBalance(s));
+  const studentDebt = Math.max(0, (s.stats.debt ?? 0) - phase2GuaranteeBalance(s) - (s.phase2.livingAdvance ?? 0));
   const paymentMonths = Math.max(0, Math.min(months, phase2ElapsedMonths(s) + months - 12));
   return phase2Round(Math.min(studentDebt, CAREER_LIFE_DATA.settings.studentLoanPayment * paymentMonths, Math.max(0, cashAfterCosts)));
 }

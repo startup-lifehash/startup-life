@@ -20,7 +20,7 @@ function ventureFacts(s) {
 
 // Eligibility is evaluated before weighting. A past company cannot supply a contract.
 function pressurePrerequisite(s, id) {
-  if (!['PS001','PS002','PS003','PS004','PS006','PS007','PS009','PS010'].includes(id)) return true;
+  if (!['PS001','PS002','PS003','PS004','PS006','PS007','PS009','PS010','PS011'].includes(id)) return true;
   const { history, has, largeOrder } = ventureFacts(s);
   const hire = history.findLast(e => e.company?.employees > e.company?.employeesBefore);
   switch (id) {
@@ -29,14 +29,15 @@ function pressurePrerequisite(s, id) {
     case 'PS003': case 'PS004': return has('GR001-C02', 'GR002-C01', 'OR002-C02');
     case 'PS006': return has('GR001-C01') && s.company.retentionConfirmed;
     case 'PS007': return has('GR001-C03', 'GR004-C01') || !!s.company.maintenance;
-    case 'PS009': return ventureMonths(s) >= 12 && hasEarlyStaff(s, history);
+    case 'PS009': return ventureMonths(s) >= 12 && hasEarlyStaff(s, history, 2);
+    case 'PS011': return hasEarlyStaff(s, history) && Boolean(hire?.company.employeesBefore);
     case 'PS010': return !!hire && s.months - hire.month <= 6;
   }
 }
 
-function hasEarlyStaff(s, history) {
+function hasEarlyStaff(s, history, minimum = 1) {
   // Stop referring to the original team after departures when identity is uncertain.
-  const first = history.findIndex(e => e.company?.employees > 0);
+  const first = history.findIndex(e => e.company?.employees >= minimum);
   return first >= 0 && phase2Employees(s.company) > 0 &&
     !history.slice(first + 1).some(e => e.company?.employees < e.company?.employeesBefore);
 }
@@ -216,4 +217,63 @@ function repeatedGrowthDecision(s, id) {
     entry.eventId === id && entry.company?.growthScale === currentScale &&
     staffBand(entry.company?.employeesBefore ?? 0) === band
   ).length >= 2;
+}
+
+// When the same growth question would recur, put an actual contract decision
+// between periods of routine operations. Keep its wording with the decision.
+const OPERATING_DECISIONS = Object.fromEntries([
+  ['OP001', '値引きの永久保存版', '先方の購買から去年の見積書が届いた。「今回限り」の部分に黄色い線が引いてある。', 'PS001',
+    ['標準料金に戻し、件数を絞る', '更新は一部だけ通った。今度の見積書には来年の料金も書いた。', .98, .97, 5],
+    ['最低発注量と引き換えに据え置く', '発注量は確保した。「今回限り」のファイルは今年も上書きされた。', 1.09, 1.06, -4]],
+  ['OP002', '営業時間は契約書の外', '夜中に届いた質問に一度だけ返信した。更新案に「従来どおり24時間対応」とある。', 'PS012',
+    ['翌営業日の対応を明記する', '深夜の電話は止まった。追加発注の相談も一件止まった。', .97, .94, 8],
+    ['夜間対応を別料金で売る', '追加料金は通った。午前二時の着信にも単価がついた。', 1.13, 1.09, -8]],
+  ['OP003', '無料の移行作業', '顧客が発注システムを替えた。過去のデータは「御社で直せる範囲で」。添付は八年分ある。', 'PS016',
+    ['変換ツールだけ渡す', '古い明細は先方が直すことになった。次の発注は少し減った。', .98, .96, 4],
+    ['過去分の整備も有償で受ける', '見積もりが通った。最初の一年分だけ、紙で届いた。', 1.1, 1.06, -5]],
+  ['OP004', '代理店の顧客名簿', '代理店から再販売の打診。売り先は教えられないが、問い合わせは直接届くという。', 'PS010',
+    ['紹介料を払い、直接契約に限る', '紹介は減った。請求先と問い合わせ元の名前は一致した。', 1.02, 1.03, 4],
+    ['窓口ごと引き受けて販路を買う', '注文は増えた。見覚えのない会社から「いつもお世話になっています」。', 1.14, 1.11, -5]],
+  ['OP005', '請求書の締め日が三つ', '同じ取引先の三部門から別々の締め日を指定された。請求先の担当者は同じ人だ。', 'PS026',
+    ['一本にまとめる条件で値引く', '請求は月一回にまとまった。先方は三部門とも値引き実績を計上した。', .97, .95, 5],
+    ['部門ごとに管理料をもらう', '請求が三本に増えた。管理料の請求書は別にくれと言われた。', 1.07, 1.03, -4]],
+  ['OP006', '最新版の旧製品', '新しい仕様を案内した。最初の要望は「前の仕様に戻せる機能がほしい」。', 'PS006',
+    ['期限を切って移行してもらう', '契約数は少し減った。仕様書の最新版はようやく一つになった。', .97, .93, 6],
+    ['旧仕様の保守を追加で売る', '保守料が入った。古い仕様にも新機能の要望が来た。', 1.12, 1.08, -6]],
+  ['OP007', '検収の予行演習', '納品前に仮の検収を、という依頼。仮の検収が通るまで、本番の納期は動かない。', 'PS019',
+    ['検収条件を一枚にまとめる', '追加作業は削れた。発注書も一枚減った。', .98, .95, 5],
+    ['事前検証を商品にする', '検証費を請求できた。検証の検収日も決まった。', 1.07, 1.04, -4]],
+  ['OP008', '導入事例の社名は非公開', '取材依頼に先方が快諾。社名、業種、効果の数字は伏せてほしいそうだ。', 'SA004',
+    ['掲載を見送り、既存客に集中する', '原稿はお蔵入り。空いた時間で更新作業が片付いた。', 1, .98, 5],
+    ['匿名の相談会にして見込み客を呼ぶ', '商談が増えた。参加者全員、社名を隠してほしいそうだ。', 1.09, 1.05, -4]],
+  ['OP009', '社長直通は月額いくら', '長期契約の打診が来た。相手が押さえたいのは製品の利用枠と、あなたの携帯番号だ。', 'PS012',
+    ['平日の契約だけ残す', '契約額は少し下がった。土曜の着信は留守電に任せた。', .96, .95, 10],
+    ['社長直通の料金を提示する', '即決だった。値付けが安すぎたと気づいたのは、最初の日曜だ。', 1.15, 1.07, -10]],
+].map(([id, title, text, art, ...options]) => [id, {
+  id, title, text, art: 'assets/events/' + art + '.png', followup: true,
+  choices: options.map(([label, result, revenueFactor, costFactor, delta], i) => ({
+    id: id + '-C0' + (i + 1), label, result, revenueFactor, costFactor, delta,
+    action: 'keep', usesCurrentAccounts: true, personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,
+  })),
+}]));
+
+function recentOperatingMonths(s) {
+  const history = s.phase2.history;
+  let months = 0;
+  for (let i = history.length - 1; i >= 0 && history[i].eventId === 'GR005'; i--) {
+    months += history[i].elapsedMonths;
+  }
+  return months;
+}
+
+function operatingDecision(s, finalPeriod = false) {
+  const history = phase2CompanyHistory(s.phase2.history);
+  const pool = Object.keys(OPERATING_DECISIONS).filter(id => finalPeriod || id !== 'OP009');
+  const recent = history.filter(e => pool.includes(e.eventId)).slice(1 - pool.length);
+  const available = pool.filter(id => !recent.some(e => e.eventId === id));
+  const id = available[Math.floor(recoveryRoll(s, s.months, 'contract') * available.length / 100)];
+  const event = OPERATING_DECISIONS[id];
+  const prompt = finalPeriod ? { ...event, text: '【60歳の決算までの方針】' + event.text } : event;
+  return event.choices.some(c => !phase2Statement(s, resolvedPhase2Choice(s, event, c)).reason)
+    ? prompt : budgetReview();
 }

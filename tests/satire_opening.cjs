@@ -20,7 +20,7 @@ function measure() {
   if (!reportOnly) {
     const registries = [PHASE2_DATA, GROWTH_DATA, OUTCOME_DATA, LISTING_DATA, RETIREMENT_DATA,
       RECOVERY_DATA, CAREER_LIFE_DATA, HARD_THINGS_DATA, VARIETY_DATA].map(data => data.events);
-    registries.push(SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
+    registries.push(OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
     const ids = registries.flatMap(registry => Object.keys(registry));
     assert.equal(new Set(ids).size, ids.length);
     for (const id of ids) {
@@ -29,6 +29,15 @@ function measure() {
       assert.equal(new Set(event.choices.map(c => c.id)).size, event.choices.length, id);
       assert.ok(assetExists(event.art || 'assets/events/' + id + '.png'), id);
     }
+    for (const meeting of [CHARACTER_EVENTS.investor, ...SEED_MEETINGS]) {
+      assert.ok(assetExists(meeting.art) && meeting.choices.every(c => c.label && c.result), meeting.id);
+    }
+    for (const e of DATA.Events) {
+      const mentor = e.event_id === 'ST011';
+      assert.ok(assetExists(mentor ? CHARACTER_EVENTS.mentor.art : artwork.events[e.event_id]));
+      if (!mentor) assert.ok(assetExists('assets/events/first-person/' + e.event_id + '.png'));
+    }
+    for (const e of Object.values(LIFE_ENDINGS)) assert.ok(assetExists('assets/endings/' + e.art + '.png'));
     console.log('Registered events',ids.length);
   }
   const studentPriorities = new Set(['ST001-C03', 'ST009-C03', 'ST007-C01', 'ST003-C01']);
@@ -90,6 +99,7 @@ function measure() {
       check('ghostPartner', event.id === 'FD003' && current.cofounder === 'active' && s.flags.cofounder_unaligned && !s.flags.cofounder_agreed);
       if (event.id.startsWith('CB')) counts.callback = 1;
       if (event.id === 'FD003' && s.phase2.history.some(e => e.company?.sale || e.company?.closing || e.company?.departure)) counts.restart = 1;
+      const expectedLabel = !reportOnly && phase2ChoiceLabel(s, choice);
       const before = s.phase2.history.length;
       resolvePhase2Choice(s, choice.id);
       if (pendingInvestorMeeting(s)) finishInvestorMeeting(s, pick(rng, investorMeetingChoices(s)).id);
@@ -102,6 +112,7 @@ function measure() {
         priorForced = forced;
         if (event.id.startsWith('GB')) counts.breaks++;
         const latest = s.phase2.history[before];
+        if (!reportOnly && !latest.investorChoiceId) assert.equal(latest.selectedLabel, expectedLabel);
         check('bigJump', longTerm && !current.retentionConfirmed && latest.month-latest.elapsedMonths-current.foundedAt <= 12 && latest.elapsedMonths >= 36);
         if (latest.company?.closing) {
           counts.closure = 1;
@@ -144,6 +155,23 @@ function measure() {
     counts.path = s.phase2.history.map(e => [e.eventId, e.choiceId, e.eventOutcome]);
     assert.ok(counts.timeline.length <= 5);
     assert.equal(new Set(counts.timeline.map(e => e.id)).size, counts.timeline.length);
+    if (!reportOnly) {
+      assert.equal(counts.timeline.filter(t => t.title === '法人を設立した').length, 1);
+      assert.equal(counts.timeline.at(-1).index, s.phase2.history.length - 1, seed);
+      assert.ok(counts.timeline.every(t => t.choice === s.phase2.history[t.index].selectedLabel && t.result));
+      assert.notEqual(last.eventId, 'GR005');
+      if (ending.reason === 'bankruptcy') {
+        assert.equal(last.company.founderPayout, 0);
+        assert.equal(last.personal.distribution, 0);
+      }
+      if (ending.company.employees === 0) assert.ok(!endingCopy(s)[1].includes('全員のカレンダー'));
+      let automatic = 0;
+      for (const e of s.phase2.history) {
+        automatic = e.eventId === 'GR005' ? automatic + e.elapsedMonths : 0;
+        assert.ok(automatic <= 12 && e.elapsedMonths <= 36, seed + ' ' + e.eventId);
+        assert.ok(e.personal.after >= 0, seed + ' ' + e.choiceId);
+      }
+    }
     counts.choices = counts.path.filter(([id]) => id !== 'GR005').length;
     counts.autoMonths = s.phase2.history.filter(e => e.eventId === 'GR005').reduce((sum, e) => sum + e.elapsedMonths, 0);
     return counts;
@@ -151,6 +179,12 @@ function measure() {
 
   if (!reportOnly) {
     const s = profile(1);
+    s.flags.paid_pilot = true;
+    s.flags.cofounder_agreed = true;
+    assert.ok(milestoneContext(s, 'ST008').includes('有料'));
+    assert.ok(!eventMap.get('ST008').description.includes('社名の候補だけ'));
+    delete s.flags.paid_pilot;
+    delete s.flags.cofounder_agreed;
     s.career = 'FOUNDER';
     s.screen = 'ending';
     startPhase2(s);
@@ -355,6 +389,12 @@ function measure() {
   }
   if (!reportOnly) {
     const s = profile(1);
+    s.flags.paid_pilot = true;
+    s.flags.cofounder_agreed = true;
+    assert.ok(milestoneContext(s, 'ST008').includes('有料'));
+    assert.ok(!eventMap.get('ST008').description.includes('社名の候補だけ'));
+    delete s.flags.paid_pilot;
+    delete s.flags.cofounder_agreed;
     s.career = 'FOUNDER';
     s.screen = 'ending';
     startPhase2(s);
@@ -398,6 +438,43 @@ function measure() {
       assert.ok(event.text.includes(teamChoice?.label ?? '現場に価格と納期の決裁を任せる'));
     }
     console.log('IPO and sale on the age limit, plan follow-up variants OK');
+  }
+
+  if (!reportOnly) {
+    const s = profile(42);
+    s.screen = 'ending';
+    s.career = 'FOUNDER';
+    startPhase2(s);
+    const close = phase2EventById('CO001').choices.find(c => c.action === 'close');
+    Object.assign(s.company, {cash: 300, monthlyExpense: 50, lastFounderPay: 10,
+      employees: 1, debt: 60, liquidationPreference: 100, ownershipPct: 80});
+    const solvent = phase2CompanyStatement(s, close, 0, 1);
+    assert.equal(solvent.debtPaid, 60);
+    assert.equal(solvent.priorityPayout, 100);
+    assert.equal(solvent.founderPayout, 80);
+    assert.equal(companyEndingReason({company:solvent,choiceId:close.id}), 'voluntary');
+    s.company.cash = 25;
+    const short = phase2CompanyStatement(s, close, 0, 1);
+    assert.equal(short.unpaidBills, 15);
+    assert.equal(short.founderPayout, 0);
+    assert.equal(companyEndingReason({company:short,choiceId:close.id}), 'bankruptcy');
+    s.stats.cash = 0;
+    s.stats.debt = 100;
+    Object.assign(s.company, {cash:30, employees:0, debt:0, monthlyExpense:0, lastFounderPay:0});
+    choosePhase2(s,'FD003-C02');
+    const balance = s.phase2.livingAdvance;
+    assert.ok(balance > 0 && s.stats.cash === 0 && s.stats.debt === 100 + balance);
+    nextPhase2(s);
+    assert.equal(phase2Event(s).id, 'PF001');
+    for (const c of phase2Event(s).choices) {
+      const game = clone(s);
+      choosePhase2(game,c.id);
+      assert.equal(game.phase2.livingAdvance,0);
+      assert.equal(game.stats.debt,100);
+      assert.equal(game.phase2.history.at(-1).personal.repaid,balance);
+      assert.ok(game.stats.cash >= 0);
+    }
+    console.log('Closing priority, personal bills and both repayment paths OK');
   }
 
   for (const growth of [false, true]) {

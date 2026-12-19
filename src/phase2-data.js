@@ -214,7 +214,7 @@ const PHASE2_DATA = {
     },
     "WK003": {
       "title": "給料日の夜、独立を考える",
-      "text": "給与が入った。貯金は増えた。来期の予定表にもう自分の名前がある。",
+      "text": "給与明細を開いた。来期の予定表にはもう自分の名前がある。",
       "choices": [
         {
           "id": "WK003-C01",
@@ -381,7 +381,7 @@ const PHASE2_DATA = {
         {
           "id": "CO001-C04",
           "label": "支払いを清算して事業をたたむ",
-          "result": "今月の営業を止め、残った資金を持株比率に応じて分けた。全社チャットの最終投稿に、税理士だけが反応した。",
+          "result": "今月の営業を止め、最後の支払いを確認した。",
           "personIncome": 0,
           "personExpense": 0,
           "capital": 0,
@@ -397,15 +397,14 @@ const PHASE2_DATA = {
     "PF001": {
       "title": "会社のカードで家賃は払えない",
       "art": "assets/events/FD004.png",
-      "text": "会社の通帳は会社のもの。個人の引き落としが残高を超えた。知人から、生活費の不足分を補える継続の保守案件が来た。どこで時間をつくる？",
+      "text": "生活費の一部を翌月払いにした。知人から、足りない月だけ引き受けられる保守の依頼が来た。どこで時間をつくる？",
       "choices": [
         {
           "id": "PF001-C01",
           "label": "夜と週末を保守に充てる",
-          "result": "家賃は払えた。カレンダーから土日の色が消えた。",
+          "result": "先月の不足分を払った。これからも生活費が足りない月は、週末が保守の日になる。",
           "action": "keep",
           "delta": -9,
-          "reservePerMonth": 10,
           "personIncome": 0,
           "personExpense": 0,
           "capital": 0,
@@ -414,10 +413,9 @@ const PHASE2_DATA = {
         {
           "id": "PF001-C02",
           "label": "自社の受注を減らし、平日に受ける",
-          "result": "平日の保守で生活をつないだ。断った案件は、競合の導入事例になった。",
+          "result": "自社の売上を一割手放し、平日に保守の枠を作った。未払いの生活費も精算できた。",
           "action": "keep",
           "delta": 2,
-          "reservePerMonth": 7,
           "personIncome": 0,
           "personExpense": 0,
           "capital": 0,

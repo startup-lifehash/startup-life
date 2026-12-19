@@ -5,7 +5,7 @@ const GROWTH_DATA = {
     "seriesAInvestment": 30000,
     "seriesAPreMoney": 120000,
     "scaledSaleValue": 250000,
-    "stableFounderSalary": 12,
+    "stableFounderSalary": 30,
     "firstYearStepMonths": 3,
     "laterStepMonths": 6,
     "growthUnlockMonths": 8,
@@ -34,7 +34,7 @@ const GROWTH_DATA = {
     "GR001": {
       "smallTeam": {
         "below": 1,
-        "text": "集計表を納品したら「来月も」と返ってきた。続けて届いた要望は三つ。手は二本。どれを契約に入れる？",
+        "text": "請求書を送ったら「来月も」と返ってきた。続けて届いた要望は三つ。手は二本。どれを契約に入れる？",
         "choices": {}
       },
       "title": "契約更新、追加の一行",

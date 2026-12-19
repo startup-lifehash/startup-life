@@ -558,6 +558,8 @@ button.primary {
 .retirement-panel .ending-scene img { aspect-ratio: 15 / 7; object-fit: cover; }
 
 .phase2-accounts .wellbeing-cell { grid-column: 1 / -1; }
+.phase2-accounts.company-accounts .wellbeing-cell { grid-column: auto; min-width: 0; }
+.company-accounts .wellbeing-track { width: 100%; min-width: 0; }
 .wellbeing-cell dd { display: flex; align-items: center; gap: .5rem; color: #942b53; }
 .wellbeing-track { display: block; width: clamp(90px, 40vw, 160px); height: 10px; background: #d4b9cf; }
 .wellbeing-fill { display: block; width: var(--current); height: 100%; background: #8e396a; animation: wellbeing-change .34s ease-out; }

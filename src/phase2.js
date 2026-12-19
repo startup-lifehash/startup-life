@@ -55,8 +55,8 @@ function employmentLaunchEvent(s) {
     ...choice, personIncome: 0, personExpense: 0,
     label: i ? '法人を設立し、先に固定費を抑える'
       : workplaceIdea ? '法人を設立し、取引先に試験導入を提案する' : '法人を設立し、試験導入の商談に向かう',
-    result: i ? '法人を設立した。契約を取るまでは固定費を増やさない。'
-      : '法人を設立した。試験導入の条件を持って、最初の商談に向かった。',
+    result: i ? '固定費を削った。最初の会議室は、退職の挨拶で使った喫茶店になった。'
+      : '試験導入の条件を持って、最初の商談に向かった。',
   })) };
 }
 
@@ -89,6 +89,7 @@ function phase2HasCustomer(s) {
 }
 
 function phase2EventById(id) {
+  if (OPERATING_DECISIONS[id]) return OPERATING_DECISIONS[id];
   if (PLAN_FOLLOWUPS[id]) return PLAN_FOLLOWUPS[id];
   if (CALLBACKS[id]) return CALLBACKS[id];
   if (LATER_LIFE_PLANS[id]) return LATER_LIFE_PLANS[id];
@@ -285,6 +286,11 @@ function resolvedPhase2Choice(s, event, choice) {
     companyRevenue: (s.company?.monthlyRevenue ?? 0) * choice.revenueFactor,
     companyExpense: Math.max(0, (s.company?.monthlyExpense ?? 0) - (s.company?.lastFounderPay ?? 0)) * choice.costFactor,
   };
+  if (event.id === 'PF001') return {
+    ...choice, usesCurrentAccounts: true,
+    companyRevenue: s.company.monthlyRevenue * (choice.id === 'PF001-C02' ? 0.90 : 1),
+    companyExpense: Math.max(0, s.company.monthlyExpense - (s.company.lastFounderPay ?? 0)),
+  };
   if (event.id === 'LC104' && s.company) return {
     ...choice, usesCurrentAccounts: true,
     companyRevenue: s.company.monthlyRevenue,
@@ -394,14 +400,16 @@ function phase2Event(s) {
   if (s.company) {
     if (s.company.foundedAt === s.months) {
       const event = phase2EventById('FD003');
-      const proof = phase2HasCustomer(s);
+      const proof = phase2HasCustomer(s) && (!s.company.maintenance || s.flags.paid_pilot || startupPromises(s).partner);
       const text = s.company.maintenance
         ? '前職の保守代が入金された。今回の発注書の契約期間は一回分。次に請求する仕事を決めたい。'
         : proof
           ? '小さな試験導入があった。次の請求書からは法人名義だ。先方の注文書には、まだ「試験」の二文字がある。'
           : '法人口座はできた。入金欄は空白。先に試験導入の商談に行くか、受託の請求書を一本作るか？';
       return { ...event, id: 'FD003', title: '法人口座の最初の使い道', text,
-        choices: event.choices.filter(choice => choice.id !== 'FD003-C03' || s.company.familyHousingOffered).map(choice => s.company.leanLaunch ? { ...choice, companyExpense: Math.max(0, choice.companyExpense - 1) } : choice).map(choice => choice.id === 'FD003-C02' && !proof ? {
+        choices: event.choices.filter(choice => choice.id !== 'FD003-C03' || s.company.familyHousingOffered).map(choice => s.company.leanLaunch ? { ...choice, companyExpense: Math.max(0, choice.companyExpense - 1) } : choice).map(choice => choice.id === 'FD003-C01' && !proof ? {
+          ...choice, label: '法人で試験導入先を開拓する',
+        } : choice.id === 'FD003-C02' && !proof ? {
           ...choice, label: '法人で受託し、先に運転資金を作る',
           result: '小さな集計業務を請け負った。最初の入金は自社製品とは別の仕事からだった。', delta: -3,
         } : choice),
@@ -412,6 +420,9 @@ function phase2Event(s) {
     const recovery = recoveryEventId(s);
     if (recovery === 'RK002') id = recovery;
     else if (needsCash) id = 'CO002';
+    else if (s.phase2.livingAdvance > 0 && !s.phase2.coverPlan && !pendingInvestorMeeting(s)) {
+      return { id: 'PF001', ...phase2EventById('PF001') };
+    }
     else if (phase2CompanyHistory(s.phase2.history).findLast(entry => entry.company?.round || entry.eventId === 'CO003')?.company?.round === 'seed') {
       return { id: 'CO003', ...phase2EventById('CO003') };
     } else if (recovery) id = recovery;
@@ -494,7 +505,13 @@ function phase2Event(s) {
     return { ...event, id, text: '新しい大口客から直販を頼まれた。シードで結んだ独占契約が満了するまでは、直販の契約を結べない。',
       choices: availableChoices.filter(choice => choice.id !== 'GR004-C01') };
   }
-  if (s.company && repeatedGrowthDecision(s, id)) {
+  const finalPeriod = phase2AgeMonths(s) >= (LIFE_END_AGE - 3) * 12;
+  const routine = ['GR002', 'GR003', 'GR004'].includes(id);
+  const lastContract = routine && s.phase2.history.findLast(e => OPERATING_DECISIONS[e.eventId]);
+  const contractDue = !lastContract || s.months - lastContract.month >= 12;
+  if (routine && finalPeriod && contractDue) return operatingDecision(s, true);
+  if (routine && !finalPeriod && repeatedGrowthDecision(s, id)) {
+    if (recentOperatingMonths(s) >= 12) return operatingDecision(s);
     const operation = { id: 'GR005', ...GROWTH_DATA.events.GR005 };
     return phase2Statement(s, resolvedPhase2Choice(s, operation, operation.choices[0])).reason
       ? budgetReview() : operation;
@@ -514,9 +531,24 @@ function phase2CompanyEvent(event, company) {
   };
 }
 
+function phase2ChoiceLabel(s, choice) {
+  if (choice.action !== 'fund') return choice.label;
+  if (startsInvestorMeeting(s, choice)) return '投資家と面談する';
+  return investorChoiceById(s.phase2.investorMeeting?.choiceId)?.decision === 'redirect'
+    ? '別の投資家にシード出資を打診する' : '投資家に出資を打診する';
+}
+
 function recordedPhase2Choice(entry) {
   const original = phase2EventById(entry.eventId).choices.find(item => item.id === entry.choiceId);
-  const choice = entry.teamChoice ? { ...original, ...entry.teamChoice } : original;
+  const choice = { ...original, ...entry.teamChoice, ...(entry.selectedLabel ? { label: entry.selectedLabel } : {}) };
+  if (entry.company?.closing && entry.company.insolvent !== undefined && !entry.hardThingEffect) {
+    const result = entry.company.insolvent
+      ? '営業を止め、未払い分の精算に残金を充てた。株主への分配はゼロだった。'
+      : entry.company.founderPayout > 0
+        ? '取引を終え、最後の支払いを済ませた。残った現金から持分に応じた分配を受けた。'
+        : '取引を終え、最後の支払いを済ませた。自分への分配は残らなかった。';
+    return { ...choice, result };
+  }
   if (entry.lifeResult) return { ...choice, result: entry.lifeResult, action: entry.resolvedAction ?? choice.action };
   const outcome = choice.outcomes?.find(item => item.outcome === entry.eventOutcome);
   if (outcome) return { ...choice, result: outcome.result, action: entry.resolvedAction ?? choice.action };
@@ -689,12 +721,20 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
     : Math.max(organic?.payroll ?? 0, choice.companyExpense * costFactor + payroll + (organic?.wageChange ?? 0));
   const loan = choice.guaranteedLoan ?? 0;
   const available = before + choice.capital + raised + revenue + loan;
-  // A failed guaranteed loan has already been spent on outstanding operating bills.
-  const expensesDue = choice.effect === 'bankFail' ? available : runningCost * months;
-  const expense = isHardThingChoice(choice) ? Math.min(Math.max(0, available), expensesDue) : expensesDue;
+  // Settle outstanding payroll and the last month's commitments before any distribution.
+  const failedRescue = closing && ['bankFail', 'close'].includes(choice.effect);
+  const lastPayroll = scale ? previousStaff * 60 : organicWages(previousStaff);
+  const windingDown = closing ? Math.max(lastPayroll,
+    (s.company.monthlyExpense ?? 0) - (s.company.lastFounderPay ?? 0), failedRescue ? available : 0) : 0;
+  const expensesDue = closing ? windingDown : runningCost * months;
+  const expense = closing || isHardThingChoice(choice) ? Math.min(Math.max(0, available), expensesDue) : expensesDue;
   const operatingCash = phase2Round(available - expense);
-  const stablePay = (s.company?.foundedAt !== undefined || phase2CompanyStage(s, choice) === 'STABLE')
-    ? Math.min(stableFounderSalary * months, Math.max(0, revenue - expense)) : 0;
+  // The base salary comes from current surplus. Top it up only with cash
+  // in excess of debt and a reserve for three months of operations.
+  const reserve = Math.max(120, 3 * runningCost) + (s.company?.debt ?? 0);
+  const surplus = Math.max(0, revenue - expense);
+  const payBudget = Math.max(Math.min(surplus, 12 * months), operatingCash - reserve);
+  const stablePay = Math.min(stableFounderSalary * months, payBudget);
   const delegated = choice.action === 'delegate' || s.company?.hasSuccessor;
   const adviserPay = RETIREMENT_DATA.settings.adviserPay * months;
   let payLimit = raised || s.company?.seedFunded ? founderSalary * months : stablePay;
@@ -706,8 +746,10 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
     : Math.min(debt, Math.max(0, revenue - expense - founderPay), 40 * months);
   const debtAfter = phase2Round(debt - debtPaid);
   const guaranteedDebt = Math.max(0, (s.company?.guaranteedDebt ?? 0) + loan - debtPaid);
-  const payout = closing ? phase2Round(Math.max(0, cash - debtPaid)) : 0;
-  const founderPayout = phase2Round(payout * ownershipBefore / 100);
+  const insolvent = closing && (failedRescue || debtAfter > 0 || expensesDue > expense);
+  const payout = closing && !insolvent ? phase2Round(Math.max(0, cash - debtPaid)) : 0;
+  const priorityPayout = Math.min(payout, s.company?.liquidationPreference ?? 0);
+  const founderPayout = phase2Round((payout - priorityPayout) * ownershipBefore / 100);
   const { seriesAEquityValue, stableEquityValue } = OUTCOME_DATA.settings;
   const offer = s.company?.stage === 'GROWTH' && s.company.seriesAFunded
     ? ({ 'series-a': GROWTH_DATA.settings.scaledSaleValue, 'series-b': 1250000, 'series-c': 3600000 }[s.company.growthScale] ?? seriesAEquityValue)
@@ -720,6 +762,7 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
     : phase2Round(ownershipBefore * (1 - (choice.equityTransfer ?? 0) / 100));
   return {
     before, capital: choice.capital, raised, revenue, expense, founderPay, closing, payout, debtPaid, founderPayout,
+    ...(closing ? { insolvent, priorityPayout, unpaidBills: phase2Round(expensesDue - expense) } : {}),
     ...(loan ? { loan } : {}),
     ...(debt ? { debtAfter, guaranteedDebt } : {}),
     ...(closing && guaranteedDebt ? { personalGuarantee: guaranteedDebt } : {}),
@@ -764,12 +807,24 @@ function phase2PeriodStatement(s, choice, months) {
   const founderPay = company?.founderPay ?? 0;
   const distribution = company?.founderPayout ?? 0;
   const saleProceeds = company?.sale?.proceeds ?? 0;
-  const cashAfterCosts = s.stats.cash + salary + advisorPay + ceoPay + income + founderPay + distribution + saleProceeds
-    - livingCost - expense - choice.capital;
-  const loanPayment = phase2LoanPayment(s, months, cashAfterCosts);
-  const after = phase2Round(cashAfterCosts - loanPayment);
+  const cashAfterCosts = phase2Round(s.stats.cash + salary + advisorPay + ceoPay + income + founderPay +
+    distribution + saleProceeds - livingCost - expense - choice.capital);
+  // Only ordinary living costs can be bridged. Investment and optional expenses
+  // must remain affordable. Outstanding bills are included in personal debt.
+  const balanceDue = s.phase2.livingAdvance ?? 0;
+  const gap = Math.max(0, phase2Round(-cashAfterCosts - expense - choice.capital));
+  const covered = s.phase2.coverPlan || choice.id.startsWith('PF001-');
+  const maintenanceIncome = covered ? phase2Round(gap + balanceDue) : 0;
+  const advance = covered ? 0 : gap;
+  const available = phase2Round(cashAfterCosts + maintenanceIncome + advance);
+  const repaid = Math.min(balanceDue, Math.max(0, available));
+  const loanPayment = phase2LoanPayment(s, months, available - repaid);
+  const after = phase2Round(available - repaid - loanPayment);
   const personal = {
     before: s.stats.cash, salary, livingCost, income, founderPay, distribution,
+    ...(maintenanceIncome ? { maintenanceIncome } : {}),
+    ...(advance ? { advance } : {}),
+    ...(repaid ? { repaid } : {}),
     ...(advisorPay ? { advisorPay } : {}),
     ...(ceoPay ? { ceoPay } : {}),
     ...(company?.sale ? { saleProceeds } : {}),
@@ -808,12 +863,17 @@ function phase2Statement(s, choice) {
   if (CAREER_LIFE_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, 6);
   if (HARD_THINGS_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, HARD_THINGS_DATA.settings.decisionMonths);
   const eventId = choice.id.split('-')[0];
+  if (s.company && LATER_LIFE_PLANS[eventId]) step = Math.min(36, step);
+  if (OPERATING_DECISIONS[eventId]) step = 36;
+  const toFinalPeriod = (LIFE_END_AGE - 3) * 12 - phase2AgeMonths(s);
+  if (s.company && toFinalPeriod > 0) step = Math.min(step, toFinalPeriod);
   if (CALLBACKS[eventId] || BREAKS[eventId] || SATIRE_EVENTS[eventId] || PRESSURE_EVENTS[eventId]) step = Math.min(step, s.company ? 6 : 3);
   if (s.company && !s.company.listed && s.months < buyerMonth(s) && s.company.retentionConfirmed) step = Math.min(step, buyerMonth(s) - s.months);
   if (s.company && !s.company.retentionConfirmed && ventureMonths(s) < 8) {
     step = Math.min(step, 8 - ventureMonths(s));
   }
-  if (choice.id.startsWith('GR005-')) step = Math.min(step, 3);
+  if (choice.id.startsWith('GR005-')) step = Math.max(1, Math.min(step, 3, 12 - recentOperatingMonths(s)));
+  if (choice.id.startsWith('PF001-')) step = 1;
   if (choice.id.startsWith('RK')) step = Math.min(step, RECOVERY_DATA.settings.recoveryMonths);
   const immediate = !elapsed || choice.capital || phase2CareerChange(choice) ||
     choice.action === 'list_ipo' || choice.action === 'series_a' || SCALE_ROUNDS[choice.action] ||
@@ -835,7 +895,7 @@ function phase2Statement(s, choice) {
     }
   }
   // Surface the next cash decision before a time jump would exhaust either account.
-  while (statement.elapsedMonths > 1 && (!s.company && s.stats.cash >= 0 && statement.personal.after < 0 || statement.company?.after < 0)) {
+  while (statement.elapsedMonths > 1 && (statement.personal.advance || statement.personal.after < 0 || statement.company?.after < 0)) {
     statement = phase2PeriodStatement(s, choice, statement.elapsedMonths - 1);
   }
   const { personal, company } = statement;
@@ -847,7 +907,7 @@ function phase2Statement(s, choice) {
   } else if (choice.action === 'series_a' && (!s.company?.seedFunded || !s.company.retentionConfirmed ||
     s.company.stage !== 'GROWTH' || s.company.seriesAFunded)) {
     reason = 'シード調達を済ませ、顧客の継続利用を確認して拡大に進むと選べます';
-  } else if ((choice.personExpense || choice.capital) && personal.after < 0) {
+  } else if (personal.after < 0) {
     reason = '個人資金が足りません';
   } else if (company && company.after < 0) {
     reason = '法人資金が足りません';
@@ -925,12 +985,21 @@ function choosePhase2(s, id, investorChoiceId) {
     return;
   }
 
+  const selectedLabel = negotiation?.label ?? phase2ChoiceLabel(s, selected);
   const previous = s.stats.happiness;
   const workload = ['CO001-C01', 'CO003-C01', 'GR002-C01', 'GR003-C01', 'GR004-C01'].includes(choice.id);
   const sustainably = ['GR002-C02', 'LP001-C01'].includes(choice.id);
-  const next = happinessValue(previous + (choice.delta ?? 0) + (workload ? -6 : sustainably ? 4 : 0));
+  const weekends = personal.maintenanceIncome && s.phase2.coverPlan === 'PF001-C01';
+  const strain = weekends ? Math.min(6, Math.ceil(elapsedMonths / 6)) : 0;
+  const next = happinessValue(previous + (choice.delta ?? 0) + (workload ? -6 : sustainably ? 4 : 0) - strain);
   s.stats.happiness = next;
   s.stats.cash = personal.after;
+  if (event.id === 'PF001') s.phase2.coverPlan = id;
+  if (personal.advance || personal.repaid) {
+    const change = (personal.advance ?? 0) - (personal.repaid ?? 0);
+    s.phase2.livingAdvance = phase2Round((s.phase2.livingAdvance ?? 0) + change);
+    s.stats.debt = phase2Round((s.stats.debt ?? 0) + change);
+  }
   if (personal.loanPayment) s.stats.debt = phase2Round(s.stats.debt - personal.loanPayment);
   if (company?.personalGuarantee) s.stats.debt = phase2Round((s.stats.debt ?? 0) + company.personalGuarantee);
   const companyBefore = s.company;
@@ -991,6 +1060,7 @@ function choosePhase2(s, id, investorChoiceId) {
     eventId: event.id,
     ...(event.title !== phase2EventById(event.id).title ? { eventTitle: event.title } : {}),
     choiceId: id,
+    selectedLabel,
     ...(formation ? { formation, lifeResult: choice.result, resolvedAction: choice.action } : {}),
     ...(event.id === 'FD003' && s.company?.foundedAt !== undefined && selected.result !== phase2EventById('FD003').choices.find(c => c.id === id).result
       ? { lifeResult: selected.result, resolvedAction: choice.action } : {}),
