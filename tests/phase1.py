@@ -116,15 +116,13 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
                 assert result["elapsed"] == min(3, 9 - before["months"])
             if event == "ST001":
                 assert after["months"] == 1 and after["stats"] == before["stats"]
-                render_and_check(page, "event")
+                render_and_check(page, "result")
                 expect(page.get_by_text("1カ月経過")).to_be_visible()
                 expect(page.locator("details")).to_have_count(0)
-            if after["screen"] == "event":
-                assert after["pending"] != event
-                expect(page.locator(".brief-result")).to_contain_text(result["text"])
-                continue
             assert after["months"] - before["months"] == result["elapsed"]
-            expect(page.locator(".milestone-banner h2")).to_be_visible()
+            expect(page.locator(".turn-result h2")).to_be_visible()
+            expect(page.locator(".turn-result")).to_contain_text(result["text"])
+            expect(page.locator("[data-choice]")).to_have_count(0)
             if after["career"] != "STUDENT":
                 assert after["screen"] == "ending"
                 action = "法人を設立する" if after["career"] == "FOUNDER" else "初出勤へ"
@@ -163,10 +161,10 @@ def run(url, chromium):
         try:
             play(browser, url, 42, {"ST005": 2}, "就職という選択")
             play(browser, url, 42, {"ST009": 2}, "スタートアップに入社", mobile=True)
-            pitch_a = play(browser, url, 1, {"ST001": 3, "ST009": 3}, "起業家への第一歩")
+            pitch_a = play(browser, url, 3, {"ST001": 3, "ST009": 3}, "起業家への第一歩")
             pitch_b = play(browser, url, 2, {"ST001": 3, "ST009": 4}, "休学して起業へ")
             assert {pitch_a["ST004"], pitch_b["ST004"]} == {"ST004-C01-O01", "ST004-C01-O02"}
-            employed = play(browser, url, 1, {"ST001": 3, "ST002": 2}, "スタートアップに入社")
+            employed = play(browser, url, 40, {"ST001": 3, "ST002": 2}, "スタートアップに入社")
             assert employed["ST010"] == "ST010-C01-O01"
         finally:
             browser.close()

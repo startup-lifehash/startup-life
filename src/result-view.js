@@ -5,17 +5,21 @@ const STUDENT_HEADLINES = {
   ST003: ['共同創業の約束', '肩書きだけ先に決定', 'まずは一人で検証'],
   ST004: ['賞金より大きな小切手', '最初に動いたのは経理', '日当だけは確定'],
   ST005: ['鍵を持つインターン', '担当範囲を死守', '卒業を優先'],
+  ST008: ['共同創業者から相談役へ', 'それぞれの進路へ', '事業をいったん休止'],
+  ST010: ['入社を決断', '会社設立へ', '返事は保留'],
   ST007: ['初めての売上', '試作品に改善要望', '次の商談先が見つかった'],
   ST011: ['先輩から試験導入先の紹介', '投資家への紹介状', '相談料はゼロ'],
 };
 
-function studentRecap(entry) {
+function studentResult(entry) {
   const alternate = {'ST004-C01-O02':'賞金ゼロ、口約束三件', 'ST004-C02-O02':'商談ゼロ、採用担当多数'};
   const title = entry.headline ?? alternate[entry.outcome] ??
     STUDENT_HEADLINES[entry.event]?.[Number(entry.outcome.slice(7,9))-1] ?? eventMap.get(entry.event).title;
   const delta = entry.changes.find(c => c.name === labels.happiness)?.value;
   const detail = cashChanges(entry.changes) + resultFacts([moodFact(delta)]);
-  return briefResult(title, entry.elapsed ? entry.elapsed + 'カ月経過' : '同じ月', entry.text, detail, entry.grade);
+  const grade = entry.grade ?? (entry.outcome.endsWith('O02') ? 'loss' : entry.event === 'ST004' ? 'win' : '');
+  return turnResult({ title, text:entry.text, detail, grade, milestone:recruitingMilestone(entry),
+    period:entry.elapsed ? entry.elapsed + 'カ月経過' : '同じ月', action:'次へ' });
 }
 
 function moodFact(delta) {
@@ -28,14 +32,42 @@ function resultFacts(items) {
   return '<div class="result-facts">' + facts.map(f => '<span>' + esc(f) + '</span>').join('') + '</div>';
 }
 
-function briefResult(title, period, text, detail, grade) {
-  const tone = grade === 'breakthrough' ? 'great' : grade === 'crisis' ? 'bad' : 'normal';
-  const badge = {great:'大成功', bad:'大波乱', normal:'結果'}[tone];
-  return `<section class="brief-result" data-tone="${tone}" aria-label="前の選択の結果" id="brief-result">
-    <div class="brief-header"><span>${badge}</span><strong>${esc(title)}</strong></div>
-    <p>${esc(text)}</p>${detail}
-    <small>${esc(period)}</small>
-  </section>`;
+function turnResult({ title, text, detail = '', grade, period, milestone, action = '先へ進む' }) {
+  const tone = {breakthrough:'great', win:'win', loss:'loss', crisis:'bad'}[grade] ?? 'normal';
+  const badge = {great:'大成功', bad:'大波乱', win:'成功', loss:'不調'}[tone] ?? (milestone ? '人生の節目' : '選択の結果');
+  return `<div class="turn-result" data-tone="${tone}">
+    <div class="turn-meta"><b>${badge}</b><span>${esc(period)}</span></div>
+    <h2 tabindex="-1" aria-describedby="turn-text">${esc(title)}</h2>
+    <p id="turn-text">${esc(text)}</p>${detail}
+    <button type="button" data-continue aria-label="${esc(action)}"><span aria-hidden="true">▶</span> タップで${esc(action)}</button>
+  </div>`;
+}
+
+function bindContinue(proceed) {
+  app.querySelector('[data-continue]').onclick = () => showScreen(() => advance(proceed));
+}
+
+// No audio files, autoplay or stored preference. Sound is opt-in for this tab.
+let resultAudio;
+function playResultSound(tone) {
+  if (soundToggle.getAttribute('aria-pressed') !== 'true' || !window.AudioContext) return;
+  try {
+    const context = resultAudio ??= new AudioContext();
+    if (context.state === 'suspended') context.resume().catch(() => {});
+    const notes = {great:[523,659,784,1047],win:[523,784],loss:[392,294],bad:[330,247,165,123]}[tone] ?? [494,587];
+    notes.forEach((frequency,i) => {
+      const osc = context.createOscillator();
+      const gain = context.createGain();
+      const start = context.currentTime + .075*i;
+      osc.type = 'square';
+      osc.frequency.value = frequency;
+      gain.gain.setValueAtTime(.025, start);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + .13);
+      osc.connect(gain).connect(context.destination);
+      osc.start(start);
+      osc.stop(start + .14);
+    });
+  } catch { /* Sound is optional on devices that disallow audio. */ }
 }
 
 const COMPANY_HEADLINES = {
@@ -53,13 +85,18 @@ function decisionHeadline(e, choice) {
   if (e.choiceId === 'GR001-C02') return e.eventOutcome === 'modest' ? '系列の決裁は別々' : '系列各社に導入決定';
   if (e.eventId === 'RK001') return e.resolvedAction === 'pivot' || choice.action === 'pivot' ? '失注から仕切り直し' : '契約を整理して再出発';
   if (e.eventId === 'RK002') return '出資見送り、その後';
+  if (e.eventId === 'CB001') return e.choiceId.endsWith('C01')
+    ? e.eventOutcome === 'win' ? '追加発注、窓口は相方' : '値引きまで一任'
+    : e.eventOutcome === 'win' ? '二人で守った単価' : '合意より早い予算切れ';
+  if (e.eventId === 'CB002') return e.eventOutcome === 'win' ? '取締役の紹介で受注' : '残ったのは取締役の顔だけ';
+  if (e.eventId === 'CB003') return e.eventOutcome === 'win' ? '初代社員、交渉成立' : '見積もりは振り出しへ';
   if (e.eventId === 'CB005') return e.eventOutcome === 'win' ? '親の紹介で受注' : '地元の商談は空振り';
   if (e.eventId === 'CB004') return e.eventOutcome === 'win' ? '支店展開が決定' : '支店ごとの落とし穴';
   if (e.eventId === 'GR002' && e.company?.employees > e.company?.employeesBefore) return '販路に先回りして採用';
   if (e.eventId === 'GR002' && e.choiceId === 'GR002-C02') return '今の人数で回す';
-  if (e.eventId === 'GR003' && e.choiceId === 'GR003-C02') return 'よくある質問を自動化';
+  if (e.eventId === 'GR003' && e.choiceId === 'GR003-C02') return '既存客との更新を優先';
   if (e.eventId === 'GR003' && e.choiceId === 'GR003-C03') return '受注にブレーキ';
-  return COMPANY_HEADLINES[e.choiceId] ?? e.eventTitle ?? phase2EventById(e.eventId).title;
+  return COMPANY_HEADLINES[e.choiceId];
 }
 
 function companyCashFact(before, after) {
@@ -69,28 +106,47 @@ function companyCashFact(before, after) {
   return '会社現金 ' + (rounded === change ? '' : '約') + phase2Delta(rounded);
 }
 
-function companyRecap(s, entry) {
+function companyResult(s, entry) {
   const choice = recordedPhase2Choice(entry);
   const skipped = s.months - entry.month;
   const final = s.phase2.history.at(-1);
   const company = entry.company;
   const facts = [];
+  if (entry.formation) facts.push('設立資金 ' + phase2LargeMoney(entry.formation.cash));
+  if (company?.raised) facts.push('調達 ' + phase2LargeMoney(company.raised),
+    '持分 ' + company.ownershipBefore + '% → ' + company.ownershipAfter + '%');
+  if (company?.sale) facts.push('本人の受取 ' + phase2LargeMoney(company.sale.proceeds) + '（税引前）');
+  if (company?.closing) facts.push('本人への分配 ' + phase2LargeMoney(company.founderPayout ?? 0));
+  if (!company && entry.personal?.salary) facts.push('手元資金 ' + phase2Delta(phase2Round(entry.personal.after - entry.personal.before)));
   if (entry.eventId === 'PF001') facts.push('生活費を精算');
   if (entry.personal?.advance) facts.push('生活費を翌月払い');
   if (entry.personal?.maintenanceIncome && entry.eventId !== 'PF001') facts.push('保守で生活費を補填');
-  if (company && company.employeesBefore !== undefined && final.company?.employees !== undefined &&
+  if (company && !company.closing && !company.sale && company.employeesBefore !== undefined && final.company?.employees !== undefined &&
       company.employeesBefore !== final.company.employees) {
     facts.push('従業員 ' + company.employeesBefore + '人 → ' + final.company.employees + '人');
   }
   // Show the observed movement for the whole displayed interval, not an
   // estimate of the marginal revenue of the decision.
-  if (company && final.company && (entry.grade || Math.abs(final.company.after - company.before) >= 100)) {
+  if (company && !company.closing && !company.sale && !company.raised && final.company && (entry.grade || Math.abs(final.company.after - company.before) >= 100)) {
     facts.push(companyCashFact(company.before, final.company.after));
   }
   const delta = entry.change?.delta ?? 0;
   facts.push(moodFact(delta + (skipped ? s.phase2.history.slice(s.phase2.history.lastIndexOf(entry)+1)
     .reduce((total,e) => total + (e.change?.delta ?? 0), 0) : 0)));
-  const period = date(s.months) + '・' + phase2Duration((entry.elapsedMonths ?? 1) + skipped) + '経過' +
+  const period = phase2Duration((entry.elapsedMonths ?? 1) + skipped) + '経過' +
     (skipped ? '（通常営業' + phase2Duration(skipped) + 'を含む）' : '');
-  return briefResult(decisionHeadline(entry, choice), period, choice.result, resultFacts(facts), entry.grade);
+  const milestone = phase2Milestone(entry);
+  let title = entry.headline ?? (milestone || decisionHeadline(entry, choice));
+  let text = choice.result;
+  if (!title) {
+    // Surface the outcome rather than repeating the previous question.
+    const sentence = /^([^。「」！？]{4,18})。(.+)$/.exec(text);
+    if (sentence) [, title, text] = sentence;
+    else title = entry.eventTitle ?? phase2EventById(entry.eventId).title;
+  }
+  const reason = companyEndingReason(entry);
+  const grade = entry.grade ?? (['bankruptcy','oust'].includes(reason) ? 'crisis'
+    : ['sale','ipo'].includes(reason) ? 'breakthrough' : entry.eventOutcome);
+  return turnResult({ title, text, detail:resultFacts(facts), period, grade, milestone,
+    action:phase2Finished(s) ? '結末を見る' : '先へ進む' });
 }

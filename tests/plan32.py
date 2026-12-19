@@ -25,6 +25,7 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
         assert (s['stats']['cash'],s['company']['cash'],s['company']['employees']) == (60,30,0)
         assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
         page.locator('[data-phase2-choice="FD003-C01"]').click()
+        page.locator('[data-continue]').click()
         page.evaluate("""() => {
           state.screen='phase2-event';
           state.phase2.investorMeeting={eventId:'CO005',fundingChoiceId:'CO001-C03'};

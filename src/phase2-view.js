@@ -80,11 +80,11 @@ function phase2Scene(artwork) {
   return scene('event', `${artwork}?v=${version}`, { fallback: pointOfViewFallback });
 }
 
-function illustratedPhase2Event(event, options, { hasRecap = false, notes = '' } = {}) {
+function illustratedPhase2Event(event, options, { notes = '' } = {}) {
   return `<section class="panel phase2-panel illustrated-event">
     ${phase2Scene(event.art ?? `assets/events/${event.id}.png`)}
     <div class="phase2-event-content">
-      <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>${esc(event.title)}</h2>
+      <h2 tabindex="-1">${esc(event.title)}</h2>
       <p>${esc(event.text)}</p>
       ${notes}
       <div class="options">${options}</div>
@@ -92,7 +92,7 @@ function illustratedPhase2Event(event, options, { hasRecap = false, notes = '' }
   </section>`;
 }
 
-function phase2EventView(s, hasRecap) {
+function phase2EventView(s) {
   const event = phase2Event(s);
   const customerStrategy = event.id === 'RK001' && latestCustomerStrategy(phase2CompanyHistory(s.phase2.history));
   const negotiation = investorChoiceById(s.phase2.investorMeeting?.choiceId);
@@ -161,13 +161,13 @@ function phase2EventView(s, hasRecap) {
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
     ${deal?.round === 'ipo' ? `<p class="milestone-context">上場時に新株発行で法人へ${phase2LargeMoney(deal.raised)}<br>
       創業者持分 ${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
-    ${deal && deal.round !== 'ipo' && !SCALE_ROUNDS[deal.round] ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? esc(negotiation.result)
+    ${deal && deal.round !== 'ipo' && !SCALE_ROUNDS[deal.round] ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? '新しい投資家との面談で出資条件を確認できます。'
       : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード出資を打診できます。'}<br>${deal.round === 'series_a' ? 'シリーズAの条件' : 'シード出資が決まった場合'}　
       ${phase2LargeMoney(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     ${SCALE_ROUNDS[deal?.round] ? `<p class="milestone-context">創業者持分 ${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
     ${offer ? `<p class="milestone-context">全株式の買取額 ${phase2LargeMoney(offer.sale.equityValue)}（持分 ${esc(offer.ownershipBefore)}%）<br>
       ${offer.sale.preferredPayment ? `優先株主への先払い ${phase2LargeMoney(offer.sale.preferredPayment)}<br>` : ''}創業者の受取額 ${phase2LargeMoney(offer.sale.proceeds)}（税引前）</p>` : ''}`;
-  return illustratedPhase2Event(event, options, { hasRecap, notes });
+  return illustratedPhase2Event(event, options, { notes });
 }
 
 function investorMeetingView(s) {
@@ -176,38 +176,40 @@ function investorMeetingView(s) {
   return illustratedPhase2Event(event, options);
 }
 
-function phase2Highlights(entry) {
-  const { personal, company } = entry;
-  const staffingChanged = company && !company.sale && !company.closing && company.employeesBefore !== undefined && company.employees !== company.employeesBefore;
-  return `${entry.formation ? `<p class="milestone-context">設立時の会社の現金 ${phase2LargeMoney(entry.formation.cash)}
-    ${entry.formation.initialOrders ? '・前職の保守契約が入金済み' : entry.formation.partner ? '・共同創業者と試験導入を開始' : ''}</p>` : ''}
-  ${personal?.advance ? '<p class="meta">生活費の不足分を翌月払いにした。</p>' : ''}
-  ${personal?.maintenanceIncome && entry.eventId !== 'PF001' ? '<p class="meta">保守の仕事で生活費の不足分を補った。</p>' : ''}
-  ${staffingChanged ? `<p class="milestone-context">従業員 ${esc(company.employeesBefore)}人 → ${esc(company.employees)}人</p>` : ''}
-  ${company?.raised ? `<p class="milestone-context">${phase2LargeMoney(company.raised)}を法人で調達　
-    創業者持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%</p>` : ''}
-  ${company?.sale ? `<p class="milestone-context">株式売却で ${phase2LargeMoney(company.sale.proceeds)}を受け取った（税引前）</p>` : ''}
-  ${company && (personal.capital || company.sale || company.personalGuarantee)
-    ? `<p class="meta">個人の手元資金 ${phase2LargeMoney(personal.after)}</p>` : ''}`;
+// A result belongs to the choice that was tapped. Preserve its actual art,
+// including a small-team variant or an investor, before the ledger changes.
+const visibleDecisions = new WeakMap();
+
+function playCompanyChoice(s, id, investor) {
+  const event = investor ? investorEventById(s.phase2.investorMeeting.eventId) : phase2Event(s);
+  const before = s.phase2.history.length;
+  if (investor) finishInvestorMeeting(s, id);
+  else resolvePhase2Choice(s, id);
+  // Opening a negotiation is a sub-menu, not a completed decision.
+  if (pendingInvestorMeeting(s)) return;
+  const entry = s.phase2.history[before];
+  const reply = investor && investorChoiceById(id);
+  const art = event.art ?? `assets/events/${event.id}.png`;
+  if (entry) visibleDecisions.set(s, {art, entry});
+  else if (reply?.decision === 'redirect') visibleDecisions.set(s, {art,
+    title:'交渉を切り上げた', text:reply.result});
+  else if (s.company?.fundingRejected) visibleDecisions.set(s, {art,
+    title:'今回の出資は見送り', text:'「引き続き応援しています」。入金予定日の欄を消した。', grade:'loss'});
 }
 
-function phase2ResultView(s) {
-  const entry = s.phase2.history.at(-1);
-  const choice = recordedPhase2Choice(entry);
-  const milestone = phase2Milestone(entry);
-  const elapsedMonths = entry.elapsedMonths ?? 1;
-  return `<section class="panel phase2-panel${milestone ? ' phase2-milestone' : ''}">
-    ${milestone ? milestoneBanner(milestone, entry.company?.closing || entry.eventId === 'HT001' || entry.hardThingEffect && entry.eventOutcome === 'loss') : '<h2 tabindex="-1">選択の結果</h2>'}
-    <p class="meta">${elapsedMonths ? phase2Duration(elapsedMonths) + '経過・' : ''}${esc(choice.label)}</p>
-    ${entry.headline ? `<strong>${esc(entry.headline)}</strong>` : ''}
-    <p>${esc(choice.result)}</p>
-    ${entry.grade ? resultFacts([companyCashFact(entry.company.before, entry.company.after), moodFact(entry.change?.delta)]) : ''}
-    ${elapsedMonths ? phase2Highlights(entry) : ''}
-    <div class="actions">${btn('先へ進む', 'primary')}</div>
-  </section>`;
+function renderCompanyResult(s, decision) {
+  const content = decision.entry ? companyResult(s, decision.entry)
+    : turnResult({...decision, period:date(s.months)});
+  app.innerHTML = `<div class="career-header"><span>${date(s.months)}</span><span>${phase2CareerTime(s)}</span></div>
+    ${phase2Accounts(s)}
+    <section class="panel illustrated-event">${phase2Scene(decision.art)}${content}</section>`;
+  bindContinue(() => {
+    visibleDecisions.delete(s);
+    if (s.screen === 'phase2-result') nextPhase2(s);
+  });
 }
 
-function phase2CompleteView(s, hasRecap) {
+function phase2CompleteView(s) {
   if (phase2Finished(s)) return retirementView(s);
   const first = s.phase2.history[0];
   const completed = phase2ElapsedMonths(s);
@@ -226,7 +228,7 @@ function phase2CompleteView(s, hasRecap) {
     ...(lifeChoices.length ? [['生活で選んだこと', lifeChoices.map(entry => esc(recordedPhase2Choice(entry).label)).join('<br>')]] : []),
   ];
   return `<section class="panel phase2-panel">
-    <h2 tabindex="-1"${hasRecap ? ' aria-describedby="brief-result"' : ''}>ここまでの記録</h2>
+    <h2 tabindex="-1">ここまでの記録</h2>
     <dl class="phase2-summary">${phase2Rows(rows)}</dl>
     <div class="actions">
       ${btn('続きを遊ぶ', 'primary')}
@@ -300,29 +302,30 @@ function retirementView(s) {
 
 function renderPhase2(s) {
   const eventScreen = s.screen === 'phase2-event';
-  const resultScreen = s.screen === 'phase2-result';
+  const decision = visibleDecisions.get(s);
+  if (decision) return renderCompanyResult(s, decision);
+  if (s.screen === 'phase2-result') {
+    const entry = s.phase2.history.at(-1);
+    const source = entry.investorChoiceId ? investorEventById(entry.investorChoiceId.slice(0,5)) : phase2EventById(entry.eventId);
+    return renderCompanyResult(s, {entry, art:source.art ?? `assets/events/${entry.eventId}.png`});
+  }
   const investorMeeting = eventScreen && pendingInvestorMeeting(s);
-  const previous = s.phase2.history.findLast(entry => entry.eventId !== 'GR005');
-  const showRecap = !resultScreen && !investorMeeting && previous && (s.months > previous.month || !phase2Milestone(previous));
   const finalScreen = s.screen === 'phase2-complete' && phase2Finished(s);
   const status = finalScreen ? '' : `<div class="career-header"><span>${phase2Finished(s) ? '引退' : esc(phase2Route(s))}</span>
     <span>${phase2CareerTime(s)}</span></div>
     ${phase2Accounts(s)}`;
   app.innerHTML = `${status}
-    ${showRecap && !finalScreen ? companyRecap(s, previous) : ''}
     ${investorMeeting ? investorMeetingView(s)
-      : eventScreen ? phase2EventView(s, showRecap) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s, showRecap)}
+      : eventScreen ? phase2EventView(s) : phase2CompleteView(s)}
     ${finalScreen ? '' : experiencePanel(experiences(s))}`;
   if (investorMeeting) {
     for (const button of app.querySelectorAll('[data-investor-choice]')) {
-      button.onclick = () => showScreen(() => advance(() => finishInvestorMeeting(s, button.dataset.investorChoice)), true);
+      button.onclick = () => showScreen(() => advance(() => playCompanyChoice(s, button.dataset.investorChoice, true)), true);
     }
   } else if (eventScreen) {
     for (const button of app.querySelectorAll('[data-phase2-choice]')) {
-      button.onclick = () => showScreen(() => advance(() => resolvePhase2Choice(s, button.dataset.phase2Choice)), true);
+      button.onclick = () => showScreen(() => advance(() => playCompanyChoice(s, button.dataset.phase2Choice, false)), true);
     }
-  } else if (resultScreen) {
-    app.querySelector('.phase2-panel button').onclick = () => showScreen(() => advance(() => nextPhase2(s)));
   } else {
     for (const button of app.querySelectorAll('.phase2-panel button')) {
       if (button.hasAttribute('data-share-image')) {
