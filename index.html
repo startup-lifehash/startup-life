@@ -103,7 +103,36 @@ function profile(seed) {
   return s;
 }
 function eligible(s,e){if(s.career!==e.career_conditions||s.history.some(h=>h.event===e.event_id))return false;const f=s.flags;switch(e.other_conditions){case null:case '':return true;case 'flag.startup_interest=true':return !!f.startup_interest;case 'avatar=woman AND flag.startup_interest=true':return avatarId(s)==='woman'&&!!f.startup_interest;case 'flag.cofounder_agreed=true OR flag.cofounder_unaligned=true':return !!(f.cofounder_agreed||f.cofounder_unaligned);case 'student_months>=9':return s.months>=9;case 'flag.paid_pilot=true AND (flag.job_large=true OR flag.job_startup=true)':return !!(f.paid_pilot&&s.history.some(h=>['ST001-C01-O01','ST001-C02-O01','ST002-C02-O01'].includes(h.outcome)));default:throw Error('未対応条件: '+e.other_conditions)}}
-function nextEvent(s){if(s.career!=='STUDENT'){s.screen='ending';s.pending=null;return}let list=DATA.Events.filter(e=>eligible(s,e));if(!list.length){s.months=Math.max(s.months,9);list=DATA.Events.filter(e=>eligible(s,e))}if(!list.length)throw Error('進路イベントが存在しません');let p=Math.max(...list.map(e=>eventPriority(s,e)));s.pending=weighted(s,list.filter(e=>eventPriority(s,e)===p),'weight').event_id;s.screen='event';s.result=null}
+function nextEvent(s) {
+  if (s.career !== 'STUDENT') {
+    s.screen = 'ending';
+    s.pending = null;
+    return;
+  }
+  let list = DATA.Events.filter(e => eligible(s, e));
+  // Leave room for an outstanding cofounder or job offer before graduation.
+  if (s.history.length >= 3 && s.months < 9) {
+    // A firm agreement can survive graduation. Don't force every partner
+    // through the job-offer scene, where all branches split the team.
+    const keepPartner = s.flags.cofounder_agreed && recoveryRoll(s, 0, 'partner-stays') < 55;
+    const linked = list.filter(e => ['ST010','ST011'].includes(e.event_id) ||
+      e.event_id === 'ST008' && !keepPartner);
+    if (s.history.length === 3 && linked.length) list = linked;
+    else if (s.history.length === 3 && !s.history.some(e => e.event === 'ST006')) {
+      list = list.filter(e => e.event_id === 'ST006' || e.event_id === 'ST003');
+    } else list = [];
+  }
+  if (!list.length) {
+    s.months = Math.max(s.months, 9);
+    list = DATA.Events.filter(e => eligible(s, e));
+  }
+  if (s.months >= 9) list = list.filter(e => e.event_id === 'ST009');
+  if (!list.length) throw Error('進路イベントが存在しません');
+  const priority = Math.max(...list.map(e => eventPriority(s,e)));
+  s.pending = weighted(s, list.filter(e => eventPriority(s,e) === priority), 'weight').event_id;
+  s.screen = 'event';
+  s.result = null;
+}
 function choicesFor(id){return DATA.Choices.filter(c=>c.event_id===id).sort((a,b)=>a.display_order-b.display_order)}
 function choose(s,id){if(s.screen!=='event')return;let c=choicesFor(s.pending).find(x=>x.choice_id===id);if(!c)throw Error('不正な選択');const o=weighted(s,DATA.Outcomes.filter(x=>x.choice_id===id),'base_weight');const changes=[];for(const ef of DATA.Effects.filter(ef=>ef.outcome_id===o.outcome_id)){let k=ef.target_field;if(k==='company.stage'){s.company={stage:ef.value};changes.push({name:labels[k],value:'事業検証'});continue}if(!(k in s.stats))throw Error('不明な指標 '+k);let old=s.stats[k],value=ef.operation==='add'?old+ef.value:ef.value;if(k==='happiness')value=happinessValue(value);s.stats[k]=value;if(value!==old)changes.push({name:labels[k],value:value-old,money:k==='cash'})}for(const flag of (o.set_flags||'').split(',').filter(Boolean))s.flags[flag]=true;for(const flag of (o.clear_flags||'').split(',').filter(Boolean))delete s.flags[flag];if(s.flags.solo_validation||s.flags.startup_paused){delete s.flags.cofounder_agreed;delete s.flags.cofounder_unaligned}let start=s.months;s.months=Math.min(9,s.months+o.elapsed_months);if(o.career_transition){s.career=o.career_transition;s.studentStatus=s.flags.student_leave?'休学':'卒業予定';if(s.career==='EMPLOYEE')s.employer=s.flags.employer_large?'大手・外資系企業':s.flags.employer_startup?'スタートアップ':s.flags.job_large&&s.flags.job_startup?'就職先未確定':s.flags.job_large?'大手・外資系企業':'スタートアップ';if(s.career==='FOUNDER'&&!s.company)s.company={stage:'IDEA'}}s.result={event:s.pending,choice:c.label,text:o.result_text,changes,elapsed:s.months-start,outcome:o.outcome_id,month:start};if(s.pending==='ST006') Object.assign(s.result,familyDecision(s,id,changes));s.history.push(clone(s.result));s.screen='result';s.pending=null}
 function validate(){for(const [name,key] of [['Events','event_id'],['Choices','choice_id'],['Outcomes','outcome_id'],['Effects','effect_id']]){const ids=DATA[name].map(r=>r[key]);if(new Set(ids).size!==ids.length)throw Error('ID重複 '+name)}for(const e of DATA.Events)if(!choicesFor(e.event_id).length)throw Error('選択なし');for(const c of DATA.Choices)if(!eventMap.has(c.event_id)||!DATA.Outcomes.some(o=>o.choice_id===c.choice_id))throw Error('参照エラー');for(const o of DATA.Outcomes)if(!DATA.Choices.some(c=>c.choice_id===o.choice_id)||o.base_weight<=0||o.elapsed_months<0)throw Error('結果エラー');for(const e of DATA.Effects)if(!DATA.Outcomes.some(o=>o.outcome_id===e.outcome_id)||!(e.target_field in labels)||!['add','set'].includes(e.operation))throw Error('効果エラー')}

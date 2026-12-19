@@ -10,7 +10,7 @@ from phase1 import local_site
 def check_hard_things(page):
     counts = page.evaluate("""() => {
       const tally = {};
-      for (let seed = 1; seed <= 700; seed++) {
+      for (let seed = 1; seed <= 1000; seed++) {
         const s = profile(seed);
         s.career = 'FOUNDER';
         s.studentStatus = '卒業予定';
@@ -26,7 +26,7 @@ def check_hard_things(page):
           if (!enabled.length) throw Error('No available choice: ' + event.id);
           const priorities = {
             FD001: 0, FD002: 0, FD004: 2, GR001: 0, GR002: seed % 2, OR001: seed % 3,
-            OR002: 0, GR004: seed % 2, EX001: 1, IP001: 0, IP002: 0, CO001: 1,
+            OR002: 0, GR004: seed % 2, EX001: 1, IP001: 0, IP002: 0, CO001: seed <= 700 ? 1 : 2, CO003: seed <= 700 ? undefined : 0,
           };
           const choice = event.choices[priorities[event.id]];
           const selection = event.id === 'GR003'
@@ -52,7 +52,7 @@ def check_hard_things(page):
       return tally;
     }""")
     assert set(f"HT{i:03}" for i in range(1, 19)) <= counts.keys(), counts
-    print("OK 700プレイが引退に到達。発生数", dict(sorted(counts.items())))
+    print("OK 700プレイ＋早期調達優先300プレイが結末に到達。発生数", dict(sorted(counts.items())))
 
     sizes = page.evaluate("""() => {
       const candidates = (employees, cofounder, funding, fallback) => {

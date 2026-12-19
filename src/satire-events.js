@@ -137,7 +137,7 @@ function nextSatireEvent(s, fallback) {
   if (!/^(CO00[13]|FD00[45]|GR00[234]|AD00[12]|LP\d{3})$/.test(fallback)) return null;
   const history = s.phase2.history;
   const previous = history.filter(entry => SATIRE_EVENTS[entry.eventId]);
-  if (previous.length >= 4 || s.months - (previous.at(-1)?.month ?? -Infinity) < 18) return null;
+  if (previous.length >= 2 || s.months - (previous.at(-1)?.month ?? -Infinity) < 18) return null;
   let candidates = Object.entries(SATIRE_EVENTS).filter(([id, event]) =>
     (id !== 'SA002' || satireSource(s, id)) && !previous.some(entry => entry.eventId === id) && satireEligible(s, event));
   const linked = candidates.filter(([id]) => satireSource(s, id));
@@ -200,7 +200,7 @@ function nextBreak(s, fallback) {
   const retry = lostAccount(phase2CompanyHistory(s.phase2.history));
   if (retry?.eventId === 'HT011' && s.months - retry.month <= 18 && seen.length < 3 &&
       !seen.some(e => e.eventId === 'GB002') && recoveryRoll(s, retry.month, 'retender') < 54) return 'GB002';
-  if (seen.length >= 3 || s.months - (seen.at(-1)?.month ?? -Infinity) < 24 ||
+  if (seen.length >= 2 || s.months - (seen.at(-1)?.month ?? -Infinity) < 24 ||
       recoveryRoll(s, s.months, 'break') >= (seen.length ? 23 : 35)) return null;
   const overhead = c.monthlyExpense - (c.lastFounderPay ?? 0) - (c.growthScale ? phase2Employees(c) * 60 : 0);
   const loss = lostAccount(phase2CompanyHistory(s.phase2.history));

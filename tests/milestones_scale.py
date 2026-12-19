@@ -52,6 +52,9 @@ def check(page):
         for (const staff of [0, 2, 10, 30, 110, 240]) {
             for (let seed = 1; seed <= 500; seed++) {
                 const s = founderFixture(seed);
+                if (pressurePrerequisite(s, 'PS005')) throw Error('Introduction without a contact');
+                s.flags.mentor_customer = true;
+                if (!pressurePrerequisite(s, 'PS005')) throw Error('Missing mentor introduction');
                 s.company.foundedAt = 10;
                 s.phase2.history.push(
                   {eventId:'GR001', choiceId:'GR001-C01', month:18, company:{employees:Math.min(staff,2), employeesBefore:0}},
