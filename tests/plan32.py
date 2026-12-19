@@ -18,7 +18,7 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
         }""")
         page.get_by_role('button', name='法人を設立する').click()
         expect(page.get_by_role('heading',name='法人口座の最初の使い道')).to_be_visible()
-        expect(page.locator('.phase2-accounts dt')).to_have_text(['会社の現金','従業員数','幸福度'])
+        expect(page.locator('.phase2-accounts dt')).to_have_text(['会社の現金','従業員数','個人の純資産','幸福度'])
         assert page.locator('.wellbeing-fill').count() == 1
         assert ' / 100' not in page.locator('.phase2-accounts').inner_text()
         s = game_state(page)

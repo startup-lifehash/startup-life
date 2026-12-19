@@ -29,7 +29,8 @@ function phase2Accounts(s) {
   const { company } = s;
   const accounts = company
     ? [['会社の現金', phase2Balance(company.cash) + phase2RunwayView(company)],
-       ['従業員数', `${phase2Employees(company)}人`]]
+       ['従業員数', `${phase2Employees(company)}人`],
+       ['個人の純資産', phase2Balance(phase2Round(s.stats.cash - (s.stats.debt ?? 0)))]]
     : [['個人の純資産', phase2Balance(phase2Round(s.stats.cash - (s.stats.debt ?? 0)))]];
   return `<dl class="phase2-accounts${company ? ' company-accounts' : ''}">
     ${phase2Rows(accounts)}${happinessCell(s)}
@@ -109,12 +110,7 @@ function phase2EventView(s, hasRecap) {
     if (riskyFunding) pendingOffer = true;
     if (company?.raised && !reason) deal = company;
     if (company?.sale && !reason) offer = company;
-    let label = choice.label;
-    if (choice.action === 'fund' && !reason) {
-      if (startsInvestorMeeting(s, choice)) label = '投資家と面談する';
-      else if (redirected) label = '別の投資家にシード出資を打診する';
-      else label = '投資家に出資を打診する';
-    }
+    const label = phase2ChoiceLabel(s, choice);
     const staffing = company && !company.growthScale && !company.sale && !company.closing &&
       !choice.outcomes && !BREAKS[event.id] && company.employees !== company.employeesBefore;
     return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled' : ''}>
@@ -151,6 +147,7 @@ function phase2EventView(s, hasRecap) {
   if (founding && s.phase2.history.at(-1)?.eventId === 'SU011') links.push('前職の最終給与と、会社の入金は別の話だ。');
   const context = links.map(line => `<p class="milestone-context">${esc(line)}</p>`).join('');
   const notes = `${context}${support}${familySupport}${board}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。退職を選ぶと、そのまま法人を設立します。</p>` : ''}
+    ${s.phase2.livingAdvance ? `<p class="milestone-context">生活費の翌月払い ${phase2Money(s.phase2.livingAdvance)}（純資産に反映済み）</p>` : ''}
     ${needsPersonalFunds ? `<p class="milestone-context">個人の手元資金 ${phase2LargeMoney(s.stats.cash)}</p>` : ''}
     ${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
     ${varietyExperience(s, VARIETY_DATA.events[event.id]) ? `<p class="milestone-context">${esc(event.experienceNote)}</p>` : ''}
@@ -183,6 +180,8 @@ function phase2Highlights(entry) {
   const staffingChanged = company && !company.sale && !company.closing && company.employeesBefore !== undefined && company.employees !== company.employeesBefore;
   return `${entry.formation ? `<p class="milestone-context">設立時の会社の現金 ${phase2LargeMoney(entry.formation.cash)}
     ${entry.formation.initialOrders ? '・前職の保守契約が入金済み' : entry.formation.partner ? '・共同創業者と試験導入を開始' : ''}</p>` : ''}
+  ${personal?.advance ? '<p class="meta">生活費の不足分を翌月払いにした。</p>' : ''}
+  ${personal?.maintenanceIncome && entry.eventId !== 'PF001' ? '<p class="meta">保守の仕事で生活費の不足分を補った。</p>' : ''}
   ${staffingChanged ? `<p class="milestone-context">従業員 ${esc(company.employeesBefore)}人 → ${esc(company.employees)}人</p>` : ''}
   ${company?.raised ? `<p class="milestone-context">${phase2LargeMoney(company.raised)}を法人で調達　
     創業者持分 ${esc(company.ownershipBefore)}% → ${esc(company.ownershipAfter)}%</p>` : ''}
@@ -244,6 +243,13 @@ function retirementView(s) {
   const artwork = `assets/endings/${art}.png`;
   const cashLabel = sale ? '売却前の会社現金' : entry?.company?.closing ? '清算前の会社現金' : '会社の現金';
   const companyRows = [];
+  if (entry?.company?.closing) {
+    companyRows.push(['本人への分配', phase2LargeMoney(entry.company.founderPayout ?? 0)]);
+    const paid = (entry.company.expense ?? 0) + (entry.company.debtPaid ?? 0);
+    if (paid) companyRows.push(['経費・借入の支払い', phase2LargeMoney(paid)]);
+    if (entry.company.priorityPayout) companyRows.push(['優先分配', phase2LargeMoney(entry.company.priorityPayout)]);
+    if (entry.company.loan) companyRows.push(['清算前の追加借入', phase2LargeMoney(entry.company.loan)]);
+  }
   if (sale) companyRows.push(['株式売却額', phase2LargeMoney(sale.equityValue)],
     ['本人の受取（税引前）', phase2LargeMoney(sale.proceeds)]);
   if (Number.isFinite(company?.share)) companyRows.push(['創業者持分', company.share + '%']);
@@ -294,14 +300,15 @@ function renderPhase2(s) {
   const resultScreen = s.screen === 'phase2-result';
   const investorMeeting = eventScreen && pendingInvestorMeeting(s);
   const previous = s.phase2.history.findLast(entry => entry.eventId !== 'GR005');
-  const showRecap = !resultScreen && !investorMeeting && previous && !phase2Milestone(previous);
+  const showRecap = !resultScreen && !investorMeeting && previous && (s.months > previous.month || !phase2Milestone(previous));
   const finalScreen = s.screen === 'phase2-complete' && phase2Finished(s);
   const status = finalScreen ? '' : `<div class="career-header"><span>${phase2Finished(s) ? '引退' : esc(phase2Route(s))}</span>
     <span>${phase2CareerTime(s)}</span></div>
     ${phase2Accounts(s)}`;
   app.innerHTML = `${status}
-    ${showRecap && !finalScreen ? briefResult(eventScreen ? `${phase2Duration(previous.elapsedMonths ?? 1)}後` : '最後の選択の結果',
-      date(previous.month), recordedPhase2Choice(previous).result, phase2Highlights(previous)) : ''}
+    ${showRecap && !finalScreen ? briefResult(eventScreen ? `${phase2Duration(s.months - previous.month + (previous.elapsedMonths ?? 1))}後` : '最後の選択の結果',
+      date(s.months), recordedPhase2Choice(previous).result +
+        (s.months > previous.month ? ' その後、同じ条件で' + phase2Duration(s.months - previous.month) + '営業した。' : ''), phase2Highlights(previous)) : ''}
     ${investorMeeting ? investorMeetingView(s)
       : eventScreen ? phase2EventView(s, showRecap) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s, showRecap)}
     ${finalScreen ? '' : experiencePanel(experiences(s))}`;

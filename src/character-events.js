@@ -106,7 +106,7 @@ const SEED_MEETINGS = [
   }, {
     id: 'CO007', title: '出資条件は独占販売権',
     text: '事業会社が販路を提供すると言う。ただし一年間、同業他社とは直接契約しないことが条件だ。',
-    art: 'assets/events/CO001.png',
+    art: 'assets/events/PS003.png',
     choices: [
       { id: 'CO007-C01', label: '独占の対象を一年間に限って合意する', result: '一年間の独占を契約に入れた。販路は増えたが、同業への直販は一年先になった。', decision: 'fund', exclusive: true },
       { id: 'CO007-C02', label: '直販を続け、別の出資者を探す', result: '独占条項は見送り、別の出資者との日程を取った。', decision: 'redirect' },
@@ -114,7 +114,7 @@ const SEED_MEETINGS = [
   }, {
     id: 'CO008', title: '契約書、昨日の版と違います',
     text: '署名直前の契約に、投資家が取締役を一人指名できる条項が増えていた。変更履歴には「体裁の調整」と書いてある。',
-    art: 'assets/events/CO001.png',
+    art: 'assets/events/PS001.png',
     choices: [
       { id: 'CO008-C01', label: '差し戻して元の条件で再審査を頼む', result: '差し戻した条項は外れ、元の条件で出資が決まった。', decision: 'fund', declineAdjustment: 10 },
       { id: 'CO008-C02', label: '取締役の指名権を認める', result: '契約を結んだ。次の取締役会には、出資者が指名した取締役が出席する。', decision: 'fund', boardSeat: true },

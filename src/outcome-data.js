@@ -131,7 +131,7 @@ const OUTCOME_DATA = {
         {
           "id": "EX001-C01",
           "label": "提案を受けて株式を売却する",
-          "result": "株式を引き渡し、代金を受け取った。全社チャットへの最後の通知は、引き継ぎ会議の招待だった。",
+          "result": "株式を引き渡した。買い手から最初に届いたのは、共有フォルダの権限変更の依頼だった。",
           "action": "sell",
           "personIncome": 0,
           "personExpense": 0,
@@ -145,7 +145,7 @@ const OUTCOME_DATA = {
         {
           "id": "EX001-C02",
           "label": "売却を見送り、経営を続ける",
-          "result": "買収提案を断った。来月の経営会議には売却の話が消え、いつもの受注見込みが戻ってきた。",
+          "result": "買収提案を断った。来月の予定表からは、買い手との打ち合わせだけが消えた。",
           "action": "keep",
           "personIncome": 6,
           "personExpense": 0,

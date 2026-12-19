@@ -5,7 +5,7 @@ const SATIRE_EVENTS = Object.fromEntries([
     ['辞退して支払いの交渉に行く', '支払日を延ばせた。欠席の盾は着払いで届いた。', '支払日は動かなかった。来年の審査員依頼だけは来た。']],
   ['SA002', '調達のお知らせに二千いいね', '調達のお知らせには大量の反応が付いた。製品の管理画面で、今日の登録はまだ一桁だ。', 'funded',
     ['発表文から顧客を案内する', '添付した試用ページを見て、大口の見込み客から連絡が来た。', '申込欄に長い文章が届いた。内容は投資を受ける方法の相談だった。'],
-    ['創業チームへの感謝を追記する', '初期社員が自分の言葉で仕事を紹介し、応募者が来た。', '元メンバーの「いつから私も入れてもらえますか」が、本体より拡散された。']],
+    ['採用の案内を追記する', '仕事の中身を読んだ人から応募が来た。', '一番拡散されたのは「この調達額でこの給与？」という引用だった。']],
   ['SA003', 'ステルスの公開日', '発表会場を予約して二年。まだ完成していない製品の説明を、担当者が初めて読み合わせる。', 'solo',
     ['未完成のまま三社に見せる', '試用先が、外せる機能を正確に教えてくれた。', '外せる機能を教えてもらった。その中に製品の中心があった。'],
     ['会場をキャンセルし検証に戻る', '違約金の一部が戻った。初めて、会場以外に日程を使えた。', '会場だけはキャンセル不可だった。使い道を聞かれたのは会場の広さだった。']],
@@ -106,7 +106,7 @@ function satireEligible(s, event) {
     case 'solo': return founder && !company && phase2ElapsedMonths(s) >= 18;
     case 'founder': return founder;
     case 'company': return staff >= 2;
-    case 'team': return staff >= 5;
+    case 'team': return staff >= 5 && (event !== SATIRE_EVENTS.SA011 || hasEarlyStaff(s, phase2CompanyHistory(history)));
     case 'managers': return staff >= 15;
     case 'large': return staff >= 50;
     case 'board': return company?.seedFunded && (company.ownershipPct <= 55 || company.investorBoardSeat);

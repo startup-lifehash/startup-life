@@ -54,7 +54,7 @@ def check(page):
                 const s = founderFixture(seed);
                 s.company.foundedAt = 10;
                 s.phase2.history.push(
-                  {eventId:'GR001', choiceId:'GR001-C01', month:18},
+                  {eventId:'GR001', choiceId:'GR001-C01', month:18, company:{employees:Math.min(staff,2), employeesBefore:0}},
                   {eventId:'GR002', choiceId:'GR002-C01', month:26},
                   {eventId:'GR004', choiceId:'GR004-C01', customerRenewed:true, month:42});
                 s.company.maintenance = true;
@@ -64,7 +64,7 @@ def check(page):
                 s.company.ownershipPct = 40;
                 s.company.ipoPrepared = true;
                 s.phase2.history.push(
-                    {eventId:'CO003', choiceId:'CO003-C02', month:49, company:{employees:staff, employeesBefore: Math.max(0,staff-10)}},
+                    {eventId:'CO003', choiceId:'CO003-C02', month:49, company:{employees:staff, employeesBefore: Math.max(Math.min(staff,2),staff-10)}},
                     {eventId:'GR003', choiceId:'GR003-C02', month:50}
                 );
                 const id = nextPressureEvent(s, 'GR004');
