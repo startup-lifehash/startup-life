@@ -110,6 +110,18 @@ function nextPressureEvent(s, fallback) {
   return privateEvents[Math.floor(recoveryRoll(s, s.months, 'private-pressure-pick') * privateEvents.length / 100)]?.[0] ?? null;
 }
 
+function pressureEventWithContext(s, id, event) {
+  if (id === 'PS005') {
+    const contact = s.flags.mentor_customer ? '学生のときに紹介をくれた先輩' :
+      s.flags.event_network ? '就活イベントで名刺を交換した人' : '業界の交流会で名刺を交換した相手';
+    return { id, ...event, text: contact + 'が見込み客を紹介してくれた。宛先には同業が三社並んでいた。' };
+  }
+  if (id === 'PS025' && !s.company.investorBoardSeat) {
+    return { id, ...event, text: '取締役会の招集通知に、代表交代が追加された。主要株主が別の候補者を連れてくる。配られた座席表では、もうあなたの席にその名前がある。' };
+  }
+  return { id, ...event };
+}
+
 function pressureStaffLoss(eventId, choiceId, win) {
   if (eventId === 'PS010') return win && choiceId === 'PS010-C03' ? 0 : 1;
   if (eventId === 'PS009') return win && choiceId === 'PS009-C02' ? 1 : 2;

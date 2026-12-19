@@ -569,3 +569,9 @@ button.primary {
 }
 .phase2-accounts .cash-runway[data-status="critical"] { color: #9b3029; }
 .phase2-accounts .cash-runway[data-status="balanced"] { color: #335a3f; }
+
+.retirement-panel .milestone-banner { margin: 0; }
+.ending-title { margin: 0 0 5px; font-size: 1.2rem; }
+.ending-timeline { margin: 0; padding: 0; list-style: none; }
+.ending-timeline li { padding: 9px 0; border-bottom: 1px solid #d7c5df; font-size: .85rem; }
+.ending-timeline p { margin: 4px 0 0; }

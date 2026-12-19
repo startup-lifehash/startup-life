@@ -79,13 +79,13 @@ const CALLBACKS = Object.fromEntries([
   ['CB002','取締役の紹介先は、取締役の投資先','シードで株主が指名した取締役が商談を持ってきた。相手の取締役欄にも同じ名前がある。','CO001',
     ['共同で販売する','販売先が増えた。両社の取締役会で同じ成功事例が発表された。','販売手数料の交渉で、先方の取締役だけが熱心だった。'],
     ['一社限定の試験契約にする','試験契約が定価で更新された。次の紹介にも同じ条件を使える。','試験期間で終了。二社の定例だけが契約を自動更新した。']],
-  ['CB003','一人目の社員の時給換算','採用第一号が顧客の更新を任せてほしいと言ってきた。希望手当の計算表には、あなたの休日も含まれている。','GR003',
+  ['CB003','一人目の社員の時給換算','採用第一号が顧客の見積もりを作った。あなたが無償でやっていた作業に、全部、単価が入っている。','GR003',
     ['手当を出して更新交渉を任せる','解約予定だった顧客が残った。次の更新は社員本人の給与だ。','交渉は決裂。手当の支給だけ予定どおり始まった。'],
     ['二人で担当し、仕事を分ける','打ち合わせが半分で済んだ。先方も二人分の説明を聞かずに済んだ。','こちらの返事が二通届いた。先方は安い方を採用した。']],
   ['CB004','その特注、全支店にも','専用仕様で契約を更新した大口客から追加の依頼。支店は十倍、予算は「前回を参考に」とある。','GR004',
     ['全支店分をまとめて受ける','本社が一括で発注した。支店ごとに請求書を出さずに済んだ。','十支店から別々の修正依頼。請求書だけは一枚だった。'],
     ['共通仕様に戻す条件で受ける','共通版が先方の標準になった。次の支店は設定だけで済む。','先方が共通仕様に合わせてくれた。競合の。']],
-  ['CB005','親の営業資料は家族写真','「進路は自分で決める」と宣言した手前、親に、初めての入金を報告した。翌朝、地元の社長から「小さいころから知ってます」と電話が来た。','ST006',
+  ['CB005','親の営業資料は家族写真','「進路は自分で決める」と言った。初めての入金を親に報告した。翌朝、地元の社長から「小さいころから知ってます」と電話が来た。','ST006',
     ['地元の会社に直接売りに行く','定価で契約できた。親の紹介料は次の帰省だった。','地元価格を求められた。帰りの交通費も地元価格にしてほしい。'],
     ['紹介先に実演会を開いてもらう','同業者も来て注文が入った。親は受付に座っていた。','満席だった。半分は親戚、残りは親の同級生だった。']],
 ].map(([id,title,text,art,...options]) => [id, {
@@ -149,8 +149,71 @@ const PLAN_FOLLOWUPS = Object.fromEntries([
   })),
 }]));
 
-function planFollowup(s, last) {
-  const event = PLAN_FOLLOWUPS['PF1' + last.eventId.slice(-2)];
-  return event.choices.some(c => !phase2Statement(s, resolvedPhase2Choice(s, event, c)).reason)
-    ? { ...event, text: '前回の方針は「' + recordedPhase2Choice(last).label + '」。' + event.text } : budgetReview();
+function planFollowup(s, prior) {
+  const event = PLAN_FOLLOWUPS['PF1' + prior.eventId.slice(-2)];
+  const decision = recordedPhase2Choice(prior).label;
+  let context = event;
+  if (prior.choiceId === 'LP001-C01' && !prior.teamChoice && phase2Employees(s.company) >= 2) {
+    context = {
+      ...event, title: '現場が決めた最初の値引き',
+      text: '決裁を渡した営業が、その場で更新を取った。先方からあなただけに「来年もこの値段で」と連絡が来た。',
+      choices: [
+        { ...event.choices[0], label: '現場に価格の下限だけ伝える', result: '値引きの確認は来なくなった。月末に、更新を断った案件も知った。' },
+        { ...event.choices[1], label: 'この案件だけ自分で条件を詰める', result: '更新は通った。後日、別の顧客まで社長決裁を指定してきた。' },
+      ],
+    };
+  } else if (prior.choiceId === 'LP001-C02' || prior.choiceId === 'LP001-C01' && !prior.teamChoice) {
+    context = {
+      ...event, title: '更新窓口の名前が一つ',
+      text: '見積もりに社長の名前が入っていた客から更新が来た。希望欄に「今年もご本人で」。',
+      choices: [
+        { ...event.choices[0], label: '連絡先を会社の窓口に戻す', result: '担当の指定は外れた。次の契約は窓口だけで決まった。' },
+        { ...event.choices[1], label: '直接対応を別料金で引き受ける', result: '別料金に同意が来た。来月の予定表に、先方の社名が増えた。' },
+      ],
+    };
+  } else if (prior.choiceId === 'LP002-C02') {
+    context = { ...event, title: '増やした販路から年末の注文',
+      text: '開拓した販路から追加注文。希望納期は、旧来の顧客からも指定された年末の最終日だ。' };
+  }
+  return context.choices.some(c => !phase2Statement(s, resolvedPhase2Choice(s, context, c)).reason)
+    ? { ...context, text: '前回は「' + decision + '」。' + context.text } : budgetReview();
+}
+
+function growthDecisionContext(s, id, event, choices) {
+  if (!s.company) return {};
+  const history = phase2CompanyHistory(s.phase2.history);
+  const previous = history.findLast(e => e.eventId === id);
+  const latestGrowth = history.findLast(e => ['GR002', 'GR003', 'GR004'].includes(e.eventId));
+  if (id === 'GR004' && latestGrowth?.choiceId === 'GR002-C02' &&
+      latestGrowth.teamChoice && phase2Employees(s.company) === 0) {
+    return {
+      title: '軽微な変更.xlsx',
+      text: '定型の集計だけに絞った。新しい客も「標準版で結構です」と言う。添付の「軽微な変更.xlsx」にはシートが14枚ある。',
+      contextualChoices: true,
+      choices: choices.map(choice => choice.id === 'GR004-C01'
+        ? { ...choice, label: '追加費用を見積もり、担当を一人つける', result: '特注分も契約に入った。次の見積もりから「軽微」は単価表に載せる。' }
+        : { ...choice, label: '標準の範囲だけ提案する', result: '先方は標準版を選んだ。残りのシートは、先方の経理に返した。' }),
+    };
+  }
+  if (previous && ['GR002', 'GR003', 'GR004'].includes(id)) {
+    const choice = recordedPhase2Choice(previous);
+    const current = event.text;
+    return { text: '前回は「' + choice.label + '」。いまの従業員は' +
+      phase2Employees(s.company) + '人。' + current };
+  }
+  return {};
+}
+
+
+// Revisit growth after a meaningful change in payroll scale. Otherwise keep operating
+// and let the scheduler check financing, cash, and customer events each quarter.
+function repeatedGrowthDecision(s, id) {
+  if (!['GR002', 'GR003', 'GR004'].includes(id)) return false;
+  const staffBand = n => n < 1 ? 0 : n < 5 ? 1 : n < 15 ? 2 : n < 50 ? 3 : n < 150 ? 4 : 5;
+  const currentScale = s.company.growthScale;
+  const band = staffBand(phase2Employees(s.company));
+  return phase2CompanyHistory(s.phase2.history).filter(entry =>
+    entry.eventId === id && entry.company?.growthScale === currentScale &&
+    staffBand(entry.company?.employeesBefore ?? 0) === band
+  ).length >= 2;
 }
