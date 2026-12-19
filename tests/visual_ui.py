@@ -68,19 +68,20 @@ def check_screens(browser, url, width, directory):
         assert game_state(page) == before
         options.first.click()
         expect(page.get_by_text("1カ月経過")).to_be_visible()
-        expect(button(page, "次へ")).to_have_count(0)
+        expect(button(page, "次へ")).to_have_count(1)
         check_layout(page)
         screenshot(page, directory, width, "turn-result")
-        expect(event_image).to_have_attribute("src", f'assets/events/{game_state(page)["pending"]}.png')
+        expect(event_image).to_have_attribute("src", "assets/events/ST001.png")
+        button(page, "次へ").click()
         for _ in range(9):
             options.first.click()
             after = game_state(page)
             if after["career"] != "STUDENT":
                 assert after["screen"] == "ending"
-                banner = page.locator(".milestone-banner.is-revealing")
+                banner = page.locator(".turn-result")
                 expect(banner.locator("h2")).to_be_focused()
-                effect = banner.evaluate("element => getComputedStyle(element, '::after').animationName")
-                assert effect == ("none" if width == 320 else "milestone-sweep")
+                effect = banner.locator(".turn-meta b").evaluate("element => getComputedStyle(element).animationName")
+                assert effect == ("none" if width == 320 else "stamp")
                 check_layout(page)
                 screenshot(page, directory, width, "career-milestone")
                 break
@@ -90,7 +91,7 @@ def check_screens(browser, url, width, directory):
         expect(button(page, "初出勤へ")).to_be_visible()
         expect(page.locator("#app")).not_to_contain_text(re.compile(r"就活編|第[0-9]+章"))
         expect(page.locator(".personal-finances div:not(.wellbeing-cell) dd")).to_have_text([f'{game_state(page)["stats"]["cash"]}万円'])
-        page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth > 0")
+        page.wait_for_function("document.querySelector('.ending .event-scene img').naturalWidth > 0")
         check_layout(page)
         screenshot(page, directory, width, "ending")
         assert not errors, errors
@@ -144,9 +145,9 @@ def check_character_profile(browser, url):
             assert set(after["stats"]) == {"cash", "debt", "happiness"}
             assert after["stats"] == before["stats"]
             assert len(after["history"]) == 1
-            assert after["screen"] == "event"
+            assert after["screen"] == "result"
             assert after["history"][-1]["text"] == result_text
-            expect(page.locator(".brief-result p")).to_have_text(result_text)
+            expect(page.locator(".turn-result p")).to_have_text(result_text)
             expect(page.locator(".chip")).to_have_count(0)
             page.evaluate("render()")
             assert game_state(page) == after
@@ -185,10 +186,12 @@ def check_avatar_art(browser, url, directory):
         image = page.locator(".event-scene img")
         expect(image).to_have_attribute("src", "assets/events/first-person/ST001.png")
         page.locator('[data-choice="ST001-C03"]').click()
+        button(page, "次へ").click()
         expect(image).to_have_attribute("src", "assets/events/ST011.png")
         page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
         screenshot(page, directory, 390, "founder-mentor")
         page.locator('[data-choice="ST011-C01"]').click()
+        button(page, "次へ").click()
         assert game_state(page)["pending"] == "ST007"
         expect(image).to_have_attribute("src", "assets/events/first-person/ST007.png")
         expect(page.locator(".milestone-context")).to_contain_text("先輩創業者が紹介")
@@ -204,7 +207,7 @@ def check_avatar_art(browser, url, directory):
 
 def check_event_artwork(browser, url, directory):
     seen = set()
-    for seed, choices in ((1, {"ST001": 3, "ST009": 3}), (4, {"ST001": 3, "ST002": 2, "ST006": 2})):
+    for seed, choices in ((1, {"ST001": 3, "ST009": 3}), (2, {"ST001": 3, "ST009": 3}), (3, {"ST001": 3, "ST009": 3}), (40, {"ST001": 3, "ST002": 2})):
         page = browser.new_page(
             viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
         )
@@ -248,20 +251,18 @@ def check_event_artwork(browser, url, directory):
                     expect(page.locator(".chip")).to_have_text("手元資金 +3万円")
                     expect(page.get_by_role("heading", name="初めての売上")).to_be_visible()
                 if event_id == "ST002":
-                    assert after["screen"] == "event" and after["pending"] != event_id
-                    brief = page.locator(".brief-result")
+                    assert after["screen"] == "result" and after["pending"] != event_id
+                    brief = page.locator(".turn-result")
                     expect(brief).to_contain_text(after["history"][-1]["text"])
                     expect(brief).to_contain_text("1カ月経過")
                     expect(brief.locator(".chip")).to_have_count(0)
-                    expect(button(page, "次へ")).to_have_count(0)
+                    expect(button(page, "次へ")).to_have_count(1)
                     page.evaluate("render()")
                     assert game_state(page) == after
                     expect(brief).to_be_visible()
                     screenshot(page, directory, 390, "brief-result")
-                if after["screen"] == "event":
-                    expect(page.locator(".brief-result")).to_contain_text(after["history"][-1]["text"])
-                    continue
-                expect(image).to_have_count(0)
+                expect(image).to_have_attribute("src", source)
+                expect(page.locator(".turn-result")).to_contain_text(after["history"][-1]["text"])
                 if after["career"] != "STUDENT":
                     assert after["screen"] == "ending"
                     break
@@ -270,7 +271,7 @@ def check_event_artwork(browser, url, directory):
         finally:
             page.close()
     assert seen == {f"ST{index:03}" for index in range(1, 12)}, seen
-    print("OK 在学中の全11イベントの画像、短い結果の表示、節目での過去の選択")
+    print("OK 在学中の全11イベントの画像、同一イラストでの結果表示、節目での過去の選択")
 
 
 def check_all_choices(browser, url):
@@ -289,10 +290,9 @@ def check_all_choices(browser, url):
             page.locator(f'[data-choice="{choice_id}"]').click()
             after = game_state(page)
             assert len(after["history"]) == 1
-            milestone = event_id in ("ST008", "ST009", "ST010") or choice_id == "ST007-C01"
-            screen = "ending" if after["career"] != "STUDENT" else "result" if milestone else "event"
+            screen = "ending" if after["career"] != "STUDENT" else "result"
             assert after["screen"] == screen
-            expect(page.locator(".milestone-banner.is-revealing")).to_have_count(int(milestone))
+            expect(page.locator(".turn-result [data-continue]")).to_have_count(1)
             entry = after["history"][-1]
             assert entry["event"] == event_id
             assert entry["outcome"].startswith(choice_id + "-")

@@ -176,7 +176,9 @@ function measure() {
           if (['GR004','OR002'].includes(e.eventId)) assert.equal(e.customerRenewed, e.eventOutcome === 'win');
         }
         automatic = e.eventId === 'GR005' ? automatic + e.elapsedMonths : 0;
-        assert.ok(automatic <= 12 && e.elapsedMonths <= 36, seed + ' ' + e.eventId);
+        // Mature companies still check the ledger every quarter during quiet years.
+        if (e.eventId === 'GR005') assert.ok(e.elapsedMonths <= 3 && e.company.after >= 0);
+        assert.ok(automatic <= (e.month - s.phase2.history[0].month < 120 ? 12 : 48) && e.elapsedMonths <= 36, seed + ' ' + e.eventId);
         assert.ok(e.personal.after >= 0, seed + ' ' + e.choiceId);
       }
     }
@@ -185,6 +187,10 @@ function measure() {
     counts.largeDecision = counts.path.some(([id]) => ['GR004','OR002'].includes(id));
     counts.graded = [...s.history, ...s.phase2.history].filter(e => e.grade).length;
     counts.totalTurns = counts.choices + s.history.length;
+    if (!reportOnly) {
+      assert.ok(s.history.length <= 5);
+      assert.ok(!counts.path.some(([id]) => ['OP003','OP005','OP007'].includes(id)));
+    }
     counts.autoMonths = s.phase2.history.filter(e => e.eventId === 'GR005').reduce((sum, e) => sum + e.elapsedMonths, 0);
     return counts;
   }
@@ -540,8 +546,10 @@ function measure() {
     assert.equal(tenderFollowup(s, 'GR002'), null);
     console.log('Decision intensity, history and contract continuity OK');
   }
+  const allRuns = [];
   for (const growth of [false, true]) {
     const runs = Array.from({length: 500}, (_, i) => play(Math.imul(2654435761, i + 1) >>> 0, growth));
+    allRuns.push(...runs);
     const sum = (key) => runs.reduce((total, run) => total + run[key], 0);
     const lengths = runs.map(run => run.choices).sort((a, b) => a - b);
     const ages = runs.map(r => r.saleAge).filter(Boolean).sort((a,b) => a-b);
@@ -571,5 +579,16 @@ function measure() {
       assert.equal(report.falseGuarantee, 0);
       assert.ok(report.privatePressure > 0 && report.privatePressure / report.pressure <= 0.4);
     }
+  }
+  if (!reportOnly) {
+    const medianTurns = set => {
+      const n = set.map(r => r.totalTurns).sort((a,b) => a-b);
+      return (n[Math.floor((n.length-1)/2)] + n[Math.floor(n.length/2)]) / 2;
+    };
+    const overall = medianTurns(allRuns);
+    const toSixty = medianTurns(allRuns.filter(run => run.endingReason === 'age'));
+    console.log('Decisions including student years', {overall, toSixty});
+    assert.ok(overall >= 18 && overall <= 22);
+    assert.ok(toSixty >= 25 && toSixty <= 30);
   }
 }

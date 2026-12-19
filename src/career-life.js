@@ -39,6 +39,16 @@ function careerLifeEventId(s, fallback) {
   if (!(routine.includes(fallback) || LATER_LIFE_PLANS[fallback]) || phase2ElapsedMonths(s) < 12 ||
     privateHistory.length >= settings.privateLimit ||
     !personalEventGap(s)) return fallback;
+  // Space family choices across the founder's life. The third slot is only
+  // for a child whose arrival the player actually experienced.
+  if (privateHistory.length === 2) {
+    return pastSignal('child') && age >= events.PL009.age &&
+      !privateHistory.some(e => e.eventId === 'PL009') ? 'PL009' : fallback;
+  }
+  if (privateHistory.length && !pastSignal('child')) {
+    const revisitAge = pastSignal('partner') ? 30 : 34 + Math.floor(recoveryRoll(s, 0, 'family-age') / 7);
+    if (age < revisitAge) return fallback;
+  }
   return draw('private-event') < settings.privateChance ? pickEvent('private', privateHistory) : fallback;
 }
 

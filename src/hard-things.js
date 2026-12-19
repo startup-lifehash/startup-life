@@ -56,15 +56,20 @@ function hardThingEventId(s, fallback, needsCash) {
   if (fallback === 'IP002' && anchor('HT008')) return 'HT008';
 
   const elapsed = ventureMonths(s);
-  if (elapsed >= LISTING_DATA.settings.horizonMonths) return null;
   const lastIncident = incidents.at(-1);
   if (lastIncident && s.months - lastIncident.month < settings.cooldownMonths) return null;
+  // The first renewal may now be several years after the sale. Follow up
+  // on a real contract even if the company has passed its tenth year.
+  const priorCustomer = latestCustomerStrategy(history);
+  if (['GR002','GR003','GR004'].includes(fallback) && s.company.retentionConfirmed &&
+      priorCustomer?.customerRenewed && s.months - priorCustomer.month >= 12 &&
+      s.months - priorCustomer.month <= 48 && ventureFacts(s).largeOrder && anchor('HT010')) return 'HT010';
+  if (elapsed >= LISTING_DATA.settings.horizonMonths) return null;
   if (fallback === 'GR003' && s.company.seedFunded && !s.company.seriesAFunded &&
     has('GR002-C01', 'CO003-C01') && anchor('HT005')) return 'HT005';
   if (elapsed < settings.earliestRoutineMonth || !s.company.retentionConfirmed ||
     !['GR002', 'GR003', 'GR004', 'RK001'].includes(fallback)) return null;
 
-  const priorCustomer = latestCustomerStrategy(history);
   if (fallback === 'RK001') {
     // A failed bid cannot lead to a major client taking the contract in-house.
     if (priorCustomer?.grade) return null;
@@ -72,8 +77,6 @@ function hardThingEventId(s, fallback, needsCash) {
     return concentrated ? anchor('HT010') : null;
   }
 
-  if (priorCustomer?.customerRenewed && s.months - priorCustomer.month >= 12 &&
-      s.months - priorCustomer.month < 24 && ventureFacts(s).largeOrder && anchor('HT010')) return 'HT010';
   if (draw('hard-things') >= settings.routineChance) return null;
   const expansion = has('CO003-C01', 'GR002-C01', 'GR003-C01', 'OR001-C01', 'OR001-C02');
   const eligible = {

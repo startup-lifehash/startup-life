@@ -20,6 +20,8 @@ function ventureFacts(s) {
 
 // Eligibility is evaluated before weighting. A past company cannot supply a contract.
 function pressurePrerequisite(s, id) {
+  if (id === 'PS005') return Boolean(s.flags.mentor_customer || s.flags.mentor_investor ||
+    s.flags.event_network || s.flags.internship || s.phase2.history.some(e => e.personal?.salary > 0));
   if (!['PS001','PS002','PS003','PS004','PS006','PS007','PS009','PS010','PS011'].includes(id)) return true;
   const { history, has, largeOrder } = ventureFacts(s);
   const hire = history.findLast(e => e.company?.employees > e.company?.employeesBefore);
@@ -227,7 +229,7 @@ function growthDecisionContext(s, id, event, choices) {
     return { title: s.company.seriesAFunded ? '採用計画とサポートの行列' : '追加予算の使い道',
       text:lead + '問い合わせが月末に集中する。次の繁忙期までに何を変える？', contextualChoices:true,
       choices:choices.map(c => c.id === 'GR003-C02'
-        ? {...c,label:'受付を自動化し、今の体制で続ける',result:'受付を一本化した。質問が集中する時間帯まで正確に分かるようになった。'}
+        ? {...c,label:'新規の枠を既存客の更新に回す',result:'既存客との契約は残った。新規の問い合わせ先には競合の社名が載った。'}
         : c.id === 'GR003-C03' ? {...c,label:'採算の低い契約から整理する'} : c) };
   }
   return {};
@@ -285,6 +287,11 @@ const OPERATING_DECISIONS = Object.fromEntries([
   })),
 }]));
 
+// Mature ventures check cash, buyers and exit conditions quarterly even in quiet years.
+function operatingWindow(s) {
+  return ventureMonths(s) >= 120 && s.company.retentionConfirmed ? 48 : 12;
+}
+
 function recentOperatingMonths(s) {
   const history = s.phase2.history;
   let months = 0;
@@ -296,11 +303,21 @@ function recentOperatingMonths(s) {
 
 function operatingDecision(s, finalPeriod = false) {
   const history = phase2CompanyHistory(s.phase2.history);
-  const pool = Object.keys(OPERATING_DECISIONS).filter(id => finalPeriod || id !== 'OP009');
-  const recent = history.filter(e => pool.includes(e.eventId)).slice(1 - pool.length);
-  const available = pool.filter(id => !recent.some(e => e.eventId === id));
+  // Keep small billing and migration chores out of the playable pool. OP006
+  // belongs to a specific sale, OP001 requires an actual large contract.
+  const pool = ['OP002', 'OP004', 'OP008'];
+  if (ventureFacts(s).largeOrder) pool.push('OP001');
+  if (finalPeriod || phase2AgeMonths(s) >= 40 * 12) pool.push('OP009');
+  const recent = history.filter(e => pool.includes(e.eventId));
+  const fresh = pool.filter(id => !recent.some(e => e.eventId === id));
+  // Once every regular topic is spent, make a new multi-year offer the
+  // reason to discuss the price. It need not imply a previous large customer.
+  const pricing = !fresh.length && !history.some(e => e.eventId === 'OP001');
+  const available = pricing ? ['OP001'] : fresh.length ? fresh : pool.filter(id => !recent.slice(1 - pool.length).some(e => e.eventId === id));
   const id = available[Math.floor(recoveryRoll(s, s.months, 'contract') * available.length / 100)];
-  const event = OPERATING_DECISIONS[id];
+  const event = pricing ? { ...OPERATING_DECISIONS.OP001, title:'三年分の発注書に、一行だけ空欄',
+    text:'三年分の仕事をまとめてくれるという。発注額は初回の特別価格のまま。最低発注量の欄には鉛筆で「応相談」。' }
+    : OPERATING_DECISIONS[id];
   const prompt = finalPeriod ? { ...event, text: '【60歳の決算までの方針】' + event.text } : event;
   return event.choices.some(c => !phase2Statement(s, resolvedPhase2Choice(s, event, c)).reason)
     ? prompt : budgetReview();

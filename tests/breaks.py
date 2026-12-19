@@ -23,6 +23,8 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
         }""")
         for key in ('WK001-C01', 'WK002-C02'):
             page.locator(f'[data-phase2-choice="{key}"]').click()
+            if key == 'WK001-C01':
+                page.locator('[data-continue]').click()
         s = game_state(page)
         assert s['phase2']['route'] == 'founder' and s['company']['employees'] == 0
         assert not s['phase2']['history'][-1]['personal']['salary']

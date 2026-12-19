@@ -373,33 +373,64 @@ button.primary {
     to { transform: translateX(100%); opacity: 0; }
   }
 }
-.brief-result {
-  --result-color: #ffd080;
-  margin: 0 0 12px;
-  padding: 10px 12px 8px;
-  color: #fff6e6;
-  background: #342c4a;
-  border: 2px solid #9579ad;
-  border-left: 5px solid var(--result-color);
-  border-radius: 5px;
-  box-shadow: 0 3px 0 #201b35;
+.sound[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 359px) {
+  .toolbar { gap: 4px; }
+  .toolbar .sub { font-size: .73rem; padding-inline: 6px; }
+  .brand { font-size: .78rem; }
+}
+.turn-result {
+  --tone: #ffcd74;
+  --base: #352c4d;
+  padding: 14px 15px 6px;
+  background: linear-gradient(150deg, var(--base), #231f39 90%);
+  color: var(--paper);
+  border-top: 3px solid var(--tone);
   overflow-wrap: anywhere;
 }
-.brief-header { display: flex; gap: 8px; align-items: center; line-height: 1.35; color: var(--result-color); }
-.brief-header strong { font-size: 1.09rem; letter-spacing: .02em; }
-.brief-header span { flex: none; padding: 3px 6px; background: var(--result-color); color: #292038; font-weight: 900; font-size: .76rem; }
-.brief-result p { margin: 6px 0 0; font-size: 1rem; line-height: 1.55; }
-.brief-result small { display: block; margin-top: 5px; font-size: .76rem; color: #dfcfe9; text-align: right; }
-.brief-result .changes { margin-top: 5px; }
-.brief-result .chip { padding: 1px 5px; }
-.result-facts { display: flex; gap: 4px 10px; flex-wrap: wrap; margin-top: 6px; }
-.phase2-milestone .result-facts { --result-color: currentColor; }
-.result-facts span { font-size: .86rem; font-weight: 700; color: var(--result-color); }
-.brief-result[data-tone="great"] { background: #463242; border-color: #ffc757; --result-color: #ffdc7c; }
-.brief-result[data-tone="bad"] { background: #492538; border-color: #ff907c; --result-color: #ffad94; }
+.turn-result[data-tone="great"] { --tone: #ffdc60; --base: #673f42; }
+.turn-result[data-tone="win"] { --tone: #a4f3c4; --base: #25464c; }
+.turn-result[data-tone="loss"] { --tone: #ffaf94; --base: #563147; }
+.turn-result[data-tone="bad"] { --tone: #ff8e86; --base: #651f3e; }
+.turn-meta { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.turn-meta b {
+  flex: none;
+  padding: 2px 9px;
+  background: var(--tone);
+  color: #27203a;
+  font-size: .8rem;
+  font-weight: 900;
+  box-shadow: 2px 2px #18152e;
+}
+.turn-meta span { font-size: .77rem; color: #e8dbea; text-align: right; }
+.turn-result h2 {
+  margin: 11px 0 6px;
+  font-size: clamp(1.25rem, 5.7vw, 1.62rem);
+  color: var(--tone);
+  text-shadow: 2px 2px #1f172e;
+  text-wrap: balance;
+}
+.turn-result p { font-size: 1rem; line-height: 1.6; }
+.result-facts, .turn-result .changes {
+  display: flex; flex-wrap: wrap; gap: 5px 12px;
+  margin-top: 10px; font-size: .9rem; font-weight: 800; color: var(--tone);
+}
+.turn-result .chip { color: var(--tone); background: transparent; padding: 0; }
+.turn-result button {
+  width: 100%; padding: 9px 3px; margin-top: 11px;
+  text-align: right; color: var(--paper); font-size: .88rem;
+  border: 0; border-top: 1px dashed #a58dab; background: transparent; box-shadow: none;
+}
+.turn-result button span { margin-right: 5px; color: var(--tone); }
+.turn-result button:focus-visible { outline-color: var(--tone); outline-offset: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .brief-result:not([data-tone="normal"]) .brief-header { animation: result-arrival .34s steps(4,end); }
-  @keyframes result-arrival { from { transform: translateY(5px); filter: brightness(1.6); } to { transform: none; filter: none; } }
+  .turn-result .turn-meta b { animation: stamp .24s steps(4,end); }
+  .turn-result h2 { animation: result-arrival .24s steps(4,end); }
+  .turn-result .result-facts, .turn-result .changes { animation: result-arrival .24s .12s steps(4,end) both; }
+  .turn-result button span { display: inline-block; animation: tap-cue 1s steps(2,end) 3; }
+  @keyframes stamp { from { transform: scale(1.32) rotate(-5deg); } }
+  @keyframes result-arrival { from { transform: translateY(5px); opacity: .55; } }
+  @keyframes tap-cue { 50% { transform: translateX(4px); } }
 }
 .options { display: grid; gap: 8px; margin-top: 11px; }
 .option {

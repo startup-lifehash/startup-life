@@ -77,7 +77,7 @@ function nextPressureEvent(s, fallback) {
   const history = s.phase2.history;
   const previous = history.filter(entry => PRESSURE_EVENTS[entry.eventId] &&
     PRESSURE_EVENTS[entry.eventId].prerequisite !== 'private');
-  if (previous.length >= 6 || s.months - (previous.at(-1)?.month ?? -Infinity) < 12) return null;
+  if (previous.length >= 3 || s.months - (previous.at(-1)?.month ?? -Infinity) < 12) return null;
   const latest = phase2CompanyHistory(history).filter(entry => previous.includes(entry)).at(-1);
   const auditChance = latest?.eventId === 'PS026' && latest.eventOutcome === 'loss' &&
     s.months - latest.month <= 30 ? 48 : 28;

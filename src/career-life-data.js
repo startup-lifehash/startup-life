@@ -11,7 +11,7 @@ const CAREER_LIFE_DATA = {
     "age30Cost": 2,
     "familyCost": 3,
     "workLimit": 3,
-    "privateLimit": 5,
+    "privateLimit": 3,
     "workGap": 4,
     "privateGap": 36,
     "privateChance": 53,

@@ -194,6 +194,7 @@ function variedPhase2EventId(s, fallback) {
     : s.phase2.history.filter(entry => entry.month >= careerStart);
   if (!history.some(entry => entry.eventId === fallback || business && entry.eventId === 'OR002')) return fallback;
 
+  if (business && history.some(e => VARIETY_DATA.events[e.eventId]?.fallback === 'GR004')) return fallback;
   const revenue = s.company?.seedFunded ? 'fundedRevenue' : 'companyRevenue';
   const expense = s.company?.seedFunded ? 'fundedExpense' : 'companyExpense';
   const candidates = [[fallback, settings.fallbackWeight]];
@@ -388,6 +389,14 @@ function budgetReview() {
     text: '今の残高では、新しい計画の初月の支出を賄えない。計画を縮めるか、資金の出どころを変えるか。' };
 }
 
+// Stop inserting unrelated interludes after enough have appeared in this life.
+// A previous choice can still return, and financing, crises and exits stay eligible.
+function roomForInterlude(s) {
+  if (!s.company) return true;
+  return s.phase2.history.filter(({eventId:id}) => SATIRE_EVENTS[id] || BREAKS[id] ||
+    PRESSURE_EVENTS[id]).length < 3;
+}
+
 function phase2Event(s) {
   const decisions = s.phase2.history.length;
   const last = s.phase2.history.at(-1);
@@ -434,7 +443,7 @@ function phase2Event(s) {
       if (event.choices.every(c => !phase2Statement(s, callbackChoice(s, c)).reason)) return event;
     }
     const opportunity = nextBreak(s, id);
-    if (opportunity) {
+    if (opportunity && (opportunity === 'GB002' || roomForInterlude(s))) {
       const event = { id: opportunity, ...BREAKS[opportunity] };
       if (opportunity === 'GB003' && s.flags.demo_sponsor && phase2AgeMonths(s) < 30 * 12) event.text = '学生ビジコンで実演料をくれた協賛企業が、業界団体の会報にうちを載せてくれた。学生時代の写真付きで。';
       else if (opportunity === 'GB003' && s.flags.founder_adviser && phase2AgeMonths(s) < 30 * 12) event.text = '相談役を引き受けた友人が、勤務先の勉強会でうちを紹介した。資料は業界団体の会報に転載された。最後のページにあなたの携帯番号がある。';
@@ -470,9 +479,11 @@ function phase2Event(s) {
       choices: event.choices.map(c => c.id === 'FD004-C01' ? { ...c, label: '個人で初回の保守を受ける' } : c) };
   }
   if (id === 'FD004' && last?.eventId === 'FD004') id = 'FD005';
-  id = nextPressureEvent(s, id) ?? careerLifeEventId(s, id);
+  const interlude = roomForInterlude(s);
+  const pressure = interlude || id === 'IP002' ? nextPressureEvent(s, id) : null;
+  id = pressure ?? careerLifeEventId(s, id);
   if (!(id === 'GR004' && s.company?.exclusiveUntil > s.months)) id = variedPhase2EventId(s, id);
-  const satire = nextSatireEvent(s, id);
+  const satire = interlude ? nextSatireEvent(s, id) : null;
   if (satire) {
     const event = { id: satire, ...SATIRE_EVENTS[satire] };
     if (event.choices.some(choice => !phase2Statement(s, resolvedPhase2Choice(s, event, choice)).reason)) {
@@ -517,18 +528,10 @@ function phase2Event(s) {
   const routine = ['GR002', 'GR003', 'GR004'].includes(id);
   const lastContract = routine && s.phase2.history.findLast(e => OPERATING_DECISIONS[e.eventId]);
   const contractDue = !lastContract || s.months - lastContract.month >= 12;
-  if (routine && finalPeriod && contractDue) return operatingDecision(s, true);
-  if (decided && finalPeriod) {
-    // Cash shortened the previous plan. Revisit staffing, never the same bid.
-    const review = phase2CompanyEvent(phase2EventById('GR002'), s.company);
-    const revised = { ...review, id:'GR002', title:'契約期間中の予算見直し',
-      text:'次の更新まで、今の体制をどう維持する？', choices:review.choices.map(c => s.company.seedFunded
-        ? {...c, companyRevenue:c.fundedRevenue, companyExpense:c.fundedExpense} : c) };
-    return revised.choices.some(c => !phase2Statement(s, resolvedPhase2Choice(s, revised, c)).reason)
-      ? revised : budgetReview();
-  }
-  if (routine && !finalPeriod && (decided || repeatedGrowthDecision(s, id))) {
-    if (recentOperatingMonths(s) >= 12) return operatingDecision(s);
+  const finalMonth = phase2AgeMonths(s) >= LIFE_END_AGE * 12 - 1;
+  if (routine && finalPeriod && (contractDue || finalMonth)) return operatingDecision(s, true);
+  if (routine && (finalPeriod || decided || repeatedGrowthDecision(s, id))) {
+    if (recentOperatingMonths(s) >= operatingWindow(s)) return operatingDecision(s, finalPeriod);
     const operation = { id: 'GR005', ...GROWTH_DATA.events.GR005 };
     return phase2Statement(s, resolvedPhase2Choice(s, operation, operation.choices[0])).reason
       ? budgetReview() : operation;
@@ -858,10 +861,10 @@ function phase2Statement(s, choice) {
   const { horizonMonths: matureStart, outcomesStepMonths } = OUTCOME_DATA.settings;
   const mature = elapsed >= matureStart;
   const until = mature ? LISTING_DATA.settings.horizonMonths : established ? matureStart : horizonMonths;
-  let step = established ? outcomesStepMonths : elapsed < 12 ? firstYearStepMonths : laterStepMonths;
+  let step = s.phase2.route === 'employee' ? 9 : established ? outcomesStepMonths : elapsed < 12 ? firstYearStepMonths : laterStepMonths;
   if (s.company) {
     const age = ventureMonths(s);
-    step = age < 12 ? 6 : age < 36 ? 12 : 18;
+    step = age < 12 ? 6 : age < 36 ? 12 : 24;
   }
   if (choice.id.startsWith('LF001-')) step = LISTING_DATA.settings.employeeLifeMonths;
   if (choice.id.startsWith('AD')) step = OUTCOME_DATA.settings.advisorStepMonths;
@@ -880,15 +883,23 @@ function phase2Statement(s, choice) {
   if (HARD_THINGS_DATA.events[choice.id.split('-')[0]]) step = Math.min(step, HARD_THINGS_DATA.settings.decisionMonths);
   const eventId = choice.id.split('-')[0];
   if (s.company && LATER_LIFE_PLANS[eventId]) step = Math.min(36, step);
+  if (s.company && ventureMonths(s) >= 72 && s.company.retentionConfirmed) {
+    if (PLAN_FOLLOWUPS[eventId] || LATER_LIFE_PLANS[eventId]) step = 36;
+    else if (['GR002','GR003','OR001','OR002','LF002','LC104'].includes(eventId)) step = 24;
+  }
   if (OPERATING_DECISIONS[eventId]) step = 36;
   const toFinalPeriod = (LIFE_END_AGE - 3) * 12 - phase2AgeMonths(s);
   if (s.company && toFinalPeriod > 0) step = Math.min(step, toFinalPeriod);
-  if (CALLBACKS[eventId] || BREAKS[eventId] || SATIRE_EVENTS[eventId] || PRESSURE_EVENTS[eventId]) step = Math.min(step, s.company ? 6 : 3);
+  if (CALLBACKS[eventId] || BREAKS[eventId] || SATIRE_EVENTS[eventId] || PRESSURE_EVENTS[eventId]) step = Math.min(step, s.company ? (ventureMonths(s) >= 72 ? 18 : 9) : 3);
   if (s.company && !s.company.listed && s.months < buyerMonth(s) && s.company.retentionConfirmed) step = Math.min(step, buyerMonth(s) - s.months);
   if (s.company && !s.company.retentionConfirmed && ventureMonths(s) < 8) {
     step = Math.min(step, 8 - ventureMonths(s));
   }
-  if (choice.id.startsWith('GR005-')) step = Math.max(1, Math.min(step, 3, 12 - recentOperatingMonths(s)));
+  if (eventId === 'GR005') {
+    // Leave the final month for a real choice, even after a truncated contract.
+    const remaining = LIFE_END_AGE * 12 - phase2AgeMonths(s) - 1;
+    step = Math.max(1, Math.min(step, 3, remaining, operatingWindow(s) - recentOperatingMonths(s)));
+  }
   if (choice.id.startsWith('PF001-')) step = 1;
   if (choice.id.startsWith('RK')) step = Math.min(step, RECOVERY_DATA.settings.recoveryMonths);
   const immediate = !elapsed || choice.capital || phase2CareerChange(choice) ||
