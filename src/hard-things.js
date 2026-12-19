@@ -26,6 +26,8 @@ function hardThingEventId(s, fallback, needsCash) {
     HT003: cofounder === 'active',
     HT004: outsideShareholders,
     HT008: Boolean(s.company.ipoPrepared),
+    // A tender is a property of this venture. Repeated scheduling cannot reroll it.
+    HT011: recoveryRoll(s, s.company.foundedAt ?? 0, 'open-tender') < 46,
     HT013: outsideShareholders,
     HT018: outsideShareholders,
   };
@@ -64,10 +66,14 @@ function hardThingEventId(s, fallback, needsCash) {
 
   const priorCustomer = latestCustomerStrategy(history);
   if (fallback === 'RK001') {
+    // A failed bid cannot lead to a major client taking the contract in-house.
+    if (priorCustomer?.grade) return null;
     const concentrated = RECOVERY_DATA.triggers.concentrate.includes(priorCustomer?.choiceId);
     return concentrated ? anchor('HT010') : null;
   }
 
+  if (priorCustomer?.customerRenewed && s.months - priorCustomer.month >= 12 &&
+      s.months - priorCustomer.month < 24 && ventureFacts(s).largeOrder && anchor('HT010')) return 'HT010';
   if (draw('hard-things') >= settings.routineChance) return null;
   const expansion = has('CO003-C01', 'GR002-C01', 'GR003-C01', 'OR001-C01', 'OR001-C02');
   const eligible = {
@@ -83,7 +89,12 @@ function hardThingEventId(s, fallback, needsCash) {
 function hardThingChoice(s, event, choice, selectedOutcome) {
   const { settings, effects } = HARD_THINGS_DATA;
   const { company } = s;
-  const chance = settings.baseOutcomeChance + settings.historyBonus * hardThingContext(s, event);
+  const tender = choice.id.startsWith('HT011-');
+  const experience = hardThingContext(s, event);
+  const chance = tender
+    ? choice.id.endsWith('C01') ? 48 + (phase2Employees(company) > 0 ? 12 : 0) - experience * 6
+      : 59 + experience * 16
+    : settings.baseOutcomeChance + settings.historyBonus * experience;
   const outcome = selectedOutcome ?? choice.outcomes[recoveryRoll(s, s.months, choice.id) < chance ? 0 : 1];
   const { effect } = outcome;
   const profile = effects[effect];

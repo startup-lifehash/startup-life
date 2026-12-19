@@ -374,22 +374,33 @@ button.primary {
   }
 }
 .brief-result {
-  margin-bottom: 10px;
-  padding: 7px 10px;
-  border: 1px solid #ad96b8;
-  border-radius: 3px;
-  background: #493b5f;
-  font-size: .78rem;
+  --result-color: #ffd080;
+  margin: 0 0 12px;
+  padding: 10px 12px 8px;
+  color: #fff6e6;
+  background: #342c4a;
+  border: 2px solid #9579ad;
+  border-left: 5px solid var(--result-color);
+  border-radius: 5px;
+  box-shadow: 0 3px 0 #201b35;
+  overflow-wrap: anywhere;
 }
-.brief-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 7px;
-  color: var(--muted);
-}
-.brief-result .changes { margin-top: 4px; }
+.brief-header { display: flex; gap: 8px; align-items: center; line-height: 1.35; color: var(--result-color); }
+.brief-header strong { font-size: 1.09rem; letter-spacing: .02em; }
+.brief-header span { flex: none; padding: 3px 6px; background: var(--result-color); color: #292038; font-weight: 900; font-size: .76rem; }
+.brief-result p { margin: 6px 0 0; font-size: 1rem; line-height: 1.55; }
+.brief-result small { display: block; margin-top: 5px; font-size: .76rem; color: #dfcfe9; text-align: right; }
+.brief-result .changes { margin-top: 5px; }
 .brief-result .chip { padding: 1px 5px; }
+.result-facts { display: flex; gap: 4px 10px; flex-wrap: wrap; margin-top: 6px; }
+.phase2-milestone .result-facts { --result-color: currentColor; }
+.result-facts span { font-size: .86rem; font-weight: 700; color: var(--result-color); }
+.brief-result[data-tone="great"] { background: #463242; border-color: #ffc757; --result-color: #ffdc7c; }
+.brief-result[data-tone="bad"] { background: #492538; border-color: #ff907c; --result-color: #ffad94; }
+@media (prefers-reduced-motion: no-preference) {
+  .brief-result:not([data-tone="normal"]) .brief-header { animation: result-arrival .34s steps(4,end); }
+  @keyframes result-arrival { from { transform: translateY(5px); filter: brightness(1.6); } to { transform: none; filter: none; } }
+}
 .options { display: grid; gap: 8px; margin-top: 11px; }
 .option {
   display: grid;

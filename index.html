@@ -5,27 +5,29 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=decisions39">
-  <script src="src/starting-profiles.js?v=decisions39"></script>
-  <script src="src/character-events.js?v=decisions39"></script>
-  <script src="src/phase2-data.js?v=decisions39"></script>
-  <script src="src/growth-data.js?v=decisions39"></script>
-  <script src="src/outcome-data.js?v=decisions39"></script>
-  <script src="src/listing-data.js?v=decisions39"></script>
-  <script src="src/retirement-data.js?v=decisions39"></script>
-  <script src="src/recovery-data.js?v=decisions39"></script>
-  <script src="src/variety-data.js?v=decisions39"></script>
-  <script src="src/hard-things-data.js?v=decisions39"></script>
-  <script src="src/hard-things.js?v=decisions39"></script>
-  <script src="src/career-life-data.js?v=decisions39"></script>
-  <script src="src/career-life.js?v=decisions39"></script>
-  <script src="src/pressure-data.js?v=decisions39"></script>
-  <script src="src/scale-events.js?v=decisions39"></script>
-  <script src="src/life-ending.js?v=decisions39"></script>
-  <script src="src/satire-events.js?v=decisions39"></script>
-  <script src="src/venture.js?v=decisions39"></script>
-  <script src="src/phase2.js?v=decisions39"></script>
-  <script src="src/phase2-view.js?v=decisions39"></script>
+  <link rel="stylesheet" href="ui.css?v=results40">
+  <script src="src/starting-profiles.js?v=results40"></script>
+  <script src="src/character-events.js?v=results40"></script>
+  <script src="src/phase2-data.js?v=results40"></script>
+  <script src="src/growth-data.js?v=results40"></script>
+  <script src="src/outcome-data.js?v=results40"></script>
+  <script src="src/listing-data.js?v=results40"></script>
+  <script src="src/retirement-data.js?v=results40"></script>
+  <script src="src/recovery-data.js?v=results40"></script>
+  <script src="src/variety-data.js?v=results40"></script>
+  <script src="src/hard-things-data.js?v=results40"></script>
+  <script src="src/hard-things.js?v=results40"></script>
+  <script src="src/career-life-data.js?v=results40"></script>
+  <script src="src/career-life.js?v=results40"></script>
+  <script src="src/pressure-data.js?v=results40"></script>
+  <script src="src/scale-events.js?v=results40"></script>
+  <script src="src/life-ending.js?v=results40"></script>
+  <script src="src/satire-events.js?v=results40"></script>
+  <script src="src/decisions.js?v=results40"></script>
+  <script src="src/venture.js?v=results40"></script>
+  <script src="src/phase2.js?v=results40"></script>
+  <script src="src/result-view.js?v=results40"></script>
+  <script src="src/phase2-view.js?v=results40"></script>
 </head>
 <body>
 <div class="wrap">
@@ -103,7 +105,7 @@ function profile(seed) {
 function eligible(s,e){if(s.career!==e.career_conditions||s.history.some(h=>h.event===e.event_id))return false;const f=s.flags;switch(e.other_conditions){case null:case '':return true;case 'flag.startup_interest=true':return !!f.startup_interest;case 'avatar=woman AND flag.startup_interest=true':return avatarId(s)==='woman'&&!!f.startup_interest;case 'flag.cofounder_agreed=true OR flag.cofounder_unaligned=true':return !!(f.cofounder_agreed||f.cofounder_unaligned);case 'student_months>=9':return s.months>=9;case 'flag.paid_pilot=true AND (flag.job_large=true OR flag.job_startup=true)':return !!(f.paid_pilot&&s.history.some(h=>['ST001-C01-O01','ST001-C02-O01','ST002-C02-O01'].includes(h.outcome)));default:throw Error('未対応条件: '+e.other_conditions)}}
 function nextEvent(s){if(s.career!=='STUDENT'){s.screen='ending';s.pending=null;return}let list=DATA.Events.filter(e=>eligible(s,e));if(!list.length){s.months=Math.max(s.months,9);list=DATA.Events.filter(e=>eligible(s,e))}if(!list.length)throw Error('進路イベントが存在しません');let p=Math.max(...list.map(e=>eventPriority(s,e)));s.pending=weighted(s,list.filter(e=>eventPriority(s,e)===p),'weight').event_id;s.screen='event';s.result=null}
 function choicesFor(id){return DATA.Choices.filter(c=>c.event_id===id).sort((a,b)=>a.display_order-b.display_order)}
-function choose(s,id){if(s.screen!=='event')return;let c=choicesFor(s.pending).find(x=>x.choice_id===id);if(!c)throw Error('不正な選択');const o=weighted(s,DATA.Outcomes.filter(x=>x.choice_id===id),'base_weight');const changes=[];for(const ef of DATA.Effects.filter(ef=>ef.outcome_id===o.outcome_id)){let k=ef.target_field;if(k==='company.stage'){s.company={stage:ef.value};changes.push({name:labels[k],value:'事業検証'});continue}if(!(k in s.stats))throw Error('不明な指標 '+k);let old=s.stats[k],value=ef.operation==='add'?old+ef.value:ef.value;if(k==='happiness')value=happinessValue(value);s.stats[k]=value;if(value!==old)changes.push({name:labels[k],value:value-old,money:k==='cash'})}for(const flag of (o.set_flags||'').split(',').filter(Boolean))s.flags[flag]=true;for(const flag of (o.clear_flags||'').split(',').filter(Boolean))delete s.flags[flag];if(s.flags.solo_validation||s.flags.startup_paused){delete s.flags.cofounder_agreed;delete s.flags.cofounder_unaligned}let start=s.months;s.months=Math.min(9,s.months+o.elapsed_months);if(o.career_transition){s.career=o.career_transition;s.studentStatus=s.flags.student_leave?'休学':'卒業予定';if(s.career==='EMPLOYEE')s.employer=s.flags.employer_large?'大手・外資系企業':s.flags.employer_startup?'スタートアップ':s.flags.job_large&&s.flags.job_startup?'就職先未確定':s.flags.job_large?'大手・外資系企業':'スタートアップ';if(s.career==='FOUNDER'&&!s.company)s.company={stage:'IDEA'}}s.result={event:s.pending,choice:c.label,text:o.result_text,changes,elapsed:s.months-start,outcome:o.outcome_id,month:start};s.history.push(clone(s.result));s.screen='result';s.pending=null}
+function choose(s,id){if(s.screen!=='event')return;let c=choicesFor(s.pending).find(x=>x.choice_id===id);if(!c)throw Error('不正な選択');const o=weighted(s,DATA.Outcomes.filter(x=>x.choice_id===id),'base_weight');const changes=[];for(const ef of DATA.Effects.filter(ef=>ef.outcome_id===o.outcome_id)){let k=ef.target_field;if(k==='company.stage'){s.company={stage:ef.value};changes.push({name:labels[k],value:'事業検証'});continue}if(!(k in s.stats))throw Error('不明な指標 '+k);let old=s.stats[k],value=ef.operation==='add'?old+ef.value:ef.value;if(k==='happiness')value=happinessValue(value);s.stats[k]=value;if(value!==old)changes.push({name:labels[k],value:value-old,money:k==='cash'})}for(const flag of (o.set_flags||'').split(',').filter(Boolean))s.flags[flag]=true;for(const flag of (o.clear_flags||'').split(',').filter(Boolean))delete s.flags[flag];if(s.flags.solo_validation||s.flags.startup_paused){delete s.flags.cofounder_agreed;delete s.flags.cofounder_unaligned}let start=s.months;s.months=Math.min(9,s.months+o.elapsed_months);if(o.career_transition){s.career=o.career_transition;s.studentStatus=s.flags.student_leave?'休学':'卒業予定';if(s.career==='EMPLOYEE')s.employer=s.flags.employer_large?'大手・外資系企業':s.flags.employer_startup?'スタートアップ':s.flags.job_large&&s.flags.job_startup?'就職先未確定':s.flags.job_large?'大手・外資系企業':'スタートアップ';if(s.career==='FOUNDER'&&!s.company)s.company={stage:'IDEA'}}s.result={event:s.pending,choice:c.label,text:o.result_text,changes,elapsed:s.months-start,outcome:o.outcome_id,month:start};if(s.pending==='ST006') Object.assign(s.result,familyDecision(s,id,changes));s.history.push(clone(s.result));s.screen='result';s.pending=null}
 function validate(){for(const [name,key] of [['Events','event_id'],['Choices','choice_id'],['Outcomes','outcome_id'],['Effects','effect_id']]){const ids=DATA[name].map(r=>r[key]);if(new Set(ids).size!==ids.length)throw Error('ID重複 '+name)}for(const e of DATA.Events)if(!choicesFor(e.event_id).length)throw Error('選択なし');for(const c of DATA.Choices)if(!eventMap.has(c.event_id)||!DATA.Outcomes.some(o=>o.choice_id===c.choice_id))throw Error('参照エラー');for(const o of DATA.Outcomes)if(!DATA.Choices.some(c=>c.choice_id===o.choice_id)||o.base_weight<=0||o.elapsed_months<0)throw Error('結果エラー');for(const e of DATA.Effects)if(!DATA.Outcomes.some(o=>o.outcome_id===e.outcome_id)||!(e.target_field in labels)||!['add','set'].includes(e.operation))throw Error('効果エラー')}
 function date(m){let n=5+m;return `${2027+Math.floor(n/12)}年${n%12+1}月`}
 function newSeed(){return typeof crypto!=='undefined'&&crypto.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]:(Date.now()>>>0)}
@@ -341,14 +343,6 @@ function cashChanges(changes) {
   </span>`).join('')}</div>`;
 }
 
-function briefResult(title, period, text, detail = '') {
-  return `<section class="brief-result" aria-label="前の選択の結果" id="brief-result">
-    <div class="brief-header"><b>${esc(title)}</b><span>${esc(period)}</span></div>
-    <p>${esc(text)}</p>
-    ${detail}
-  </section>`;
-}
-
 function recruitingMilestone(entry) {
   return milestoneEvents.has(entry.event) || entry.outcome === 'ST007-C01-O01';
 }
@@ -378,7 +372,9 @@ function milestoneContext(s, eventId) {
     }
     if (s.flags.founder_adviser) notes.push('友人は就職し、相談役として残る。');
     if (s.history.some(entry => entry.outcome === 'ST008-C02-O01')) notes.push('友人とは別々の道を選んだ。');
-    if (s.history.some(entry => entry.outcome === 'ST006-C03-O01')) notes.push('進路は自分で決めると親に伝えた。売上が立ったら一度だけ電話してみよう。');
+    const family = s.history.find(e => e.event === 'ST006');
+    if (family?.offer === 'intro') notes.push('親がつないでくれた商談は、法人で売上が立ったら動き出す。');
+    if (family?.offer === 'housing') notes.push('起業時には半年だけ住居費を親に頼める。');
     if (s.history.some(entry => entry.outcome === 'ST006-C02-O01')) notes.push('親に「まずは就職する」と話した。進路の返事は、まだ自分で決められる。');
     return notes.join(' ');
   }
@@ -434,8 +430,7 @@ function renderEvent(s, employmentOnly = false) {
   const title = employmentOnly ? '勤務先を選ぶ' : continuingStartup ? '事業の続け方' : e.title;
   const label = result ? '選択の結果' : milestoneEvents.has(e.event_id) ? '進路の節目' : 'イベント';
   app.innerHTML = `${hud(s)}
-    ${showBrief ? briefResult(`${eventMap.get(previous.event).title}の結果`,
-      previous.elapsed ? `${previous.elapsed}カ月経過` : '時間経過なし', previous.text, cashChanges(previous.changes)) : ''}
+    ${showBrief ? studentRecap(previous) : ''}
     <section class="panel event${result ? ' event--result' : ''}">
       ${result ? '' : recruitingScene(s, e)}
       ${milestone ? milestoneBanner(outcome === 'ST007-C01-O01' ? '初めての売上' : choice,

@@ -129,7 +129,7 @@ function phase2EventView(s, hasRecap) {
   ].filter(Boolean);
   const support = benefits.length ? `<p class="milestone-context">${benefits.join(' ／ ')}</p>` : '';
   const familySupport = s.company?.familyHousingOffered && s.company.foundedAt === s.months && event.id === 'FD003'
-    ? '<p class="milestone-context">「半年だけなら家にいていい」親に話した計画が、当面の住居費の支えになった。</p>' : '';
+    ? '<p class="milestone-context">親に見せた収支表が効いた。半年だけ住居費を頼める。</p>' : '';
   const board = s.company?.investorBoardSeat && event.id === 'SA008'
     ? '<p class="milestone-context">シードの契約で指名権を渡した取締役が、今回の議案を持ち込んだ。</p>' : '';
   const founding = event.id === 'FD003' && s.company.foundedAt === s.months;
@@ -145,6 +145,7 @@ function phase2EventView(s, hasRecap) {
     : '学生時代に役割を決めた友人も、共同創業者として加わった。');
   if (founding && s.company.maintenance) links.push('前職の保守契約は初回分が入金済み。次の発注はまだだ。');
   if (founding && s.phase2.history.at(-1)?.eventId === 'SU011') links.push('前職の最終給与と、会社の入金は別の話だ。');
+  if (event.id === 'WK001' && s.history.some(e => e.offer === 'job')) links.push('親に入社を報告した。「これで安心ね」。独立までの予定表はまだ見せていない。');
   const context = links.map(line => `<p class="milestone-context">${esc(line)}</p>`).join('');
   const notes = `${context}${support}${familySupport}${board}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。退職を選ぶと、そのまま法人を設立します。</p>` : ''}
     ${s.phase2.livingAdvance ? `<p class="milestone-context">生活費の翌月払い ${phase2Money(s.phase2.livingAdvance)}（純資産に反映済み）</p>` : ''}
@@ -196,9 +197,11 @@ function phase2ResultView(s) {
   const milestone = phase2Milestone(entry);
   const elapsedMonths = entry.elapsedMonths ?? 1;
   return `<section class="panel phase2-panel${milestone ? ' phase2-milestone' : ''}">
-    ${milestone ? milestoneBanner(milestone, entry.company?.closing || ['RK001', 'RK002'].includes(entry.eventId) || entry.hardThingEffect && entry.eventOutcome === 'loss') : '<h2 tabindex="-1">選択の結果</h2>'}
+    ${milestone ? milestoneBanner(milestone, entry.company?.closing || entry.eventId === 'HT001' || entry.hardThingEffect && entry.eventOutcome === 'loss') : '<h2 tabindex="-1">選択の結果</h2>'}
     <p class="meta">${elapsedMonths ? phase2Duration(elapsedMonths) + '経過・' : ''}${esc(choice.label)}</p>
+    ${entry.headline ? `<strong>${esc(entry.headline)}</strong>` : ''}
     <p>${esc(choice.result)}</p>
+    ${entry.grade ? resultFacts([companyCashFact(entry.company.before, entry.company.after), moodFact(entry.change?.delta)]) : ''}
     ${elapsedMonths ? phase2Highlights(entry) : ''}
     <div class="actions">${btn('先へ進む', 'primary')}</div>
   </section>`;
@@ -306,9 +309,7 @@ function renderPhase2(s) {
     <span>${phase2CareerTime(s)}</span></div>
     ${phase2Accounts(s)}`;
   app.innerHTML = `${status}
-    ${showRecap && !finalScreen ? briefResult(eventScreen ? `${phase2Duration(s.months - previous.month + (previous.elapsedMonths ?? 1))}後` : '最後の選択の結果',
-      date(s.months), recordedPhase2Choice(previous).result +
-        (s.months > previous.month ? ' その後、同じ条件で' + phase2Duration(s.months - previous.month) + '営業した。' : ''), phase2Highlights(previous)) : ''}
+    ${showRecap && !finalScreen ? companyRecap(s, previous) : ''}
     ${investorMeeting ? investorMeetingView(s)
       : eventScreen ? phase2EventView(s, showRecap) : resultScreen ? phase2ResultView(s) : phase2CompleteView(s, showRecap)}
     ${finalScreen ? '' : experiencePanel(experiences(s))}`;
