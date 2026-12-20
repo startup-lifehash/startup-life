@@ -233,3 +233,15 @@ function contractAftermath(s, event) {
   }
   return event;
 }
+
+// Fulfilment follows the outcome, not the button position. Ease gains near
+// the top of the scale, with a little protection against prolonged burnout.
+function decisionHappiness(previous, choice, strain) {
+  const workload = ['CO001-C01','CO003-C01','GR002-C01','GR003-C01','GR004-C01'].includes(choice.id);
+  const achieved = choice.grade === 'breakthrough' || choice.outcome === 'win';
+  const sustainable = ['GR002-C02','LP001-C01'].includes(choice.id);
+  let change = (choice.delta ?? 0) + (workload ? (achieved ? 3 : -5) : sustainable ? 2 : 0) - strain;
+  if (change > 0 && previous >= 75) change = Math.round(change * (previous>=90 ? .25 : .55));
+  if (change < 0 && previous < 20) change = Math.round(change * .6);
+  return happinessValue(previous + change);
+}

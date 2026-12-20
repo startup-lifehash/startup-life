@@ -144,6 +144,10 @@ function paintFounder(ctx, {avatar,stage,mood}, x=0, y=0, size=36) {
 function endingArtwork(title, fallback) {
   const scenes = {
     ...Object.fromEntries(Object.values(REWARD_ENDINGS).map(([name,,art])=>[name,art])),
+    '上場祝いは二次会から':'PL003','残ったのは予約だけ':'PL003','最後の決裁は私だけで':'PL003',
+    '負けた相手が味方になった':'PL003','買い物上手の授業料':'EX001','同窓会の肩書きは作家':'PL003',
+    '元相棒から星ひとつ':'first-person/ST004','今度は印税が入る':'first-person/ST002',
+    '電話に出たら、もう朝だった':'LF002','今度の相棒は留守電':'LF002',
     '土曜の電話は釣りの誘い':'LF002','二度目の創業記念日':'PL003','会社は小さく、休みは長く':'PL007','二人で頼んだ一番高いコース':'PL003',
     '親へのプレゼン、最終回':'first-person/ST006','二人分の鍵、その後':'PL010','写真の外の応援団':'PL009','いちばん高いキャンセル料':'PL007','最後の未決議事項':'PL004',
     '運動会の常連':'PL009','社長の帰宅時間':'PL006','自宅から会社を追い出した':'PL010',

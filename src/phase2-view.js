@@ -106,6 +106,15 @@ function phase2EventView(s) {
   let pendingOffer = false;
   let needsPersonalFunds = s.company && (event.id === 'HT014' || event.choices.some(choice => choice.capital > 0));
   const hardThing = HARD_THINGS_DATA.events[event.id];
+  if (s.company?.debt > 0 && (event.id==='HT006' || event.choices.some(c=>c.action==='sell'))) {
+    terms.push('会社の借入 ' + phase2LargeMoney(s.company.debt) + ' を差し引いた提示額');
+  }
+  if (event.id === 'HT006') {
+    const quote = saleTerms(s.company);
+    terms.push('全株式 ' + phase2LargeMoney(quote.equityValue),
+      '優先分配 ' + phase2LargeMoney(quote.preferredPayment ?? 0),
+      '本人受取見込 ' + phase2LargeMoney(quote.proceeds));
+  }
   const options = event.choices.map(choice => {
     if (hardThing) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
     const { company, reason } = phase2Statement(s, choice.outcomes && !CAREER_LIFE_DATA.events[event.id] ? choice : resolvedPhase2Choice(s, event, choice));
@@ -118,7 +127,8 @@ function phase2EventView(s) {
     if (choice.action === 'prepare_ipo') terms.push('上場審査の監査費 ' + phase2LargeMoney(auditFee(s.company)));
     if (company?.sale && !reason) {
       const subject = { 'EX003-C01': '統合案', 'EX003-C02': '存続案' }[choice.id] ?? '全株式の買取額';
-      terms.push(subject + ' ' + phase2LargeMoney(company.sale.equityValue));
+      terms.push(subject + ' ' + phase2LargeMoney(company.sale.equityValue) +
+        '（本人 ' + phase2LargeMoney(company.sale.proceeds) + '）');
     }
     return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled title="' + esc(reason) + '"' : ''}>
       <span>${esc(label)}</span>

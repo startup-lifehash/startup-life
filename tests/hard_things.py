@@ -102,7 +102,7 @@ def check_hard_things(page):
       startPhase2(s);
       s.stats.cash = 700;
       s.company = {
-        cash: 500, monthlyRevenue: 80, monthlyExpense: 62, lastFounderPay: 12,
+        cash: 5000, monthlyRevenue: 80, monthlyExpense: 62, lastFounderPay: 12,
         stage: 'GROWTH', seedFunded: true, retentionConfirmed: true, ownershipPct: 60,
         debt: 0, liquidationPreference: 6000,
       };
@@ -123,11 +123,11 @@ def check_hard_things(page):
       const guarantee = rows.find(company => company.personalGuarantee);
       return { count: rows.length, sale: sale.sale, guarantee, ownership: sale.ownershipBefore };
     }""")
-    assert rows["count"] == 74
+    assert rows["count"] == 76
     assert rows["sale"]["preferredPayment"] == 6000
     assert rows["sale"]["proceeds"] == (rows["sale"]["equityValue"] - rows["sale"]["preferredPayment"]) * rows["ownership"] / 100
     assert rows["guarantee"]["personalGuarantee"] == rows["guarantee"]["debtAfter"] > 0
-    print("OK 37選択肢 × 2結果が到達可能。優先分配と個人保証の会計を確認")
+    print("OK 38選択肢 × 2結果が到達可能。優先分配と個人保証の会計を確認")
 
     chain = page.evaluate("""() => {
       const make = seed => {

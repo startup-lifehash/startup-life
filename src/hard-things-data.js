@@ -15,8 +15,7 @@ const HARD_THINGS_DATA = {
     "optionDilution": 5,
     "standardPreferenceMultiple": 1,
     "strictPreferenceMultiple": 2,
-    "renegotiatedPreferenceRatio": 40,
-    "distressedSalePremium": 400
+    "renegotiatedPreferenceRatio": 40
   },
   "events": {
     "HT001": {
@@ -263,7 +262,7 @@ const HARD_THINGS_DATA = {
       "category": "投資家・株主",
       "gate": "preference",
       "title": "会社を売ったら、私にいくら？",
-      "text": "買収の話が来た。資金繰りに困ったときの契約で、売却代金はまず投資家へ。残りを持株比率で分ける。もう友人が「今夜はおごりだね」と店を押さえた。",
+      "text": "以前の契約で、売却代金はまず投資家へ。残りを持分で分ける。友人はもう「今夜はおごりだね」と店を押さえた。",
       "helps": [
         "OR001-C01",
         "OR002-C02"
@@ -275,7 +274,7 @@ const HARD_THINGS_DATA = {
       "choices": [
         {
           "id": "HT006-C01",
-          "label": "配分を受け入れ事業を残す",
+          "label": "今の条件で会社を売る",
           "outcomes": [
             {
               "outcome": "win",
@@ -302,6 +301,22 @@ const HARD_THINGS_DATA = {
               "outcome": "loss",
               "result": "投資家が譲らず、買い手も撤退。売却は白紙に。店の予約だけがキャンセル不可だった。",
               "effect": "loseOffer"
+            }
+          ]
+        },
+        {
+          "id": "HT006-C03",
+          "label": "売らずに経営を続ける",
+          "outcomes": [
+            {
+              "outcome": "win",
+              "result": "買収を断った。投資家も続投に賛成。友人が店を予約し直した。今度は割り勘だ。",
+              "effect": "stay"
+            },
+            {
+              "outcome": "loss",
+              "result": "売却を断った。投資家から来期の計画を求められた。提出期限は今夜の予約時刻だ。",
+              "effect": "stayLate"
             }
           ]
         }
@@ -934,6 +949,8 @@ const HARD_THINGS_DATA = {
       "oneOff": 0,
       "delta": -3
     },
+    "stay": { "revenue": 1, "expense": 1, "oneOff": 0, "delta": 4 },
+    "stayLate": { "revenue": 1, "expense": 1, "oneOff": 0, "delta": -4 },
     "offer": {
       "revenue": 0.93,
       "expense": 0.88,

@@ -701,8 +701,8 @@ function measure() {
     const terminal = {company:{closing:true, founderPayout:0}};
     const sale = {eventId:'EX001', company:{sale:{proceeds:20000, equityValue:30000}}};
     const ipo = {company:{round:'ipo'}};
-    function story(reason, history, {share=90, employees=2, valuation=10000, cash=200, debt=0, bank=100, loan=0, revenue=20}={}) {
-      const s = {history:[], stats:{cash, debt, happiness:64}, phase2:{history,
+    function story(reason, history, {share=90, employees=2, valuation=10000, cash=200, debt=0, bank=100, loan=0, revenue=20, happiness=64}={}) {
+      const s = {history:[], stats:{cash, debt, happiness}, phase2:{history,
         ending:{reason, company:{employees, share, valuation}}}, company:{cash:bank, debt:loan, monthlyRevenue:revenue, monthlyExpense:10}};
       const before = JSON.stringify(s);
       const [title, line] = endingCopy(s);
@@ -710,6 +710,10 @@ function measure() {
       assert.ok(line && !/成功|失敗|undefined|NaN/.test(title + line), title);
       return title;
     }
+    const walkout={eventId:'HT007',company:{employeesBefore:12,employees:6}};
+    assert.equal(story('ipo',[walkout,ipo]),'上場祝いは二次会から');
+    assert.equal(story('ipo',[walkout,ipo],{happiness:10}),'鐘の音より通知音');
+    assert.notEqual(story('ipo',[walkout,terminal,ipo]),'上場祝いは二次会から');
     assert.equal(story('sale',[family,sale]),'父、今日からエンジェル投資家');
     assert.notEqual(story('sale',[family,terminal,sale]),'父、今日からエンジェル投資家');
     assert.equal(story('sale',[{choiceId:'NW003-C01',eventOutcome:'loss'},sale]),'友情の分母');
@@ -753,7 +757,7 @@ function measure() {
     assert.equal(story('sale',[{...sale,choiceId:'EX004-C02'}]),'鐘の代わりにサインを');
     const zero = {company:{sale:{proceeds:0,originalProceeds:0,equityValue:500}}};
     assert.equal(story('sale',[family,trip,zero]),'お祝いだけが届いた日');
-    assert.equal(story('sale',[{...zero,eventId:'HT006',hardThingEffect:'saleDeal'}]),'最後まで銀行が先だった');
+    assert.equal(story('sale',[{...zero,eventId:'HT006',hardThingEffect:'saleDeal'}]),'交渉成立、取り分はゼロ');
     assert.equal(story('sale',[family,{company:{sale:{proceeds:50,preferredPayment:800,equityValue:1000}}}]),'友人が見た額、私が見た額');
     assert.equal(story('ipo',[ipo],{share:20}),'実家が物言う株主に');
     assert.equal(story('age',[job],{employees:150}),'社長の昼休みは予約制');
@@ -828,6 +832,31 @@ function measure() {
         monthlyRevenue:1200,monthlyExpense:600,retentionConfirmed:true});
       return s;
     }
+    // A past rescue determines priority, not the price of a much larger business.
+    const seller=companyAt(38,'series-c');
+    Object.assign(seller.company,{cash:690190.75,debt:0,monthlyRevenue:19800,monthlyExpense:25900,
+      valuation:2500000,employees:360,ownershipPct:39.56,liquidationPreference:3000,
+      stage:'GROWTH',seriesAFunded:true,foundedAt:seller.months-180});
+    const quote=saleTerms(seller.company);
+    assert.equal(quote.equityValue,927790.75);
+    assert.equal(quote.proceeds,phase2Round((927790.75-3000)*.3956));
+    assert.equal(saleTerms(seller.company,1,40).equityValue,quote.equityValue);
+    assert.equal(saleTerms(seller.company,1,40).preferredPayment,1200);
+    assert.equal(saleTerms({...seller.company,debt:1000},.8).equityValue,690190.75-1000+19800*12*.8);
+    const offer = {id:'HT006',...phase2EventById('HT006')};
+    const decline = offer.choices.find(c=>c.id==='HT006-C03');
+    for (const outcome of decline.outcomes) {
+      const answer=hardThingChoice(seller,offer,decline,outcome);
+      assert.ok(answer.deferredSale);
+      const statement=phase2Statement(seller,answer);
+      assert.ok(!statement.reason && !statement.company.sale);
+      assert.equal(statement.company.ownershipAfter,seller.company.ownershipPct);
+    }
+    seller.phase2.history.push({eventId:'OR001',month:seller.months-24},
+      {eventId:'HT006',month:seller.months-11,deferredSale:true});
+    assert.equal(outcomeEventId(seller),null);
+    seller.months++;
+    assert.equal(outcomeEventId(seller),'EX001');
     const testPath=companyAt(24);
     testPath.company.employees=0;
     testPath.company.retentionConfirmed=false;

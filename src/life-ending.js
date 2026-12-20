@@ -124,6 +124,48 @@ function privateEpilogue(history, opening) {
   return null;
 }
 
+// Only the venture being settled can supply a business anecdote.
+// A founder's home life and the cost of taking the risk travel with them.
+function ventureEpilogue(s, ending, venture) {
+  const {reason,company}=ending;
+  const has=id=>venture.some(e=>e.eventId===id);
+  const bought=venture.find(e=>e.choiceId==='MA001-C01');
+  const walked=venture.find(e=>e.eventId==='HT007' && e.company?.employeesBefore>e.company?.employees);
+  const mood=s.stats.happiness;
+  if (reason==='ipo') {
+    if (walked && mood<25) return ['鐘の音より通知音',
+      '上場の鐘を鳴らした。あの日、一斉に辞めた社員たちから一斉に「おめでとう」。通知音を切る手が震えた。'];
+    if (mood<20) return ['上場初日の退職相談',
+      '上場の鐘を鳴らした足で、人事に「ちょっと相談が」。会議室を予約したら、件名が「社長の引き留め」だった。'];
+    if (walked) return ['上場祝いは二次会から',
+      '上場パーティーに、あのとき一斉に辞めた面々から招待状が届いた。向こうも同じ店を押さえていた。'];
+    if (has('HT016')) return ['今度は解禁時間どおり',
+      '情報漏えいを教えてくれた記者から、上場祝いの電話。「今回は御社の発表で知りました」'];
+  }
+  if (reason==='sale' && mood<20) return ['最初に替えたのは電話番号',
+    '会社を売った。携帯ショップで新しい番号をもらった。教えたい人の名前が、三人しか浮かばなかった。'];
+  if (reason==='sale' && bought) return ['買った会社ごと売りました',
+    'かつて競合の事業を買い取った私が、今度は会社を売った。引き継ぎ資料は当時のもの。買い手の欄から自分の名前を切り取って、売り手に貼った。'];
+  if (reason==='age') {
+    if (mood<20 && has('LF002')) return ['電話に出たら、もう朝だった',
+      '誕生日の朝、携帯の電源を切った。壊れていないか確かめるために、三分で入れ直した。'];
+    if (bought && bought.eventOutcome==='win' && company?.employees>=3) return ['負けた相手が味方になった',
+      'あの日、競合から来た三人と創業当時の話をした。私が徹夜で作った機能を、一番よく褒めてくれたのは元の敵だった。'];
+    if (bought && bought.eventOutcome==='loss') return ['買い物上手の授業料',
+      '三人分の給料と、半分の契約を引き継いだ。今でも「直近の売上」と聞くと、何月の話か先に確かめる。'];
+    const book=venture.some(e=>e.choiceId==='LY012-C02' && e.eventOutcome==='win');
+    if (book && mood>=65 && has('HT001')) return ['元相棒から星ひとつ',
+      '入門書に初めて低評価がついた。「共同創業者の貢献に触れていない」。あの人、読んでくれたんだ。'];
+    if (book && mood>=65 && has('HT011')) return ['今度は印税が入る',
+      '昔は提案書を競合に回された。今度は私の入門書が競合の研修に採用された。人数分、買ってくれた。'];
+    if (book && mood>=65 && has('PL003')) return ['同窓会の肩書きは作家',
+      '社長になっても誰も連絡をくれなかった。入門書を出したら、同級生から献本のお願いが十件来た。'];
+    if (mood>=90 && has('HT001') && company?.employees===0) return ['今度の相棒は留守電',
+      '相棒と客を取り合った私が、今は一人で会社を回す。留守電は客の名前と番号を必ず残してくれる。'];
+  }
+  return null;
+}
+
 function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending)) {
   const entry = s.phase2.history.at(-1);
   const sale = entry?.company?.sale;
@@ -134,22 +176,29 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
   if (ending.reason === 'sale' && entry?.eventId === 'HT006' && sale) {
     if (entry.hardThingEffect === 'saleDeal') {
       const before = sale.originalProceeds;
-      if (sale.proceeds <= before) return ['最後まで銀行が先だった',
-        '投資家は譲ってくれた。借金の返済が先だった。今夜の店を居酒屋に変更した。'];
+      if (sale.proceeds <= before) return ['交渉成立、取り分はゼロ',
+        '投資家は譲ってくれた。それでも私の順番まで代金は残らなかった。友人には店の予約を席だけに変えてもらった。'];
       const ratio = before > 0 ? Math.round(sale.proceeds / before * 10) / 10 : 0;
-      const gain = ratio > 1 ? '自分の取り分は' + (phase2Round(ratio * before) === sale.proceeds ? '' : '約') + ratio + '倍に。' : '自分の取り分が増えた。';
+      const gain = ratio > 1 ? '自分の取り分は' + (phase2Round(ratio * before) === sale.proceeds ? '' : '約') + ratio + '倍に。' : '自分の取り分が' + phase2LargeMoney(phase2Round(sale.proceeds-before)) + '増えた。';
       return ['最後に目覚めた営業の才能', '売値はそのまま、' + gain + '投資家が判を押しながら一言。「その交渉力、なんで営業で使わなかったの？」'];
     }
     if (entry.hardThingEffect === 'saleBreakup') return ['最後に名前が残った場所',
       'サービスは買い手の製品に吸収された。消えたはずの名前が、今夜の店の予約台帳に一つだけ残っていた。'];
+    if (sale.proceeds===0) return ['残ったのは予約だけ','サービスは残った。優先分配で売却代金は全部なくなった。友人の予約はキャンセル不可だった。'];
+    if (venture.some(e=>e.eventId==='SA008')) return ['最後の決裁は私だけで',
+      '会社を売った。経費の承認を求めてきた株主と食事へ。伝票を見て初めて、誰にも聞かずに「割り勘で」と言えた。'];
     return ['売った翌日に初課金', '取り分の再交渉はせず、サービスを残して会社を売った。ずっと無料で使っていた友人が翌日、初めて課金した。売上は買い手に入った。'];
   }
   if (ending.reason === 'sale' && sale) {
+    if (sale.equityValue===0 && entry.company.debtAfter>0) return ['会社の値段はゼロ円',
+      '借入ごと会社を引き取ってもらった。友人から「何億？」と聞かれたので、借金のほうを答えた。'];
     if (sale.proceeds === 0) return ['お祝いだけが届いた日',
       '会社は売れた。通帳を何度更新しても、増えるのは「売却おめでとう」の通知だけだった。'];
     if (sale.preferredPayment && sale.proceeds < sale.equityValue * 0.1) return ['友人が見た額、私が見た額',
       '投資家への支払いを済ませたら、自分の取り分は売値の1割未満。「売却額、すごいね」と言う友人に、電卓を渡した。'];
   }
+  const epilogue = ventureEpilogue(s,ending,venture);
+  if (epilogue) return epilogue;
   if (s.stats.happiness>=75 && (ending.reason==='ipo' || sale?.proceeds>=10000)
     && ending.company?.cofounder==='active' && !venture.some(e=>e.eventId==='HT003')) {
     return ['二人で頼んだ一番高いコース',exitSentence(ending)+' 創業した日に二人で一皿を分けた店に戻った。今日は値段を見ずに、一番高いコースを二人分頼んだ。'];
@@ -230,6 +279,8 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     return ['会社を残して、席を譲った', '救済出資の入金を確認した。次に届いた通知は「管理者権限が変更されました」。仕事が早い。'];
   }
   if (accounts?.closing && phase2GuaranteeBalance(s) > 0) {
+    if (venture.some(e=>e.eventId==='HT001')) return ['二人で始めて一人で完済へ',
+      '相棒は競合になった。会社を閉じた今、私と毎月会ってくれるのは個人保証を取った銀行の担当者だ。'];
     return ['個人保証だけ現役', '会社を閉じても、保証した借金の返済は続く。会社の電話を解約したら、銀行は携帯にかけてきた。'];
   }
   if (reason === 'bankruptcy') {
@@ -247,6 +298,12 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
       '倒産するまで持分は100％。残ったゼロ円を独り占めした。'];
     if (family && rounds.length === 1) return ['実家の臨時株主総会',
       '倒産の報告に実家へ帰った。父が出したのは、創業時の議事録とビール二本。「今日は母さんに送らなくていい」'];
+    if (!solo && venture.some(e=>e.eventId==='HT007' && e.eventOutcome==='loss')) return ['最後の全社会議',
+      '会社を畳むと伝えた。あの日まとめて退職届を出した面々から、今度はまとめて求人票が届いた。'];
+    if (venture.some(e=>e.eventId==='HT012')) return ['最後の請求書は受け取る側',
+      '三億円の賠償を求められた頃の資料を片づけた。創業時の目標は「三億円規模の案件を獲る」。紙を裏返した。'];
+    if (venture.some(e=>e.eventId==='HT013')) return ['投資家のリスク分散',
+      '倒産の報告に、大株主から「業界の未来は信じています」。競合にも出資していたことを思い出した。'];
     if (funded && !solo) return ['過去最高のアクセス数', '倒産の記事から、資金調達のプレスリリースに人が殺到した。「採用を加速します」のところが一番読まれている。'];
     return ['一番短い事業計画', '資金が尽きた。創業時には三十枚かかった事業の説明が、今では「入金より支払いが早かった」で済む。'];
   }
@@ -325,8 +382,7 @@ function endingTimeline(s) {
       result: choice.result,
     };
   }).filter(Boolean);
-  // Distribute the middle memories over the whole run. A meaningful
-  // event may beat a routine one a year closer to the target, never a decade.
+  // Keep the beginning and the end. Choose the two middle memories together.
   const selected = entries.filter(e => e.terminal || e.founding);
   const origin = s.history.find(e=>e.event==='ST003' && e.outcome==='ST003-C01-O01') ??
     s.history.find(e=>e.event==='ST006' && e.offer) ??
@@ -336,35 +392,47 @@ function endingTimeline(s) {
   if (selected.length !== 2) return student ? [student,...selected] : selected;
   const [start, end] = selected;
   if (student) selected.push(student);
-  const fractions = student ? [1/3,2/3] : [0.5,0.25,0.75];
-  for (const fraction of fractions) {
-    const target = start.age + (end.age - start.age) * fraction;
-    let best = null, score = -Infinity;
-    for (const item of entries) {
-      if (!item.result || selected.some(e => e.id === item.id || e.age === item.age)) continue;
-      const distance = Math.abs(item.age - target);
-      // Keep an early memory specific to this background when it fits.
-      const origin = ORIGIN_EVENTS[item.id] && fraction < 0.5 && distance <= 3;
-      const memory = LIFE_STORIES[item.id] || item.id==='RE001' || item.id==='PL006';
-      const value = (origin || memory ? 4 : item.weight) - distance*1.5;
-      if (value > score) { best = item; score = value; }
-    }
-    if (!best) break;
-    selected.push(best);
+  const middle = entries.filter(e => e.index>start.index && e.index<end.index &&
+    e.result && e.id!==start.id && e.id!==end.id);
+  // Credit a setback and a windfall separately. A failed negotiation is
+  // not a completed acquisition, and a resignation threat isn't a walkout.
+  for (const item of middle) {
+    const e = history[item.index], c=e.company, id=item.id;
+    const loss = e.eventOutcome==='loss' || ['loss','crisis'].includes(e.grade);
+    const win = e.eventOutcome==='win' || ['win','breakthrough'].includes(e.grade);
+    const left = (c?.employeesBefore ?? 0) - (c?.employees ?? 0);
+    const base = item.weight + (ORIGIN_EVENTS[id] || LIFE_STORIES[id] ? 3 : 0);
+    item.trouble =
+      c?.departure || c?.closing ? 17 :
+      id==='HT007' && left>0 ? 16 :
+      ['HT001','HT012','HT016'].includes(id) ? 14 :
+      id==='SA008' || id==='HT013' || e.grade==='crisis' ? 11 :
+      left>=5 || c?.guaranteedDebt>0 && id==='HT014' ? 10 :
+      loss ? 5 + base : base;
+    item.gain =
+      id==='RE001' ? 17 :
+      e.choiceId==='MA001-C01' || id==='NW003' ? 16 :
+      id==='PL006' || e.grade==='breakthrough' ? 13 :
+      c?.raised || id==='LY013' && win ? 12 :
+      c?.employeesBefore===0 && c.employees>0 ? 9 :
+      win ? 5 + base : base;
   }
-  const sorted=selected.sort((a,b)=>a.index-b.index);
-  // Preserve coverage in a long life even when a vivid event was off-centre.
-  if (student && sorted.some((e,i)=>i && e.age-sorted[i-1].age>9)) {
-    let best, score=Infinity;
-    for (const a of entries) for (const b of entries) {
-      if (a.index<=start.index || b.index<=a.index || b.index>=end.index ||
-          new Set([start.id,a.id,b.id,end.id]).size<4) continue;
+  let best=[], score=-Infinity;
+  for (let i=0;i<middle.length;i++) {
+    const a=middle[i];
+    for (const b of middle.slice(i+1)) {
+      if (a.id===b.id) continue;
       const gap=Math.max(a.age-start.age,b.age-a.age,end.age-b.age);
-      if (gap<score) { best=[student,start,a,b,end]; score=gap; }
+      const impact=Math.max(a.trouble+b.gain,b.trouble+a.gain);
+      const value=impact - Math.max(0,gap-9)*100 - gap*.25 - (a.age===b.age ? 1 : 0);
+      if (value>score) {best=[a,b];score=value;}
     }
-    if (best) return best;
   }
-  return sorted;
+  if (!best.length && middle.length) {
+    const impact=e=>Math.max(e.trouble,e.gain);
+    best=[middle.reduce((a,b)=>impact(a)>=impact(b)?a:b)];
+  }
+  return [...selected,...best].sort((a,b)=>a.index-b.index);
 }
 
 function lifeAtForty(s,venture) {

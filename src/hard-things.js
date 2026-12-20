@@ -118,11 +118,10 @@ function hardThingChoice(s, event, choice, selectedOutcome) {
     personIncome: 0, personExpense: 0, capital: 0, customerBonus: 0,
     guaranteedLoan, raise, bridgePreference,
     ...(event.id === 'HT006' && action === 'sell' ? {
-      distressedOffer: (company.liquidationPreference ?? 0) + settings.distressedSalePremium,
       preferenceRatio: effect === 'saleDeal' ? settings.renegotiatedPreferenceRatio : 100,
     } : {}),
     ...(effect === 'option' ? { equityTransfer: settings.optionDilution } : {}),
-    ...(effect === 'loseOffer' ? { deferredSale: true } : {}),
+    ...(effect === 'loseOffer' || choice.id === 'HT006-C03' ? { deferredSale: true } : {}),
     ...(effect === 'ipoCancel' || event.id === 'HT008' && action === 'stabilize' ? { cancelIpo: true } : {}),
   };
 }

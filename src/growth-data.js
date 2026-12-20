@@ -4,7 +4,6 @@ const GROWTH_DATA = {
     "horizonMonths": 36,
     "seriesAInvestment": 30000,
     "seriesAPreMoney": 120000,
-    "scaledSaleValue": 250000,
     "stableFounderSalary": 30,
     "firstYearStepMonths": 3,
     "laterStepMonths": 6,
