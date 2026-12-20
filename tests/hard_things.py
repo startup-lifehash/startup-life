@@ -34,7 +34,7 @@ def check_hard_things(page):
             : enabled.includes(choice) ? choice : enabled[(seed + i) % enabled.length];
           const before = s.phase2.history.length;
           choosePhase2(s, selection.id);
-          if (s.phase2.history.length === before && !s.company?.fundingRejected) {
+          if (s.phase2.history.length === before && !s.company?.fundingRejected && !(selection.id==='RE001-C03' && phase2Finished(s))) {
             throw Error('Choice did not resolve: ' + selection.id);
           }
           if (HARD_THINGS_DATA.events[event.id]) {

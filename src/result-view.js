@@ -115,6 +115,8 @@ function companyResult(s, entry) {
   const final = s.phase2.history.at(-1);
   const company = entry.company;
   const facts = [];
+  if (entry.eventId==='LY006' && entry.personal.income>0) facts.push('本人の受取 '+phase2LargeMoney(entry.personal.income));
+  if (entry.formation?.partner) facts.push('本人の持分 50%');
   if (entry.formation) facts.push('設立資金 ' + phase2LargeMoney(entry.formation.cash));
   if (company?.raised) facts.push('調達 ' + phase2LargeMoney(company.raised),
     '持分 ' + company.ownershipBefore + '% → ' + company.ownershipAfter + '%');

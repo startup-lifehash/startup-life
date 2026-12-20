@@ -14,7 +14,7 @@ def check(page):
       const play = (s, choice) => {
         const count = s.phase2.history.length;
         choosePhase2(s, choice.id);
-        if (s.phase2.history.length === count && !s.company?.fundingRejected) throw Error('Blocked: ' + choice.id);
+        if (s.phase2.history.length === count && !s.company?.fundingRejected && !(choice.id==='RE001-C03' && phase2Finished(s))) throw Error('Blocked: ' + choice.id);
         nextPhase2(s);
       };
       for (const [group, employer] of workCases) {

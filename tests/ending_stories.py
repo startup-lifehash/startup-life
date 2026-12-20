@@ -115,7 +115,7 @@ def check(page, width):
             assert card['values'][2][1] == '2,734.48万円'
             expect(page.locator('.retirement-personal small')).to_contain_text('1,373.68万円')
         else:
-            assert ('無料プラン' if outcome=='win' else '吸収') in summary
+            assert ('買い手に入った' if outcome=='win' else '吸収') in summary
         assert page.evaluate("document.documentElement.scrollWidth===innerWidth")
         if os.getenv('ENDING_SHOTS') and (event == 'EX001' or option == 2):
             page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth>0")
