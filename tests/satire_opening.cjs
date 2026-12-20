@@ -59,15 +59,18 @@ function measure() {
       }
       for (const round of ['family','down','seed']) assert.equal(shot({round,raised:1000}), 'question');
       assert.equal(shot({round:'ipo',employees:3}), 'question');
-      assert.equal(shot({round:'ipo',employees:4}), 'assets/events/team-ipo.png');
+      checkComic(shot({round:'ipo',employees:4}), 'team-ipo');
+      checkComic(decisionArtwork({entry:{formation:{}}}, avatar), 'incorporated');
       assert.equal(decisionArtwork({art:'rejected'}, avatar), 'rejected');
-      for (const file of [shot({round:'ipo',employees:4}),decisionArtwork({entry:{formation:{}}}, avatar)]) {
+      for (const title of ['上場祝いは二次会から','同窓会は経費で']) {
+        const file = endingArtwork(title, 'age', avatar);
+        assert.equal(file, `assets/endings/comic/reunion-${avatar}.png`);
         assert.ok(assetExists(file),file);
-        assert.match(phase2Scene(file, {avatar}), /founder-portrait/);
       }
+      assert.match(phase2Scene('assets/events/RP003.png', {avatar}), /founder-portrait/);
     }
     for (const [title, name] of Object.entries({
-      '上場祝いは二次会から':'reunion', '投資家の育て方':'mother', '一番高く売れた残業':'overtime',
+      '投資家の育て方':'mother', '一番高く売れた残業':'overtime',
       '元上司の人事評価':'review', '売った翌日に初課金':'first-payment', '個人保証だけ現役':'guarantee',
       '無断転載の常連':'forwarded', '残ったのは予約だけ':'reservation', 'ひとり株主、最後の一票':'bootstrapped',
       '最後まで残った約束':'promise', '昔の私に稟議を却下された':'rules', '市場が小さすぎたおかげ':'rival',

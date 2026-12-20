@@ -79,9 +79,8 @@ function phase2LargeMoney(amount) {
 
 function phase2Scene(artwork, founder=null) {
   const retirementArtwork = ['assets/events/LC105.png', 'assets/events/RT001.png'].includes(artwork);
-  // Comic scenes already include the chosen founder in the action.
-  const comic = artwork.startsWith('assets/events/comic/');
-  const version = comic ? 'comic62' : retirementArtwork ? 'retirement-results' : 'visual-satire';
+  const comic = artwork.includes('/comic/');
+  const version = comic ? 'bell63' : retirementArtwork ? 'retirement-results' : 'visual-satire';
   return scene('event', `${artwork}?v=${version}`, { fallback: pointOfViewFallback, founder:comic ? null : founder });
 }
 
@@ -89,7 +88,7 @@ function phase2Scene(artwork, founder=null) {
 const seatedReunions = new Set(['RP003','RP004','RP005','RP009','RP010','RP012']);
 
 function eventArtwork(id, art, avatar) {
-  if (id === 'HT007' || id === 'RP002') return `assets/events/comic/${id}-${avatar}.png`;
+  if (id === 'HT007' || id === 'RP002') return comicArtwork(id, avatar);
   return art ?? `assets/events/${id}.png`;
 }
 
@@ -218,11 +217,11 @@ function playCompanyChoice(s, id, investor) {
 // Only show the celebration once the transaction has actually closed.
 function decisionArtwork({entry, art}, avatar) {
   const c = entry?.company;
-  if (entry?.formation) return 'assets/events/incorporated.png';
-  if (c?.round === 'ipo' && c.employees >= 4) return 'assets/events/team-ipo.png';
+  if (entry?.formation) return comicArtwork('incorporated', avatar);
+  if (c?.round === 'ipo' && c.employees >= 4) return comicArtwork('team-ipo', avatar);
   if (c?.raised > 0) {
-    if (c.round === 'series_a') return `assets/events/comic/cash-${avatar}.png`;
-    if (c.round === 'series_b' || c.round === 'series_c') return `assets/events/comic/shareholders-${avatar}.png`;
+    if (c.round === 'series_a') return comicArtwork('cash', avatar);
+    if (c.round === 'series_b' || c.round === 'series_c') return comicArtwork('shareholders', avatar);
   }
   return eventArtwork(entry?.eventId, art, avatar);
 }
@@ -255,8 +254,8 @@ function retirementView(s) {
   const entry = s.phase2.history.at(-1);
   const sale = reason === 'sale' ? entry?.company?.sale : null;
   const personalAssets = phase2Round(s.stats.cash - (s.stats.debt ?? 0));
-  const artwork = endingArtwork(title,art);
-  const hero = founderLook(s);
+  const artwork = endingArtwork(title, art, avatarId(s));
+  const hero = artwork.includes('/comic/') ? null : founderLook(s);
   // One company outcome and the team size. Personal net worth already includes the sale.
   const companyRows = [];
   if (sale) companyRows.push(['株式売却額', phase2LargeMoney(sale.equityValue)]);
@@ -434,7 +433,7 @@ function bindShareCard(button, status) {
   const image = new Image();
   let file;
   image.src = card.artwork;
-  const ready = Promise.all([image.decode().then(() => image, () => null), founderSprite(card.hero.avatar)])
+  const ready = Promise.all([image.decode().then(() => image, () => null), card.hero ? founderSprite(card.hero.avatar) : null])
     .then(([scene, sprite]) => drawShareCard(card, scene, sprite));
   ready.then(canvas => canvas.toBlob(blob => {
     if (blob) file = new File([blob], 'startup-life.png', { type: 'image/png' });

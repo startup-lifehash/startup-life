@@ -32,8 +32,8 @@
   <script src="src/life-paths.js?v=finish56"></script>
   <script src="src/phase2.js?v=people57"></script>
   <script src="src/result-view.js?v=company55"></script>
-  <script src="src/portraits.js?v=dusk61"></script>
-  <script src="src/phase2-view.js?v=comic62"></script>
+  <script src="src/portraits.js?v=bell63"></script>
+  <script src="src/phase2-view.js?v=bell63"></script>
 </head>
 <body>
 <div class="wrap">
@@ -445,7 +445,7 @@ function renderCareerMilestone(s) {
   };
   const title = titles[artKey];
   const last = s.history.at(-1);
-  const art = founder ? phase2Scene('assets/events/incorporated.png', founderLook(s))
+  const art = founder ? phase2Scene(comicArtwork('incorporated', avatarId(s)))
     : last ? recruitingScene(s, eventMap.get(last.event))
     : avatarId(s) === 'woman' ? scene('ending', pointOfViewFallback, {fallback:pointOfViewFallback, avatar:'woman'})
       : scene('ending', artwork.endings[artKey]);

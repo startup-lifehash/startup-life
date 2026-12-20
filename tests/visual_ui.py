@@ -308,8 +308,8 @@ def check_event_artwork(browser, url, directory):
                     expect(brief).to_be_visible()
                     screenshot(page, directory, 390, "brief-result")
                 if after["career"] == "FOUNDER":
-                    expect(image).to_have_attribute("src", "assets/events/incorporated.png?v=visual-satire")
-                    expect(page.locator(".event-scene .founder-portrait")).to_be_visible()
+                    expect(image).to_have_attribute("src", f"assets/events/comic/incorporated-{after['avatar']}.png?v=bell63")
+                    expect(page.locator(".event-scene .founder-portrait")).to_have_count(0)
                 else:
                     expect(image).to_have_attribute("src", source)
                 expect(page.locator(".turn-result")).to_contain_text(after["history"][-1]["text"])
