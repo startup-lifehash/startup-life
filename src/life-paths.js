@@ -81,6 +81,7 @@ function launchContext(s, base) {
 
 // Each opening has two viable bets. A bonus belongs either to the founder or to the company.
 const LIFE_STORIES = Object.fromEntries([
+  ...Object.entries(LATE_REWARDS),
   story('LY001','chance','campus','first-person/ST004', f=>f.pilot,
     '学生時代の試作品に買い手','学生時代の試験導入先から電話。「あの旧版だけ、うちに売ってくれませんか」。現行版の感想は聞けなかった。',
     ['旧版の権利を会社で売る',68,['旧版に千万円','会社に千万円が入った。いちばん高く売れた機能は「更新されないこと」だった。',10,{cash:1000}],
@@ -149,8 +150,7 @@ const LIFE_STORIES = Object.fromEntries([
       ['交代できたのは出張だけ','同じ出張先で週末にすれ違った。',-3]]),
 ]);
 
-function lifeStoryOutcome(s,event,choice) {
-  const won = recoveryRoll(s,s.months,choice.id) < choice.chance;
+function lifeStoryOutcome(s,event,choice,won = recoveryRoll(s,s.months,choice.id) < choice.chance) {
   const effect = (won ? choice.win : choice.loss)[3];
   return {...founderStoryOutcome(s,event,choice,won),personBonus:effect?.bonus ?? 0,
     grade:won?'breakthrough':'loss'};
@@ -181,7 +181,7 @@ function nextLifeStory(s,id) {
     parent:later && current.some(e=>e.company?.round==='family'),
     partner:later && c.cofounder==='active' && has('CB001'),
   };
-  const pool=Object.values(LIFE_STORIES).filter(e=>e.eligible(facts) && !played.some(p=>p.eventId===e.id));
+  const pool=Object.values(LIFE_STORIES).filter(e=>!LATE_REWARDS[e.id] && e.eligible(facts) && !played.some(p=>p.eventId===e.id));
   if (!pool.length) return null;
   const priority=pool.filter(e=>e.id==='LY006' || e.topic===(later?'life':'job') || e.id==='LY001');
   const choices=priority.length?priority:pool;

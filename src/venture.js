@@ -205,12 +205,16 @@ function growthDecisionContext(s, id, event, choices) {
   if (!s.company) return {};
   const history = phase2CompanyHistory(s.phase2.history);
   const previous = history.findLast(e => e.eventId === id);
+  if (id==='GR002' && !previous) {
+    const followup = pathFollowup(history,choices);
+    if (followup) return followup;
+  }
   const latestGrowth = history.findLast(e => ['GR002', 'GR003', 'GR004'].includes(e.eventId));
   if (id === 'GR004' && latestGrowth?.choiceId === 'GR002-C02' &&
       latestGrowth.teamChoice && phase2Employees(s.company) === 0) {
     return {
       title: '「軽微な変更」がシート14枚',
-      text: '定型の集計だけに絞った。新しい客も「標準版で結構です」と言う。添付の「軽微な変更.xlsx」にはシートが14枚ある。',
+      text: '引き受ける仕事を絞った。新しい客も「標準版で結構です」と言う。添付の「軽微な変更.xlsx」にはシートが14枚ある。',
       contextualChoices: true,
       choices: choices.map(choice => choice.id === 'GR004-C01'
         ? { ...choice, label: '特注料金で引き受ける', result: '特注分も契約に入った。次の見積もりから「軽微」は単価表に載せる。' }
@@ -306,6 +310,8 @@ function recentOperatingMonths(s) {
 }
 
 function operatingDecision(s, finalPeriod = false) {
+  const reward = lateReward(s,'operating');
+  if (reward) return reward;
   if (finalPeriod || recoveryRoll(s, s.months, 'founder-over-contract') < 83) {
     const story = nextFounderStory(s,'operating');
     if (story) return story;

@@ -92,6 +92,7 @@ function phase2HasCustomer(s) {
 
 function phase2EventById(id) {
   if (id==='RE001') return SECOND_START;
+  if (BUSINESS_PATHS[id]) return BUSINESS_PATHS[id];
   if (LIFE_STORIES[id]) return LIFE_STORIES[id];
   if (FOUNDER_STORIES[id]) return FOUNDER_STORIES[id];
   if (ORIGIN_EVENTS[id]) return ORIGIN_EVENTS[id];
@@ -300,6 +301,7 @@ function seedDeclineChance(s, choice) {
 }
 
 function resolvedPhase2Choice(s, event, choice) {
+  if (BUSINESS_PATHS[event.id]) return pathChoice(s,choice);
   if (LIFE_STORIES[event.id]) return lifeStoryOutcome(s,event,choice);
   if (FOUNDER_STORIES[event.id]) return founderStoryOutcome(s, event, choice);
   if (ORIGIN_EVENTS[event.id]) return originOutcome(s,choice);
@@ -612,8 +614,13 @@ function phase2Event(s) {
       return event;
     }
   }
+  if (id === 'LP002') {
+    const reward = lateReward(s,id);
+    if (reward) return reward;
+  }
   if (id === 'LP001' || id === 'LP002') {
-    const blocked = id === 'LP001' && pricingUsed(s);
+    const blocked = id === 'LP001' ? pricingUsed(s) :
+      s.phase2.history.some(e=>['GR001','BV003','RK001','OP002'].includes(e.eventId));
     if (blocked || recoveryRoll(s, s.months, 'life-' + id) < (id === 'LP001' ? 80 : 55)) {
       const story = nextFounderStory(s, id);
       if (story) return story;
@@ -672,6 +679,10 @@ function phase2Event(s) {
     const operation = { id: 'GR005', ...GROWTH_DATA.events.GR005 };
     return phase2Statement(s, resolvedPhase2Choice(s, operation, operation.choices[0])).reason
       ? budgetReview() : operation;
+  }
+  if (id === 'GR001') {
+    const path = firstBusinessPath(s);
+    if (path) return path;
   }
   const context = growthDecisionContext(s, id, event, availableChoices);
   const prompt = contractAftermath(s, { id, ...event, choices: availableChoices, ...context });
@@ -1076,7 +1087,7 @@ function phase2Statement(s, choice) {
   if (s.company && !s.company.retentionConfirmed && ventureMonths(s) < 8) {
     step = Math.min(step, 8 - ventureMonths(s));
   }
-  if (LIFE_STORIES[eventId]) step = Math.min(step, s.company?.retentionConfirmed ? 18 : 9);
+  if (LIFE_STORIES[eventId] && !LATE_REWARDS[eventId]) step = Math.min(step, s.company?.retentionConfirmed ? 18 : 9);
   if (eventId === 'GR005') {
     // Leave the final month for a real choice, even after a truncated contract.
     const remaining = lifeEndAge(s) * 12 - phase2AgeMonths(s) - 1;
@@ -1280,6 +1291,7 @@ function choosePhase2(s, id, investorChoiceId) {
   const entry = {
     eventId: event.id,
     ...(event.origin ? {origin:event.origin} : {}),
+    ...(LATE_REWARDS[event.id] ? {storySlot:choice.storySlot} : {}),
     ...(choice.headline ? {headline:choice.headline} : {}),
     ...(event.title !== phase2EventById(event.id).title ? { eventTitle: event.title } : {}),
     choiceId: id,

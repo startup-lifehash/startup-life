@@ -20,7 +20,7 @@ function measure() {
   if (!reportOnly) {
     const registries = [PHASE2_DATA, GROWTH_DATA, OUTCOME_DATA, LISTING_DATA, RETIREMENT_DATA,
       RECOVERY_DATA, CAREER_LIFE_DATA, HARD_THINGS_DATA, VARIETY_DATA].map(data => data.events);
-    registries.push(LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS, FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
+    registries.push(BUSINESS_PATHS,LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS, FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
     const ids = registries.flatMap(registry => Object.keys(registry));
     assert.equal(new Set(ids).size, ids.length);
     for (const id of ids) {
@@ -102,7 +102,7 @@ function measure() {
       }
       assert.equal(results.size,2,choice.id);
     }
-    console.log('Retry boundaries, 6 background callbacks, 22 life choices x 2 results OK');
+    console.log('Retry boundaries, 6 background callbacks, 30 life choices x 2 results OK');
   }
   const studentPriorities = new Set(['ST001-C03', 'ST009-C03', 'ST007-C01', 'ST003-C01']);
   const founderPriorities = new Set([
@@ -801,6 +801,41 @@ function measure() {
         monthlyRevenue:1200,monthlyExpense:600,retentionConfirmed:true});
       return s;
     }
+    const testPath=companyAt(24);
+    testPath.company.employees=0;
+    testPath.company.retentionConfirmed=false;
+    for (const path of Object.values(BUSINESS_PATHS)) for (const ch of path.choices) {
+      for (const won of [true,false]) {
+        const settled=pathChoice(testPath,ch,won);
+        assert.equal(settled.action,'confirm_retention');
+        const ledger=phase2PeriodStatement(testPath,settled,1);
+        assert.equal(ledger.company.employees,Number(ch.id==='BR002-C01'));
+        assert.equal(settled.outcome,won?'win':'loss');
+        assert.ok(settled.result && settled.headline && Number.isFinite(ledger.company.after));
+      }
+    }
+    assert.ok(!BUSINESS_PATHS.BR003.eligible({funded:true}));
+    assert.ok(!BUSINESS_PATHS.BR001.eligible({exclusive:true}));
+    const reward=companyAt(38);
+    reward.stats.happiness=90;
+    for(const event of Object.values(LATE_REWARDS)) for(const ch of event.choices) {
+      const won={eventId:event.id,choiceId:ch.id,eventOutcome:'win'};
+      assert.equal(rewardEnding(reward,[won])[0],REWARD_ENDINGS[ch.id][0]);
+      assert.equal(rewardEnding(reward,[{...won,eventOutcome:'loss'}]),null);
+      assert.ok(assetExists(endingArtwork(REWARD_ENDINGS[ch.id][0],'age')));
+    }
+    reward.company.employees=0;
+    reward.phase2.history=[{eventId:'BR001',choiceId:'BR001-C02'}];
+    for(let i=0;i<50;i++) {
+      reward.seed=i;
+      const candidate=lateReward(reward,'LP002');
+      if (candidate) assert.equal(candidate.id,'LY012');
+      reward.company.ipoPrepared=true;
+      assert.equal(lateReward(reward,'LP002'),null);
+      reward.company.ipoPrepared=false;
+    }
+    reward.phase2.history.push({eventId:'LY012',choiceId:'LY012-C01'});
+    assert.equal(lateReward(reward,'operating'),null);
     for (const scale of [undefined,'seed','series-a','series-b','series-c']) {
       const regular = !scale || scale === 'seed';
       const s = companyAt(40,scale);
@@ -870,6 +905,19 @@ function measure() {
   console.log('Distinct ending titles', new Set(allRuns.map(r => r.storyTitle)).size);
   if (!reportOnly) {
     const ages = allRuns.filter(r => r.endingReason === 'age');
+    const openings=Object.fromEntries(['GR001',...Object.keys(BUSINESS_PATHS)].map(id=>
+      [id,allRuns.filter(r=>r.path.some(([key])=>id===key)).length]));
+    const lastFive=ages.filter(r=>r.path.filter(([id])=>id!=='GR005').slice(-5).some(([id,,result])=>
+      (LIFE_STORIES[id] || BREAKS[id]) && result==='win')).length;
+    assert.ok(openings.GR001<500 && Object.values(openings).every(n=>n>=80));
+    assert.ok(lastFive>ages.length*.25 && lastFive<ages.length*.75);
+    assert.ok(allRuns.every(r=>r.path.filter(([id])=>LATE_REWARDS[id]).length<=1));
+    for(const event of [...Object.values(BUSINESS_PATHS),...Object.values(LATE_REWARDS)]) {
+      for(const choice of event.choices) for(const result of ['win','loss']) {
+        assert.ok(allRuns.some(r=>r.path.some(([,id,out])=>id===choice.id && out===result)),choice.id+' '+result);
+      }
+    }
+    console.log('Venture paths and late opportunities',{openings,lastFive,ageEndings:ages.length});
     const maxGap = r => Math.max(0,...r.timeline.slice(1).map((e,i) => e.age-r.timeline[i].age));
     console.log('Life pacing', {
       maxGap: Math.max(...allRuns.map(maxGap)),
