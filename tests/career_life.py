@@ -106,12 +106,7 @@ def check(page):
           s.employer = employer;
           s.screen = 'ending';
           startPhase2(s);
-          for (const id of ['WK001-C01', 'WK002-C01']) {
-            choosePhase2(s, id);
-            nextPhase2(s);
-          }
           state = s;
-          atTitle = false;
           render();
           const event = phase2Event(s);
           if (event.group !== group) throw Error('Workplace event missing');

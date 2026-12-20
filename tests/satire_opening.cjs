@@ -10,7 +10,7 @@ const rules = Array.from(html.matchAll(/<script src="(src\/[^?]+)\?/g), match =>
   fs.readFileSync(path.join(root, match[1]), 'utf8')
 ).join('\n');
 const data = html.match(/id="game-data" type="application\/json">([^\n]+)<\/script>/)[1];
-const inline = html.split('<script>')[1].split('validate();\nstate')[0];
+const inline = html.split('<script>')[1].split('validate();\n')[0];
 const document = { getElementById: () => ({ textContent: data }), querySelector: () => ({}) };
 const context = vm.createContext({ document, console, assert, traceEnabled: Boolean(process.env.STARTUP_TEST_TRACES), assetExists: file => fs.existsSync(path.join(root,file)), reportOnly: process.argv.includes('--report-only') });
 
@@ -20,7 +20,7 @@ function measure() {
   if (!reportOnly) {
     const registries = [PHASE2_DATA, GROWTH_DATA, OUTCOME_DATA, LISTING_DATA, RETIREMENT_DATA,
       RECOVERY_DATA, CAREER_LIFE_DATA, HARD_THINGS_DATA, VARIETY_DATA].map(data => data.events);
-    registries.push(OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
+    registries.push(FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
     const ids = registries.flatMap(registry => Object.keys(registry));
     assert.equal(new Set(ids).size, ids.length);
     for (const id of ids) {
@@ -43,7 +43,7 @@ function measure() {
   const studentPriorities = new Set(['ST001-C03', 'ST009-C03', 'ST007-C01', 'ST003-C01']);
   const founderPriorities = new Set([
     'FD001-C02', 'FD002-C01', 'FD004-C03', 'CO001-C03', 'CO003-C01', 'GR001-C01', 'GR002-C01',
-    'GR004-C02', 'GX001-C01', 'GX002-C01', 'IP001-C01', 'IP002-C01', 'EX001-C02', 'RK003-C02',
+    'GR004-C02', 'GX001-C01', 'GX002-C01', 'IP001-C01', 'IP002-C01', 'EX003-C03', 'EX004-C01', 'EX001-C02', 'RK003-C02',
   ]);
 
   function play(seed, growth) {
@@ -149,6 +149,10 @@ function measure() {
     resolvePhase2Choice(s, last.choiceId);
     finishInvestorMeeting(s, 'CO004-C01');
     assert.equal(JSON.stringify(s), snapshot);
+    counts.seriesB = s.phase2.history.some(e => e.company?.round === 'series_b');
+    if (!reportOnly && counts.seriesB) {
+      assert.notEqual(ending.reason, 'age', seed);
+    }
     counts.endingReason = ending.reason;
     counts.falseGuarantee = Number(endingCopy(s)[0] === '個人保証だけ現役' && !phase2GuaranteeBalance(s));
     counts.timeline = endingTimeline(s);
@@ -555,6 +559,8 @@ function measure() {
     const ages = runs.map(r => r.saleAge).filter(Boolean).sort((a,b) => a-b);
     const report = {
       ...Object.fromEntries(['premature','repeatPlan','forcedHire','oldInvestor','phantomLoss','lateCelebration','prematureTeam','ghostPartner','bigJump','closure','emptyAtClose','shortAtClose','otherClose','ipo','departure','restart','callback'].map(k => [k, runs.filter(r => r[k]).length])),
+      seriesB: runs.filter(r => r.seriesB).length,
+      seriesBEndings: Object.fromEntries(Object.keys(typeof LIFE_ENDINGS === 'undefined' ? {} : LIFE_ENDINGS).map(key => [key, runs.filter(r => r.seriesB && r.endingReason===key).length])),
       endings: Object.fromEntries(Object.keys(typeof LIFE_ENDINGS === 'undefined' ? {} : LIFE_ENDINGS).map(reason => [reason, runs.filter(r => r.endingReason === reason).length])),
       sold: ages.length, soldUnder30: ages.filter(a => a < 30).length, firstSaleMedian: ages[Math.floor(ages.length / 2)],
       organicTeams: runs.filter(r => r.peak >= 2).length,

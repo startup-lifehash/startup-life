@@ -109,12 +109,15 @@ function phase2EventView(s) {
     const riskyFunding = !reason && riskySeedApplication(s, choice);
     if (riskyFunding) pendingOffer = true;
     if (company?.raised && !reason) deal = company;
-    if (company?.sale && !reason) offer = company;
+    if (company?.sale && !reason && !FUND_EXIT[event.id]) offer = company;
+    const payout = FUND_EXIT[event.id] && company?.sale
+      ? `<small>本人の受取 ${phase2Balance(company.sale.proceeds)}（税引前）</small>` : '';
     const label = phase2ChoiceLabel(s, choice);
+    const audit = choice.action === 'prepare_ipo' ? `<small>監査費 ${phase2LargeMoney(auditFee(s.company))}</small>` : '';
     const staffing = company && !company.growthScale && !company.sale && !company.closing &&
       !choice.outcomes && !BREAKS[event.id] && company.employees !== company.employeesBefore;
     return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled' : ''}>
-      <span>${esc(label)}</span>${!reason && staffing ? `<small>従業員 ${company.employeesBefore}人 → ${company.employees}人</small>` : ''}${!reason && (LATER_LIFE_PLANS[event.id] || event.followup) ? `<small>約${phase2Duration(elapsedMonths)}</small>` : ''}${!reason && choice.staffTarget && company?.growthScale
+      <span>${esc(label)}</span>${payout}${audit}${!reason && staffing ? `<small>従業員 ${company.employeesBefore}人 → ${company.employees}人</small>` : ''}${!reason && (LATER_LIFE_PLANS[event.id] || event.followup) ? `<small>約${phase2Duration(elapsedMonths)}</small>` : ''}${!reason && choice.staffTarget && company?.growthScale
         ? `<small>採用後 ${esc(company.employees)}人</small>` : ''}${reason ? `<small>${esc(reason)}</small>` : ''}
     </button>`;
   }).join('');
@@ -133,21 +136,14 @@ function phase2EventView(s) {
   const board = s.company?.investorBoardSeat && event.id === 'SA008'
     ? '<p class="milestone-context">シードの契約で指名権を渡した取締役が、今回の議案を持ち込んだ。</p>' : '';
   const founding = event.id === 'FD003' && s.company.foundedAt === s.months;
-  const firstVenture = founding && !s.phase2.history.some(e => e.company?.sale || e.company?.closing || e.company?.departure);
   const links = [];
-  if (firstVenture && s.history.some(e => e.outcome === 'ST006-C02-O01')) {
-    links.push(s.phase2.history.some(e => e.personal?.salary > 0)
-      ? '親との約束どおり一度は就職した。退職日までは約束していない。'
-      : '登記の報告をした。親からの返信は「就職するって話、いつの間に社長になったの？」。');
-  }
   if (founding && s.company.cofounder === 'active') links.push(promises.partner
     ? '前職の同僚と共同創業した。最初の試験導入も決まった。'
     : '学生時代に役割を決めた友人も、共同創業者として加わった。');
   if (founding && s.company.maintenance) links.push('前職の保守契約は初回分が入金済み。次の発注はまだだ。');
   if (founding && s.phase2.history.at(-1)?.eventId === 'SU011') links.push('前職の最終給与と、会社の入金は別の話だ。');
-  if (event.id === 'WK001' && s.history.some(e => e.offer === 'job')) links.push('親に入社を報告した。「これで安心ね」。独立までの予定表はまだ見せていない。');
   const context = links.map(line => `<p class="milestone-context">${esc(line)}</p>`).join('');
-  const notes = `${context}${support}${familySupport}${board}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。退職を選ぶと、そのまま法人を設立します。</p>` : ''}
+  const notes = `${context}${support}${familySupport}${board}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。</p>` : ''}
     ${s.phase2.livingAdvance ? `<p class="milestone-context">生活費の翌月払い ${phase2Money(s.phase2.livingAdvance)}（純資産に反映済み）</p>` : ''}
     ${needsPersonalFunds ? `<p class="milestone-context">個人の手元資金 ${phase2LargeMoney(s.stats.cash)}</p>` : ''}
     ${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
@@ -207,34 +203,6 @@ function renderCompanyResult(s, decision) {
     visibleDecisions.delete(s);
     if (s.screen === 'phase2-result') nextPhase2(s);
   });
-}
-
-function phase2CompleteView(s) {
-  if (phase2Finished(s)) return retirementView(s);
-  const first = s.phase2.history[0];
-  const completed = phase2ElapsedMonths(s);
-  const closures = s.phase2.history.filter(entry => entry.company?.closing).length;
-  const sales = s.phase2.history.filter(entry => entry.company?.sale).length;
-  const listings = s.phase2.history.filter(entry => entry.company?.round === 'ipo').length;
-  const lifeChoices = s.phase2.history.filter(entry => ['LF001', 'LF002'].includes(entry.eventId));
-  const rows = [
-    ['仕事・事業を始めてから', phase2Duration(completed)],
-    ['現在の進路', esc(phase2Route(s))],
-    ['その間の手元資金の変化', phase2Delta(phase2Round(s.stats.cash - first.personal.before))],
-    ...(s.company ? [['法人の現預金', phase2Balance(s.company.cash)], ['創業者持分', `${esc(s.company.ownershipPct)}%`]] : []),
-    ...(closures ? [['撤退した事業', `${closures}社`]] : []),
-    ...(sales ? [['売却した事業', `${sales}社`]] : []),
-    ...(listings ? [['上場した事業', `${listings}社`]] : []),
-    ...(lifeChoices.length ? [['生活で選んだこと', lifeChoices.map(entry => esc(recordedPhase2Choice(entry).label)).join('<br>')]] : []),
-  ];
-  return `<section class="panel phase2-panel">
-    <h2 tabindex="-1">ここまでの記録</h2>
-    <dl class="phase2-summary">${phase2Rows(rows)}</dl>
-    <div class="actions">
-      ${btn('続きを遊ぶ', 'primary')}
-      ${btn('もう一度プレイ', '')}
-    </div>
-  </section>`;
 }
 
 function retirementView(s) {
@@ -316,8 +284,7 @@ function renderPhase2(s) {
     ${phase2Accounts(s)}`;
   app.innerHTML = `${status}
     ${investorMeeting ? investorMeetingView(s)
-      : eventScreen ? phase2EventView(s) : phase2CompleteView(s)}
-    ${finalScreen ? '' : experiencePanel(experiences(s))}`;
+      : eventScreen ? phase2EventView(s) : retirementView(s)}`;
   if (investorMeeting) {
     for (const button of app.querySelectorAll('[data-investor-choice]')) {
       button.onclick = () => showScreen(() => advance(() => playCompanyChoice(s, button.dataset.investorChoice, true)), true);
@@ -349,9 +316,7 @@ ${location.origin}${location.pathname}`;
         };
         continue;
       }
-      button.onclick = button.textContent === '続きを遊ぶ'
-        ? () => showScreen(() => advance(() => nextPhase2(s)))
-        : () => showScreen(() => advance(() => state = profile(newSeed())));
+      button.onclick = () => showScreen(() => advance(() => state = profile(newSeed())));
     }
   }
 }

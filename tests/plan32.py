@@ -14,9 +14,9 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
         page.evaluate("""() => {
           state = profile(42); state.stats.cash = 90;
           state.screen = 'ending'; state.career = 'FOUNDER';
-          state.flags.paid_pilot = true; atTitle = false; render();
+          state.flags.paid_pilot = true; render();
         }""")
-        page.get_by_role('button', name='法人を設立する').click()
+        page.get_by_role('button', name='次へ', exact=True).click()
         expect(page.get_by_role('heading',name='法人口座の最初の使い道')).to_be_visible()
         expect(page.locator('.phase2-accounts dt')).to_have_text(['会社の現金','従業員数','個人の純資産','幸福度'])
         assert page.locator('.wellbeing-fill').count() == 1

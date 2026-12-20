@@ -71,6 +71,7 @@ function playResultSound(tone) {
 }
 
 const COMPANY_HEADLINES = {
+  'EX003-C03':'上場審査へ', 'IP001-C01':'監査契約を締結', 'IP001-C02':'上場準備を延期',
   'PF001-C01':'週末が消えた', 'PF001-C02':'平日の一部を切り売り',
   'FD003-C01':'法人名義で初受注', 'FD003-C03':'家賃に半年の猶予',
   'GR001-C01':'一年分の注文書', 'GR001-C03':'電話番号も契約に入った',
@@ -101,9 +102,9 @@ function decisionHeadline(e, choice) {
 
 function companyCashFact(before, after) {
   const change = phase2Round(after - before);
-  if (Math.abs(change) < 1) return change ? '会社現金 ' + (change > 0 ? '↑' : '↓') : '';
+  if (Math.abs(change) < 1) return change ? '期間収支 ' + (change > 0 ? '↑' : '↓') : '';
   const rounded = Math.round(change);
-  return '会社現金 ' + (rounded === change ? '' : '約') + phase2Delta(rounded);
+  return '期間収支 ' + (rounded === change ? '' : '約') + phase2Delta(rounded);
 }
 
 function companyResult(s, entry) {
@@ -115,6 +116,11 @@ function companyResult(s, entry) {
   if (entry.formation) facts.push('設立資金 ' + phase2LargeMoney(entry.formation.cash));
   if (company?.raised) facts.push('調達 ' + phase2LargeMoney(company.raised),
     '持分 ' + company.ownershipBefore + '% → ' + company.ownershipAfter + '%');
+  if (company?.auditCost) {
+    const label = ['PS024','PS026'].includes(entry.eventId) ? '調査費 ' : '監査関連費 ';
+    facts.push(label + phase2Delta(-company.auditCost));
+  }
+  if (company?.loan) facts.push('借入 ' + phase2Delta(company.loan));
   if (company?.sale) facts.push('本人の受取 ' + phase2LargeMoney(company.sale.proceeds) + '（税引前）');
   if (company?.closing) facts.push('本人への分配 ' + phase2LargeMoney(company.founderPayout ?? 0));
   if (!company && entry.personal?.salary) facts.push('手元資金 ' + phase2Delta(phase2Round(entry.personal.after - entry.personal.before)));
@@ -127,13 +133,13 @@ function companyResult(s, entry) {
   }
   // Show the observed movement for the whole displayed interval, not an
   // estimate of the marginal revenue of the decision.
-  if (company && !company.closing && !company.sale && !company.raised && final.company && (entry.grade || Math.abs(final.company.after - company.before) >= 100)) {
+  if (company && company.auditCost === undefined && !company.closing && !company.sale && !company.raised && final.company && (entry.grade || Math.abs(final.company.after - company.before) >= 100)) {
     facts.push(companyCashFact(company.before, final.company.after));
   }
   const delta = entry.change?.delta ?? 0;
   facts.push(moodFact(delta + (skipped ? s.phase2.history.slice(s.phase2.history.lastIndexOf(entry)+1)
     .reduce((total,e) => total + (e.change?.delta ?? 0), 0) : 0)));
-  const period = phase2Duration((entry.elapsedMonths ?? 1) + skipped) + '経過' +
+  const period = entry.elapsedMonths === 0 && !skipped ? '同日' : phase2Duration((entry.elapsedMonths ?? 1) + skipped) + '経過' +
     (skipped ? '（通常営業' + phase2Duration(skipped) + 'を含む）' : '');
   const milestone = phase2Milestone(entry);
   let title = entry.headline ?? (milestone || decisionHeadline(entry, choice));

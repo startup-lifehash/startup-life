@@ -125,7 +125,7 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
             expect(page.locator("[data-choice]")).to_have_count(0)
             if after["career"] != "STUDENT":
                 assert after["screen"] == "ending"
-                action = "法人を設立する" if after["career"] == "FOUNDER" else "初出勤へ"
+                action = "次へ"
                 expect(page.get_by_role("button", name=action)).to_be_visible()
                 break
             assert after["screen"] == "result"
@@ -135,15 +135,15 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
         expect(title).to_be_visible()
         render_and_check(page, "ending")
         expect(title).to_be_visible()
-        page.get_by_role("button", name="結果をコピー").click()
-        expect(page.get_by_role("button", name="コピーしました")).to_be_visible()
-        copied = page.evaluate("navigator.clipboard.readText()")
-        assert ending in copied and "手元資金" in copied and "幸福度" not in copied
-        page.get_by_role("button", name="もう一度プレイ").click()
-        expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
+        expect(page.locator("#app button")).to_have_count(1)
+        expect(page.get_by_role("button", name="もう一度プレイ")).to_have_count(0)
+        expect(page.get_by_role("button", name="結果をコピー")).to_have_count(0)
+        page.get_by_role("button", name="次へ", exact=True).click()
+        assert game_state(page)["screen"] == "phase2-event"
+        expect(page.locator("[data-phase2-choice]").first).to_be_visible()
         page.once("dialog", lambda dialog: dialog.dismiss())
         page.get_by_role("button", name="最初から").click()
-        expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
+        expect(page.locator("[data-phase2-choice]").first).to_be_visible()
         page.once("dialog", lambda dialog: dialog.accept())
         page.get_by_role("button", name="最初から").click()
         expect(start).to_be_visible()
