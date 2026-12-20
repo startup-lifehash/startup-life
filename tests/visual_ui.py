@@ -109,7 +109,7 @@ def check_character_profile(browser, url):
         )
         try:
             page.add_init_script(f"""
-                const rolls = [4400, {seed}];
+                const rolls = [1094, {seed}];
                 crypto.getRandomValues = x => {{ x[0] = rolls.shift(); return x; }};
             """)
             page.goto(url)
@@ -126,7 +126,7 @@ def check_character_profile(browser, url):
             assert profile["seed"] == seed
             expect(bio).to_contain_text(f'{profile["home"]}で暮らす21歳。')
             expect(bio).to_contain_text(f'{profile["school"]}で{profile["major"]}を専攻している。')
-            expect(bio).to_contain_text("実家の家計には余裕がある。")
+            expect(bio).to_contain_text("一般的な家庭で育った。")
             expect(page.locator(".personal-finances div:not(.wellbeing-cell) dd")).to_have_text([f'{profile["stats"]["cash"]}万円'])
             expect(page.get_by_text("ステータス詳細", exact=True)).to_have_count(0)
 
@@ -161,7 +161,7 @@ def check_avatar_art(browser, url, directory):
         button(page, "はじめる").click()
         assert game_state(page)["avatar"] == "man" and game_state(page)["background"] == "savings"
         expect(page.get_by_role("img", name="男性の主人公")).to_be_visible()
-        expect(page.locator(".profile-context")).to_contain_text("バイトで貯めた一人暮らし")
+        expect(page.locator(".profile-context")).to_contain_text("技術系の学生")
         assert page.evaluate("""() => new Set([2, 12, 513, 516, 1088, 1094].map(seed => {
             const person = profile(seed);
             return person.avatar + ':' + person.background;
@@ -170,7 +170,7 @@ def check_avatar_art(browser, url, directory):
         page.evaluate("render()")
         assert game_state(page)["avatar"] == "woman" and game_state(page)["background"] == "family-home"
         expect(page.get_by_role("img", name="女性の主人公")).to_be_visible()
-        expect(page.locator(".profile-context")).to_contain_text("実家から通う学生")
+        expect(page.locator(".profile-context")).to_contain_text("実家が太い学生")
         expect(page.get_by_role("radio")).to_have_count(0)
         page.wait_for_function("document.querySelector('.profile-intro img').naturalWidth > 0")
         check_layout(page)
