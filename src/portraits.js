@@ -141,11 +141,18 @@ function paintFounder(ctx, {avatar,stage,mood}, x=0, y=0, size=36) {
   ctx.restore();
 }
 
-function endingArtwork(title, fallback) {
+// Comic illustrations already include the chosen founder in the action.
+function comicArtwork(name, avatar, folder='events') {
+  return `assets/${folder}/comic/${name}-${avatar}.png`;
+}
+
+function endingArtwork(title, fallback, avatar) {
   // The same exit can finish very different stories. Keep the exported card
   // on the exact shot chosen for the epilogue.
+  if (title === '上場祝いは二次会から' || title === '同窓会は経費で') {
+    return comicArtwork('reunion', avatar, 'endings');
+  }
   const epilogues = {
-    '上場祝いは二次会から':'reunion', '同窓会は経費で':'reunion',
     '投資家の育て方':'mother', '一番高く売れた残業':'overtime',
     '元上司の人事評価':'review', '売った翌日に初課金':'first-payment',
     '無断転載の常連':'forwarded', '転送しても困らない資料':'forwarded',

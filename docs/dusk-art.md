@@ -2,18 +2,23 @@
 
 タイトルの主人公と猫を基準に、人物の輪郭は濃紺、影は紫、光は夕暮れの橙で統一。スマホではまず顔と手元の小道具が見えるようにする。人物の反応と状況の食い違いで笑いを作る。
 
-配信用PNGは480×224。通常の背景にはゲーム内で選んだ主人公を重ねる。下の4場面は主人公も絵の中に描き、選んだ人物に合わせて画像を切り替える。
+配信用PNGは480×224。通常の背景にはゲーム内で選んだ主人公を重ねる。下の7場面は主人公も絵の中に描き、選んだ人物に合わせて画像を切り替える。
 
-## 主人公と猫が登場する場面
+## 主人公を描き込んだ場面
+
+猫は設立時に社印の隣へ肉球を押し、退職・再応募・二次会では元社員と同じ順番で登場する。上場の鐘は主人公自身が鳴らす。ここでは今の仲間が祝い、二次会で昔の顔ぶれが戻ってくる。
 
 | 場面 | 男性 | 女性 |
 | --- | --- | --- |
+| 会社設立（学生起業・独立・再起業） | ![社印と肉球](../assets/events/comic/incorporated-man.png) | ![社印と肉球](../assets/events/comic/incorporated-woman.png) |
 | HT007　一斉退職 | ![荷物を運ぶ3人と猫](../assets/events/comic/HT007-man.png) | ![荷物を運ぶ3人と猫](../assets/events/comic/HT007-woman.png) |
 | RP002　再応募 | ![履歴書を持つ3人と猫](../assets/events/comic/RP002-man.png) | ![履歴書を持つ3人と猫](../assets/events/comic/RP002-woman.png) |
 | シリーズA成立 | ![資金の山](../assets/events/comic/cash-man.png) | ![資金の山](../assets/events/comic/cash-woman.png) |
 | シリーズB・C成立 | ![株主の集合写真](../assets/events/comic/shareholders-man.png) | ![株主の集合写真](../assets/events/comic/shareholders-woman.png) |
+| 上場成立（従業員4人以上） | ![仲間の前で鐘を鳴らす](../assets/events/comic/team-ipo-man.png) | ![仲間の前で鐘を鳴らす](../assets/events/comic/team-ipo-woman.png) |
+| 上場祝いは二次会から／同窓会は経費で | ![元社員と乾杯](../assets/endings/comic/reunion-man.png) | ![元社員と乾杯](../assets/endings/comic/reunion-woman.png) |
 
-退職時と再応募時は同じ順に並ぶ。調達の絵は入金があった結果画面だけに出す。
+調達の絵は入金があった結果画面だけに出す。
 
 ## 再会と結末
 
@@ -40,8 +45,7 @@
 
 | 場面 | 場面 |
 | --- | --- |
-| ![会社印と猫の手](../assets/events/incorporated.png) [incorporated.png](../assets/events/incorporated.png) 学生起業・独立・再起業 | ![二次会で乾杯](../assets/endings/reunion.png) [reunion.png](../assets/endings/reunion.png) 上場祝いは二次会から |
-| ![みんなで鳴らす鐘](../assets/events/team-ipo.png) [team-ipo.png](../assets/events/team-ipo.png) 従業員4人以上で上場成立 | ![入金通知と猫](../assets/endings/bootstrapped.png) [bootstrapped.png](../assets/endings/bootstrapped.png) ひとり株主、最後の一票 |
+| ![入金通知と猫](../assets/endings/bootstrapped.png) [bootstrapped.png](../assets/endings/bootstrapped.png) ひとり株主、最後の一票 | |
 | ![額入りの約束](../assets/endings/promise.png) [promise.png](../assets/endings/promise.png) 最後まで残った約束 | ![友人の課金](../assets/endings/first-payment.png) [first-payment.png](../assets/endings/first-payment.png) 売った翌日に初課金 |
 | ![予約台帳](../assets/endings/reservation.png) [reservation.png](../assets/endings/reservation.png) 最後に名前が残った場所 | ![携帯に銀行から電話](../assets/endings/guarantee.png) [guarantee.png](../assets/endings/guarantee.png) 個人保証だけ現役 |
 | ![最後の箱に入った猫](../assets/endings/closure.png) [closure.png](../assets/endings/closure.png) 廃業・清算時の共通背景 | |

@@ -63,6 +63,22 @@ def check(page, width):
           || card.values.length!==4 || wrapper.querySelectorAll('.retirement-metrics dt').length!==4)
           throw Error(reason);
       }
+      // The founder is part of the reunion illustration, including on the exported card.
+      for (const avatar of ['man', 'woman']) {
+        const s = clone(base);
+        s.avatar = avatar;
+        s.stats.happiness = 70;
+        s.phase2.ending = {reason:'ipo',age:35,company:{employees:60,share:30,valuation:85000}};
+        s.phase2.history.push(
+          {eventId:'HT007',choiceId:'HT007-C01',month:40,company:{employeesBefore:12,employees:6}},
+          {eventId:'IP002',choiceId:'IP002-C01',month:80,company:{round:'ipo',employees:60}});
+        const panel = document.createElement('div');
+        panel.innerHTML = retirementView(s);
+        const card = JSON.parse(panel.querySelector('[data-share-image]').dataset.shareImage);
+        if (card.artwork !== `assets/endings/comic/reunion-${avatar}.png` || card.hero ||
+            panel.querySelector('.ending-scene img').dataset.art !== card.artwork ||
+            panel.querySelector('.founder-portrait')) throw Error('reunion: ' + avatar);
+      }
     }""")
     for event, option, outcome in [
         (e, c, result) for e in ('LG003', 'HT006') for c in (1, 2) for result in ('win', 'loss')

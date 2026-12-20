@@ -134,7 +134,9 @@ with (nullcontext(url) if url else local_site()) as base, sync_playwright() as p
                 expect(page.locator('[data-phase2-choice^="RE001"]')).to_have_count(3)
                 for i in (1,2):
                     page.locator(f'[data-phase2-choice="RE001-C0{i}"]').click()
-                    expect(page.locator('.founder-portrait')).to_be_visible()
+                    avatar = page.evaluate("avatarId(state)")
+                    expect(page.locator('.event-scene img')).to_have_attribute('src', f'assets/events/comic/incorporated-{avatar}.png?v=bell63')
+                    expect(page.locator('.founder-portrait')).to_have_count(0)
                     assert page.evaluate("state.company.ownershipPct") == (100 if i==1 else 50)
                     page.locator('[data-continue]').click()
                     expect(page.get_by_role('heading',name='二社目の最初の売上')).to_be_visible()
