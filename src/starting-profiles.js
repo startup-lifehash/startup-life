@@ -1,4 +1,4 @@
-// Drive 13 (budget), 44 (backgrounds) and 52 (selection).
+// Drive 13 (budget), 44 (backgrounds) and 52 (selection), 53 (contacts).
 const STARTING_PROFILES = {
   "backgrounds": {
     "savings": {
@@ -31,10 +31,9 @@ const STARTING_PROFILES = {
       "customerContact": true,
       "label": "人脈",
       "art": "first-person/ST003",
-      "strength": "バイト先の常連が顧客候補",
+      "strength": "先輩や仲間が顧客を紹介",
       "drawback": "奨学金と友人への借りがある"
     }
   },
-  "contactContext": "バイト先で知り合った人が、試作品を自分の会社で使ってみてくれた。今日はその感想を聞ける。",
   "partialLivingResult": "短期の受託を終え、今月の生活費の一部に充てた。事業案の検証に使える時間は減った。"
 };

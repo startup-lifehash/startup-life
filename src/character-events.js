@@ -3,8 +3,8 @@ const CHARACTER_EVENTS = {
   "mentor": {
     "event": {
       "event_id": "ST011",
-      "title": "先輩創業者の名刺",
-      "description": "交流会の帰り際、女性創業者の先輩が声をかけてきた。「最初の一社を探してるなら、顔をつなげるよ。資金の話なら、議事録を嫌がらない人も知ってる」",
+      "title": "先輩が顧客か投資家を紹介",
+      "description": "起業した先輩が連絡先を開いた。「最初のお客さんと投資家、どっちに会いたい？」",
       "career_conditions": "STUDENT",
       "other_conditions": "avatar=woman AND flag.startup_interest=true",
       "weight": 100,
@@ -96,8 +96,8 @@ const SEED_MEETINGS = [
       { id: 'CO005-C02', label: '先に入る半分で採用計画を組む', result: '先に入った分だけで計画を組んだ。残りは来年の審査次第だ。', decision: 'fund', partial: true },
     ],
   }, {
-    id: 'CO006', title: 'リードが決まれば出します',
-    text: '三社から返信が届いた。全社が二番手を希望している。投資家候補の一覧には誰も一番上に名前を書いていない。',
+    id: 'CO006', title: '投資家三社とも他社待ち',
+    text: '「他社が先に出資するなら、うちも」。三社から同じ返事が来た。',
     art: 'assets/events/HT005.png',
     choices: [
       { id: 'CO006-C01', label: '条件を見直して一社に絞る', result: '条件を見直し、一社が主幹事を引き受けた。', decision: 'fund', lowerValuation: true },

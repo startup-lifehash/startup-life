@@ -1,4 +1,4 @@
-// Drive 44. Keep stable launch / renewal ids for existing contract and recovery rules.
+// Drive 44 and 53. Keep stable launch / renewal ids for existing contract and recovery rules.
 const ORIGIN_LAUNCH = {
   'family-home': {
     title:'父が一千万円の出資を申し出た', art:'assets/events/PL012.png',
@@ -25,8 +25,8 @@ const ORIGIN_LAUNCH = {
     ],
   },
   'work-contact': {
-    title:'友人「決裁者を三人知ってる」', art:'assets/events/first-person/ST003.png',
-    text:'飲み会で友人が「決裁者なら三人知ってる」。紹介料の相場を調べたら、財布の中で小銭が鳴った。',
+    title:'友人「客を三社紹介するよ」', art:'assets/events/first-person/ST003.png',
+    text:'サークルの元会計係が居酒屋で取引先を紹介してくれることに。お礼の話になった瞬間、割り勘用の電卓が出てきた。',
     options:[
       {label:'「成功したら株をあげる」と頼む', headline:'乾杯と同時に三社紹介',
         result:'二社から発注が来た。「株の件もよろしく」のメッセージに、勢いで親指を立ててしまった。',
@@ -72,7 +72,7 @@ const ORIGIN_RENEWAL = {
   },
   'work-contact': {
     title:'更新の話が系列各社に広がる',
-    direct:'更新の話を聞いた友人が「系列にも知り合いいるよ」。まだ一社目の単価も決まっていない。',
+    direct:'更新の話を聞いたサークル仲間が「系列にも知り合いいるよ」。まだ一社目の単価も決まっていない。',
     other:'顧客の担当者と飲んだ。翌朝、系列各社の担当者がグループに増えていた。全員、既読だ。',
     labels:['紹介を止めて一社と年間契約する','紹介の勢いで系列に一斉提案する','個別の相談を有料保守にまとめる'],
     bonus:[-5,16,0],
@@ -174,7 +174,7 @@ const ORIGIN_EVENTS = {
         ['友達解除','商談は流れた。飲み会の連絡も来なくなった。',1,-7]],
     ]),
   NW003:originScene('NW003','友人「株をくれる約束だよね」','SU002',
-    'シリーズBの調達記事を見た友人から、創業時の「成功したら株をあげる」のスクショが届いた。親指の絵文字まで鮮明だ。',[
+    'シリーズBの調達記事を見たサークルの元会計係から、創業時の「成功したら株をあげる」のスクショが届いた。親指の絵文字まで鮮明だ。',[
       ['自分の保有株の1％を譲る',76,
         ['親指、契約成立','名義変更が済んだ。友人は初めて乾杯の前に契約書を出した。',1,12],
         ['分母の認識違い','株を渡した。「会社全体の1％だと思ってた」。既読がつかなくなった。',1,-8],{equityTransfer:1}],
@@ -221,6 +221,9 @@ function nextOriginEvent(s, fallback) {
   if (!roomForInterlude(s, id === 'NW003')) return null;
   const event = ORIGIN_EVENTS[id];
   if (event.choices.some(choice => phase2Statement(s,originOutcome(s,choice)).reason)) return null;
+  if (id==='NW001' && s.history.some(e=>e.event==='ST002')) {
+    return {...event,origin:first.origin,text:'集団面接で隣だった就活仲間が「前職で売上トップ」の人を紹介してくれた。営業は一人だった。'};
+  }
   return {...event,origin:first.origin};
 }
 
@@ -245,7 +248,7 @@ function originEnding(s, ending) {
     return ['友情の分母','「会社の1％じゃなくて、私の持ち株の1％」。あの日から既読のつかなかった友人が、今日初めて親指の絵文字を返してきた。'];
   }
   if (history.some(e => e.choiceId === 'NW003-C01')) {
-    return ['あの晩の割り勘','株を渡した友人と、創業当時の居酒屋に行った。会計で「持株比率で払おう」と言われた。'];
+    return ['あの晩の割り勘','株を渡したサークルの元会計係と、創業当時の居酒屋に行った。会計で「持株比率で払おう」と言われた。'];
   }
   return null;
 }

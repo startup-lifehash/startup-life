@@ -38,6 +38,32 @@ function measure() {
       if (!mentor) assert.ok(assetExists('assets/events/first-person/' + e.event_id + '.png'));
     }
     for (const e of Object.values(LIFE_ENDINGS)) assert.ok(assetExists('assets/endings/' + e.art + '.png'));
+    const contacts = profile(1088,'work-contact');
+    const campus = id => campusScene(contacts,eventMap.get(id));
+    assert.match(campus('ST002').description,/集団面接/);
+    assert.match(campus('ST005').title,/バイト/);
+    const alumni = new Set();
+    for (let seed=1; seed<=32; seed++) {
+      const student=profile(seed,'work-contact');
+      const rng=student.rng;
+      const scene=campusScene(student,eventMap.get('ST007'));
+      assert.equal(campusScene(student,eventMap.get('ST007')).title,scene.title);
+      assert.equal(student.rng,rng);
+      alumni.add(scene.title);
+    }
+    assert.deepEqual(alumni,new Set(['OB訪問が商談に','大学のOGから初注文？']));
+    contacts.flags.mentor_customer=true;
+    assert.equal(campus('ST007'),eventMap.get('ST007'));
+    assert.match(ORIGIN_LAUNCH['work-contact'].text,/サークル/);
+    assert.match(ORIGIN_EVENTS.NW003.text,/元会計係/);
+    assert.match(LIFE_STORIES.LY004.title,/部活/);
+    const onJob=profile(2);
+    Object.assign(onJob,{career:'EMPLOYEE',employer:'大手・外資系企業',screen:'ending'});
+    startPhase2(onJob);
+    for (const choiceId of ['LG001-C01','LG001-C02']) for (const eventOutcome of ['win','loss']) {
+      onJob.phase2.history=[{eventId:'LG001',choiceId,eventOutcome}];
+      assert.equal(employmentLaunchEvent(onJob).text.includes('注文アプリ'),choiceId==='LG001-C01' && eventOutcome==='win');
+    }
     console.log('Registered events',ids.length);
     const youth = profile(25);
     youth.career='FOUNDER';

@@ -724,8 +724,7 @@ button.primary {
   .retirement-metrics dt { font-size: .68rem; }
 }
 
-.founder-icon, .founder-portrait { image-rendering: pixelated; }
-.founder-icon { width: 30px; height: 30px; flex: none; }
+.founder-icon { image-rendering: pixelated; width: 30px; height: 30px; flex: none; }
 .career-header, .career-header > span:first-child { display:flex; align-items:center; gap:5px; }
 .career-header { margin-top: 3px; }
 .scene .founder-portrait {
@@ -734,5 +733,5 @@ button.primary {
   left:1.5%;
   width:32%;
   height:auto;
-  filter:drop-shadow(2px 0 #ffe6bc) drop-shadow(-2px 0 #ffe6bc) drop-shadow(0 -2px #ffe6bc);
+  filter:drop-shadow(1px 2px 2px #20163066);
 }
