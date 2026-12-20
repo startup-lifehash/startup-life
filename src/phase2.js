@@ -51,8 +51,8 @@ function employmentLaunchEvent(s) {
         : ['最後の給与明細', '給与明細の次に届くのは、法人口座の案内だ。会社を作ってから最初に何をする？'];
   return { ...event, id: 'WK006', title, text, choices: event.choices.map((choice, i) => ({
     ...choice, personIncome: 0, personExpense: 0,
-    label: i ? '法人を設立し、先に固定費を抑える'
-      : workplaceIdea ? '法人を設立し、取引先に試験導入を提案する' : '法人を設立し、試験導入の商談に向かう',
+    label: i ? '固定費を抑えて起業する'
+      : workplaceIdea ? '起業し取引先に試験導入を提案' : '起業し試験導入を提案する',
     result: i ? '固定費を削った。最初の会議室は、退職の挨拶で使った喫茶店になった。'
       : '試験導入の条件を持って、最初の商談に向かった。',
   })) };
@@ -467,7 +467,7 @@ function phase2Event(s) {
         choices: event.choices.filter(choice => choice.id !== 'FD003-C03' || s.company.familyHousingOffered).map(choice => s.company.leanLaunch ? { ...choice, companyExpense: Math.max(0, choice.companyExpense - 1) } : choice).map(choice => choice.id === 'FD003-C01' && !proof ? {
           ...choice, label: '法人で試験導入先を開拓する',
         } : choice.id === 'FD003-C02' && !proof ? {
-          ...choice, label: '法人で受託し、先に運転資金を作る',
+          ...choice, label: '法人で受託から始める',
           result: '小さな集計業務を請け負った。最初の入金は自社製品とは別の仕事からだった。', delta: -3,
         } : choice),
       };
@@ -557,7 +557,7 @@ function phase2Event(s) {
     const source = phase2CompanyHistory(s.phase2.history).find(entry => entry.eventId === sourceId);
     return planFollowup(s, source);
   }
-  const event = phase2CompanyEvent(phase2EventById(id), s.company);
+  const event = phase2CompanyEvent(phase2EventById(id), s.company, s.phase2.history);
   if (LATER_LIFE_PLANS[id]) {
     const plan = { id, ...event };
     return event.choices.some(choice => !phase2Statement(s, resolvedPhase2Choice(s, plan, choice)).reason)
@@ -602,9 +602,12 @@ function phase2Event(s) {
   return contractAftermath(s, { id, ...event, choices: availableChoices, ...context });
 }
 
-function phase2CompanyEvent(event, company) {
-  if (!company || !event.smallTeam || phase2Employees(company) >= event.smallTeam.below) return event;
-  const { title, art, text, choices } = event.smallTeam;
+function phase2CompanyEvent(event, company, history = []) {
+  const small = event.smallTeam;
+  if (!company || !small || phase2Employees(company) >= small.below) return event;
+  const repeatClient = small.repeatClient && recurringContractWork(phase2CompanyHistory(history));
+  const variant = repeatClient ? small.repeatClient : phase2Employees(company) === 0 ? small.solo : null;
+  const { title, art, text, choices } = variant ? { ...small, ...variant } : small;
   return {
     ...event, art: art ?? event.art, teamCopy: true, title: title ?? event.title, text,
     choices: event.choices.filter(choice => choices[choice.id] !== null).map(choice => ({
@@ -617,7 +620,7 @@ function phase2ChoiceLabel(s, choice) {
   if (choice.action !== 'fund') return choice.label;
   if (startsInvestorMeeting(s, choice)) return '投資家と面談する';
   return investorChoiceById(s.phase2.investorMeeting?.choiceId)?.decision === 'redirect'
-    ? '別の投資家にシード出資を打診する' : '投資家に出資を打診する';
+    ? '別の投資家に出資を打診する' : '投資家に出資を打診する';
 }
 
 function recordedPhase2Choice(entry) {

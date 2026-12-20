@@ -40,7 +40,11 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
         expect(page.get_by_role('heading',name='外部調達が決まった')).to_be_visible()
         assert game_state(page)['phase2']['history'][-1]['company']['raised']==4000
         page.get_by_role('button',name='先へ進む').click()
-        expect(page.locator('[data-phase2-choice="CO003-C01"]')).to_contain_text('10人')
+        recruit = page.locator('[data-phase2-choice="CO003-C01"]')
+        expect(recruit).to_have_text('営業と開発を同時に募集する')
+        assert '10人' not in page.locator('.options').inner_text()
+        recruit.click()
+        expect(page.locator('.turn-result')).to_contain_text('従業員')
         assert not errors, errors
         print(f'OK {width}px')
         page.close()

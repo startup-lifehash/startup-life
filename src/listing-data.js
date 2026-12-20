@@ -30,7 +30,7 @@ const LISTING_DATA = {
         },
         {
           "id": "IP001-C02",
-          "label": "上場準備を後回しにし、経営を続ける",
+          "label": "上場準備を先送りにする",
           "result": "今期は監査の体制づくりを見送った。株主には必要な期間を伝え、顧客対応を優先した。",
           "action": "keep",
           "personIncome": 0,
@@ -65,7 +65,7 @@ const LISTING_DATA = {
         },
         {
           "id": "IP002-C02",
-          "label": "上場を見送り、非公開のまま経営する",
+          "label": "非上場のまま経営する",
           "result": "上場手続きを止めた。監査用の管理表は残すと伝えたら、社員からは会議も残るのかと聞かれた。",
           "action": "keep",
           "personIncome": 0,
@@ -134,7 +134,7 @@ const LISTING_DATA = {
         },
         {
           "id": "LF001-C02",
-          "label": "同僚に作業を頼み、予約どおり会う",
+          "label": "同僚に任せて会いに行く",
           "result": "担当を分けて納品した。予約時刻にも間に合い、食事中に作業の通知を確認せずに済んだ。",
           "action": "keep",
           "personIncome": 0,
@@ -183,7 +183,7 @@ const LISTING_DATA = {
         },
         {
           "id": "LF002-C02",
-          "label": "緊急時だけ対応するルールを決める",
+          "label": "緊急時だけ対応すると決める",
           "result": "当日対応は障害などに限ると連絡した。翌週末から、緊急欄に該当しない相談は月曜に回った。",
           "action": "keep",
           "personIncome": 15,
@@ -208,13 +208,13 @@ const FUND_EXIT = {
     text: 'シリーズBの投資家から電話。「御社の成長はこれからです。うちのファンドは今期までです」。買収の条件が届いた。',
     art: 'assets/events/EX001.png',
     choices: [
-      { id:'EX003-C01', action:'sell', label:'競合に売って、サービスを統合する', delta:-6,
+      { id:'EX003-C01', action:'sell', label:'競合に売って統合する', delta:-6,
         result:'競合の傘下に入った。最初の共同作業は、お互いの比較広告を消すことだった。' },
-      { id:'EX003-C02', action:'sell', label:'売値を下げて、サービスの存続を条件にする', delta:8,
+      { id:'EX003-C02', action:'sell', label:'値引きしてサービス存続を求める', delta:8,
         result:'サービス名を残す条件で契約した。買い手のサイトに「自社開発」と載った。' },
       { id:'EX003-C03', action:'prepare_ipo', label:'買収に即答せず、上場審査に進む',
         result:'監査を発注した。買い手からは「審査が長引くほど、お値段のご相談がしやすくなります」。' },
-      { id:'EX003-C04', action:'close', label:'売却を断り、残金で会社を清算する', result:'営業を停止した。' },
+      { id:'EX003-C04', action:'close', label:'売らずに会社を清算する', result:'営業を停止した。' },
     ],
   },
   EX004: {
@@ -223,7 +223,7 @@ const FUND_EXIT = {
     art:'assets/events/IP002.png',
     choices:[
       { id:'EX004-C01', action:'list_ipo', label:'新株を発行して上場する', result:'公募の入金を確認した。投資家からはもう、いつ株を売れるか聞かれた。' },
-      { id:'EX004-C02', action:'sell', label:'上場を取りやめ、競合に全株を売る', result:'上場記念のノベルティだけが届いた。買い手のロゴを上から貼ることになった。' },
+      { id:'EX004-C02', action:'sell', label:'上場をやめ競合に全株を売る', result:'上場記念のノベルティだけが届いた。買い手のロゴを上から貼ることになった。' },
     ],
   },
 };

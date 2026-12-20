@@ -5,30 +5,30 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=turn45">
+  <link rel="stylesheet" href="ui.css?v=turn48">
   <script src="src/starting-profiles.js?v=turn45"></script>
-  <script src="src/character-events.js?v=turn45"></script>
-  <script src="src/phase2-data.js?v=turn45"></script>
-  <script src="src/growth-data.js?v=turn45"></script>
-  <script src="src/outcome-data.js?v=turn45"></script>
-  <script src="src/listing-data.js?v=turn45"></script>
-  <script src="src/retirement-data.js?v=turn45"></script>
-  <script src="src/recovery-data.js?v=turn45"></script>
-  <script src="src/variety-data.js?v=turn45"></script>
-  <script src="src/hard-things-data.js?v=turn45"></script>
+  <script src="src/character-events.js?v=turn48"></script>
+  <script src="src/phase2-data.js?v=turn48"></script>
+  <script src="src/growth-data.js?v=turn48"></script>
+  <script src="src/outcome-data.js?v=turn48"></script>
+  <script src="src/listing-data.js?v=turn48"></script>
+  <script src="src/retirement-data.js?v=turn48"></script>
+  <script src="src/recovery-data.js?v=turn48"></script>
+  <script src="src/variety-data.js?v=turn48"></script>
+  <script src="src/hard-things-data.js?v=turn48"></script>
   <script src="src/hard-things.js?v=turn45"></script>
-  <script src="src/career-life-data.js?v=turn45"></script>
+  <script src="src/career-life-data.js?v=turn48"></script>
   <script src="src/career-life.js?v=turn45"></script>
-  <script src="src/pressure-data.js?v=turn45"></script>
-  <script src="src/scale-events.js?v=turn45"></script>
-  <script src="src/life-ending.js?v=turn47"></script>
-  <script src="src/satire-events.js?v=turn45"></script>
+  <script src="src/pressure-data.js?v=turn48"></script>
+  <script src="src/scale-events.js?v=turn48"></script>
+  <script src="src/life-ending.js?v=turn48"></script>
+  <script src="src/satire-events.js?v=turn48"></script>
   <script src="src/decisions.js?v=turn45"></script>
-  <script src="src/venture.js?v=turn45"></script>
-  <script src="src/origins.js?v=turn47"></script>
-  <script src="src/phase2.js?v=turn45"></script>
+  <script src="src/venture.js?v=turn48"></script>
+  <script src="src/origins.js?v=turn48"></script>
+  <script src="src/phase2.js?v=turn48"></script>
   <script src="src/result-view.js?v=turn45"></script>
-  <script src="src/phase2-view.js?v=turn45"></script>
+  <script src="src/phase2-view.js?v=turn48"></script>
 </head>
 <body>
 <div class="wrap">
@@ -244,9 +244,15 @@ function pursuingStartup(s) {
 }
 
 function choiceLabel(id, label, continuingStartup) {
-  if (id === 'ST001-C03') return '学生起業に向けて事業を検証する';
+  if (id === 'ST001-C02') return 'スタートアップを受ける';
+  if (id === 'ST001-C03') return '在学中に事業を試す';
+  if (id === 'ST002-C01') return '投資家に試作の話をする';
+  if (id === 'ST003-C01') return '役割と持分を決めて組む';
+  if (id === 'ST005-C01') return '幅広い仕事を条件に入る';
+  if (id === 'ST005-C02') return '担当と時間を決めて入る';
+  if (id === 'ST008-C01') return '就職後も相談に乗ってもらう';
   if (continuingStartup && id === 'ST009-C03') return '卒業後も事業を続ける';
-  if (continuingStartup && id === 'ST009-C04') return '休学して事業検証に専念する';
+  if (continuingStartup && id === 'ST009-C04') return '休学して事業を試す';
   return label;
 }
 

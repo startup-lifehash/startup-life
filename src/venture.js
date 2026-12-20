@@ -8,6 +8,10 @@ function lostAccount(history) {
     (e.eventOutcome === 'loss' && ['HT011-C01', 'PS009-C03'].includes(e.choiceId)));
 }
 
+function recurringContractWork(history) {
+  return history.filter(e => ['CO001-C02', 'CO002-C01', 'GR002-C03'].includes(e.choiceId)).length >= 2;
+}
+
 function ventureFacts(s) {
   const history = phase2CompanyHistory(s.phase2.history);
   const has = (...ids) => history.some(e => ids.includes(e.choiceId));
@@ -183,9 +187,9 @@ function planFollowup(s, prior) {
   } else if (prior.choiceId === 'LP001-C02' || prior.choiceId === 'LP001-C01' && !prior.teamChoice) {
     context = {
       ...event, title: '更新窓口の名前が一つ',
-      text: '見積もりに社長の名前が入っていた客から更新が来た。希望欄に「今年もご本人で」。',
+      text: '契約更新の依頼が来た。備考欄に「次回から社長の携帯に直接お電話します」。',
       choices: [
-        { ...event.choices[0], label: '連絡先を会社の窓口に戻す', result: '担当の指定は外れた。次の契約は窓口だけで決まった。' },
+        { ...event.choices[0], label: '窓口をメールに統一する', result: '契約の更新までメールで済んだ。携帯に残った着信は、営業電話だけだった。' },
         { ...event.choices[1], label: '直接対応を別料金で引き受ける', result: '別料金に同意が来た。来月の予定表に、先方の社名が増えた。' },
       ],
     };
@@ -209,7 +213,7 @@ function growthDecisionContext(s, id, event, choices) {
       text: '定型の集計だけに絞った。新しい客も「標準版で結構です」と言う。添付の「軽微な変更.xlsx」にはシートが14枚ある。',
       contextualChoices: true,
       choices: choices.map(choice => choice.id === 'GR004-C01'
-        ? { ...choice, label: '追加費用を見積もり、担当を一人つける', result: '特注分も契約に入った。次の見積もりから「軽微」は単価表に載せる。' }
+        ? { ...choice, label: '特注料金で引き受ける', result: '特注分も契約に入った。次の見積もりから「軽微」は単価表に載せる。' }
         : { ...choice, label: '標準の範囲だけ提案する', result: '先方は標準版を選んだ。残りのシートは、先方の経理に返した。' }),
     };
   }
@@ -222,8 +226,8 @@ function growthDecisionContext(s, id, event, choices) {
       return { title:branch, text:lead + (n ? '研修を引き受けると今月の納品枠が減る。来期の商談までにどう備える？'
         : '今の納品枠は自分一人分。新しく来た相談を、どこまで予定に入れる？'),
         contextualChoices:true, choices:choices.map(c => c.id === 'GR002-C03'
-          ? {...c,label:'受託の枠を売って当面の資金を作る',result:'受託の枠が埋まった。自社製品の開発日はカレンダーの隅に移った。'}
-          : c.id === 'GR002-C01' ? {...c,label:n ? '研修の時間を確保して販路を増やす' : '集計担当を雇い、新規の相談を受ける'}
+          ? {...c,label:'受託案件を探す',result:'受託の枠が埋まった。自社製品の開発日はカレンダーの隅に移った。'}
+          : c.id === 'GR002-C01' ? {...c,label:n ? '研修と販路開拓を並行する' : '集計担当を募り新規客を受ける'}
           : {...c,label:'定型の仕事だけで枠を埋める',result:'定型の仕事に予定を絞った。見積書から自由記入欄が消えた。'}) };
     }
     return { title: s.company.seriesAFunded ? '採用計画とサポートの行列' : '追加予算の使い道',
@@ -275,7 +279,7 @@ const OPERATING_DECISIONS = Object.fromEntries([
     ['事前検証を商品にする', '検証費を請求できた。検証の検収日も決まった。', 1.07, 1.04, -4]],
   ['OP008', '導入事例の社名は非公開', '取材依頼に先方が快諾。社名、業種、効果の数字は伏せてほしいそうだ。', 'SA004',
     ['掲載を見送り、既存客に集中する', '原稿はお蔵入り。空いた時間で更新作業が片付いた。', 1, .98, 5],
-    ['匿名の相談会にして見込み客を呼ぶ', '商談が増えた。参加者全員、社名を隠してほしいそうだ。', 1.09, 1.05, -4]],
+    ['匿名相談会に見込み客を招く', '商談が増えた。参加者全員、社名を隠してほしいそうだ。', 1.09, 1.05, -4]],
   ['OP009', '社長直通は月額いくら', '長期契約の打診が来た。相手が押さえたいのは製品の利用枠と、あなたの携帯番号だ。', 'PS012',
     ['平日の契約だけ残す', '契約額は少し下がった。土曜の着信は留守電に任せた。', .96, .95, 10],
     ['社長直通の料金を提示する', '即決だった。値付けが安すぎたと気づいたのは、最初の日曜だ。', 1.15, 1.07, -10]],

@@ -300,7 +300,7 @@ def check_startup_direction(browser, url):
         page.goto(url)
         button(page, "はじめる").click()
         button(page, "この人物で始める").click()
-        button(page, "学生起業に向けて事業を検証する").click()
+        button(page, "在学中に事業を試す").click()
         for _ in range(10):
             if game_state(page)["screen"] == "result":
                 button(page, "次へ").click()
@@ -309,7 +309,7 @@ def check_startup_direction(browser, url):
             page.locator("[data-choice]").first.click()
         expect(page.get_by_role("heading", name="事業の続け方")).to_be_visible()
         expect(button(page, "卒業後も事業を続ける")).to_be_visible()
-        expect(button(page, "休学して事業検証に専念する")).to_be_visible()
+        expect(button(page, "休学して事業を試す")).to_be_visible()
         employment = page.locator('[data-choice="ST009-C01"]')
         expect(employment).to_have_count(0)
         page.evaluate("render()")

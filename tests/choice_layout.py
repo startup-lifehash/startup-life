@@ -1,0 +1,109 @@
+"""Check real font layout without truncation, and play both small-team pricing paths."""
+from contextlib import nullcontext
+import os
+
+from playwright.sync_api import sync_playwright
+from phase1 import local_site
+
+
+def check(page):
+    page.evaluate("""() => {
+      const s = profile(42);
+      s.screen = 'ending';
+      s.career = 'FOUNDER';
+      startPhase2(s);
+      const registries = [PHASE2_DATA,GROWTH_DATA,OUTCOME_DATA,LISTING_DATA,RETIREMENT_DATA,
+        RECOVERY_DATA,CAREER_LIFE_DATA,HARD_THINGS_DATA,VARIETY_DATA].map(data => data.events);
+      registries.push(ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
+        SCALE_EVENTS,BREAKS,CALLBACKS,PLAN_FOLLOWUPS,LATER_LIFE_PLANS);
+      const labels = new Set();
+      function collect(choices) {
+        for (const c of choices) {
+          labels.add(c.label);
+          if (c.action === 'fund') labels.add(phase2ChoiceLabel(s,c));
+        }
+      }
+      for (const id of registries.flatMap(Object.keys)) {
+        const event = phase2EventById(id);
+        collect(event.choices);
+        if (event.smallTeam?.repeatClient) collect(Object.values(event.smallTeam.repeatClient.choices));
+        if (event.smallTeam) for (const employees of [0,1]) {
+          collect(phase2CompanyEvent(event,{employees}).choices);
+        }
+      }
+      for (const event of [CHARACTER_EVENTS.investor,...SEED_MEETINGS]) collect(event.choices);
+      for (const data of Object.values(ORIGIN_LAUNCH)) collect(data.options);
+      for (const data of Object.values(ORIGIN_RENEWAL)) data.labels.forEach(v => labels.add(v));
+      collect(employmentLaunchEvent(s).choices);
+      const student = DATA.Events.map(e => eventOptions(s,e,false,false)).join('') +
+        eventOptions(s,eventMap.get('ST009'),true,false);
+      const buttons = [...labels].map(label =>
+        '<button class="phase2-choice"><span>' + esc(label) + '</span></button>').join('');
+      app.innerHTML = '<section class="panel event"><div class="event-content">' + student +
+        '</div></section>' + illustratedPhase2Event({id:'LP001',title:'',text:''}, buttons);
+    }""")
+    for width in (320, 355, 356, 375, 390, 430):
+        page.set_viewport_size({"width": width, "height": 820})
+        count, bad = page.evaluate("""async () => {
+          await document.fonts.ready;
+          const spans = [...app.querySelectorAll('.options button span')];
+          const bad = spans.filter(span => {
+            const range = document.createRange();
+            range.selectNodeContents(span);
+            const rects = [...range.getClientRects()];
+            const b = span.closest('button');
+            const box = b.getBoundingClientRect();
+            return !rects.length || rects.some(r => Math.abs(r.top - rects[0].top)>4 ||
+              r.left < box.left || r.right > box.right) || b.scrollWidth > b.clientWidth;
+          });
+          return [spans.length, bad.map(span => span.textContent)];
+        }""")
+        assert count > 500 and not bad, (width, count, bad)
+        print(width, 'px', count, 'labels OK')
+
+    page.evaluate("""() => {
+      const original = phase2Event;
+      try {
+        const prior = [{choiceId:'CO001-C02'}, {choiceId:'GR002-C03'}];
+        const plan = history => phase2CompanyEvent(LATER_LIFE_PLANS.LP001,{employees:0},history);
+        if (plan(prior).title !== '単価だけ、あの頃のまま' ||
+            plan([...prior,{company:{closing:true}}]).title !== '見積もりは無料ですよね？') throw Error('Venture boundary');
+        for (const employees of [0,1,2]) for (const n of [1,2]) {
+          const s = profile(42);
+          s.screen='ending'; s.career='FOUNDER'; startPhase2(s);
+          Object.assign(s.company,{employees,cash:4000,monthlyRevenue:100,monthlyExpense:30,
+            stage:'STABLE',retentionConfirmed:true});
+          s.months+=240;
+          s.phase2.history.push({eventId:'FD003',choiceId:'FD003-C01',month:1},
+            {eventId:'LC104',choiceId:'LC104-C01',month:s.months-12});
+          if(laterLifeEventId(s)!=='LP001') throw Error('Expected price decision');
+          phase2Event=game => ({id:'LP001',...phase2CompanyEvent(LATER_LIFE_PLANS.LP001,game.company)});
+          const event=phase2Event(s);
+          const title=['見積もりは無料ですよね？','社長に代わってください','社長の返事待ち'][employees];
+          if(event.title!==title) throw Error(event.title);
+          const c=event.choices[n-1];
+          choosePhase2(s,c.id);
+          const entry=s.phase2.history.at(-1);
+          if(recordedPhase2Choice(entry).result!==c.result || entry.selectedLabel!==c.label) throw Error(c.id);
+          if(laterLifeEventId(s)==='LP001') throw Error('Repeated price decision');
+          s.months+=6;
+          if(laterLifeEventId(s)!=='PF101') throw Error('Expected pricing follow-up');
+          const follow=planFollowup(s,entry);
+          if(n===1 && employees<2 && follow.title!=='料金表の一番下') throw Error(follow.title);
+          if(n===2 && follow.title!=='更新窓口の名前が一つ') throw Error(follow.title);
+        }
+        const ipo={phase2:{history:[{company:{round:'ipo'}}]},stats:{happiness:85},history:[]};
+        const [title,body]=endingCopy(ipo,{reason:'ipo',company:{share:55,employees:70}});
+        if(title!=='上場祝いは大盛り無料'||!body.includes('定食屋')) throw Error(title);
+      } finally { phase2Event=original; }
+    }""")
+
+
+if __name__ == '__main__':
+    base = os.getenv("STARTUP_TEST_PUBLIC")
+    with (nullcontext(base) if base else local_site()) as url, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
+        page = browser.new_page(is_mobile=True, viewport={'width': 320, 'height': 820})
+        page.goto(url)
+        check(page)
+        browser.close()

@@ -27,7 +27,7 @@ const CHARACTER_EVENTS = {
       {
         "choice_id": "ST011-C03",
         "event_id": "ST011",
-        "label": "お礼を伝え、今は自分で進める",
+        "label": "お礼を言って自分で進める",
         "display_order": 3
       }
     ],
@@ -66,19 +66,19 @@ const CHARACTER_EVENTS = {
     "choices": [
       {
         "id": "CO004-C01",
-        "label": "事業の話に戻し、条件を書面で確認する",
+        "label": "商談に戻し条件を書面で確認",
         "result": "会食は断り、条件を書面で確認した。投資は正式な手続きでまとまった。",
         "decision": "fund"
       },
       {
         "id": "CO004-C02",
-        "label": "同席者を入れて、正式な面談を申し込む",
+        "label": "同席者を立て正式に面談する",
         "result": "同席者と議事録のある面談に切り替えた。話題が売上と事業計画に戻り、出資条件がまとまった。",
         "decision": "fund"
       },
       {
         "id": "CO004-C03",
-        "label": "交渉を切り上げ、別の投資家を探す",
+        "label": "打ち切って別の投資家を探す",
         "result": "その場の交渉を終えた。創業者仲間から、事業の話ができる別の投資家を紹介してもらった。",
         "decision": "redirect"
       }
@@ -108,7 +108,7 @@ const SEED_MEETINGS = [
     text: '事業会社が販路を提供すると言う。ただし一年間、同業他社とは直接契約しないことが条件だ。',
     art: 'assets/events/PS003.png',
     choices: [
-      { id: 'CO007-C01', label: '独占の対象を一年間に限って合意する', result: '一年間の独占を契約に入れた。販路は増えたが、同業への直販は一年先になった。', decision: 'fund', exclusive: true },
+      { id: 'CO007-C01', label: '独占は一年に限る', result: '一年間の独占を契約に入れた。販路は増えたが、同業への直販は一年先になった。', decision: 'fund', exclusive: true },
       { id: 'CO007-C02', label: '直販を続け、別の出資者を探す', result: '独占条項は見送り、別の出資者との日程を取った。', decision: 'redirect' },
     ],
   }, {
@@ -116,7 +116,7 @@ const SEED_MEETINGS = [
     text: '署名直前の契約に、投資家が取締役を一人指名できる条項が増えていた。変更履歴には「体裁の調整」と書いてある。',
     art: 'assets/events/PS001.png',
     choices: [
-      { id: 'CO008-C01', label: '差し戻して元の条件で再審査を頼む', result: '差し戻した条項は外れ、元の条件で出資が決まった。', decision: 'fund', declineAdjustment: 10 },
+      { id: 'CO008-C01', label: '元の条件で再審査を頼む', result: '差し戻した条項は外れ、元の条件で出資が決まった。', decision: 'fund', declineAdjustment: 10 },
       { id: 'CO008-C02', label: '取締役の指名権を認める', result: '契約を結んだ。次の取締役会には、出資者が指名した取締役が出席する。', decision: 'fund', boardSeat: true },
     ],
   },

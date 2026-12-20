@@ -69,7 +69,7 @@ def check(page, width):
             expect(page.locator("main")).to_contain_text("売上集計")
             expect(page.locator("main")).to_contain_text("前任者")
         if event == 'HT006':
-            expect(page.locator("main")).to_contain_text("249.76万円")
+            expect(page.locator("main")).not_to_contain_text("249.76万円")
         page.locator(f'[data-phase2-choice="{event}-C0{option}"]').tap()
         expect(page.locator(".turn-result")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth===innerWidth")
