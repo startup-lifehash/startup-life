@@ -50,7 +50,53 @@ function finishAtAgeLimit(s) {
   return true;
 }
 
-function endingCopy(s, ending = s.phase2.ending) {
+// All ledger values are in 万円. IPO shares are a valuation, not a cash payment.
+function founderWin(s, ending) {
+  const { reason, company } = ending;
+  const ipo = reason === 'ipo';
+  if (!ipo && reason !== 'sale') return null;
+  const amount = ipo ? company?.valuation * company?.share / 100
+    : s.phase2.history.at(-1)?.company?.sale?.proceeds;
+  if (!Number.isFinite(amount) || amount < 100 * 10000) return null;
+  const label = ipo ? '保有株の評価額' : '本人の受取（税引前）';
+  const oku = Math.round(amount / 10000);
+  const value = (oku * 10000 === amount ? '' : '約') + oku.toLocaleString('ja-JP') + '億円';
+  return { label, value };
+}
+
+function founderWinCopy(s, ending) {
+  const history = s.phase2.history;
+  const ipo = ending.reason === 'ipo';
+  const staff = ending.company?.employees;
+  const company = staff > 0 ? '従業員' + staff.toLocaleString('ja-JP') + '人の会社' : '自分の会社';
+  const achievement = company + (ipo ? 'を上場させた。' : 'を売却した。');
+  const signal = name => history.some(entry => entry.lifeSignal === name);
+  if (s.stats.happiness < 35) return ['ようやく取れた休暇', achievement +
+    '一週間、予定を空けた。初日の朝、目覚ましを止めるつもりでメールを開いた。'];
+  if (signal('child')) return ['本日の主役、交代', achievement +
+    'お祝いのケーキを買った。ろうそくを吹き消す権利は、交渉の余地なく子どもに渡った。'];
+  if (history.some(e => e.choiceId === 'PL004-C02' && e.eventOutcome === 'loss')) {
+    return ['最後の未決議事項', achievement +
+      '帰宅すると、食卓に二人分のお茶と、あのとき先送りした「今後の暮らしについて」の議題があった。'];
+  }
+  if (signal('partner')) return ['二人分の鍵、その後', achievement +
+    '「引っ越そうか」と聞いたら、「まず、リビングから仕事用の机を撤去して」と言われた。'];
+  if (ipo && s.history.some(e => e.outcome === 'ST006-C02-O01')) {
+    return ['親へのプレゼン、最終回', achievement +
+      '「まずは就職する」と話した親に報告した。「よかった。これで上場企業に勤めてるって言えるね」'];
+  }
+  if (ipo && s.stats.happiness >= 75) return ['創業以来、最大のモテ期', achievement +
+    '「ぜひ一度、二人でお食事を」と次々に連絡が来た。全員、証券会社の人だった。'];
+  if (ipo) return ['上場初日の大株主', achievement +
+    '経済紙に名前が載った。朝一番に届いたのは「記事を読みました。ところで、不動産にご興味は？」'];
+  if (history.at(-1)?.choiceId === 'EX003-C02') return ['最後に買ったもの', achievement +
+    '一番高い買い物は、値引きと引き換えに残したサービス名だった。領収書は出ない。'];
+  return ['売却翌日、最初の営業', achievement +
+    '朝一番に銀行から電話が来た。事業計画を一度も聞かれずに、初めて支店長と会えた。'];
+}
+
+function endingCopy(s, ending = s.phase2.ending, win = founderWin(s, ending)) {
+  if (win) return founderWinCopy(s, ending);
   const { reason, company } = ending;
   const history = s.phase2.history;
   const entry = history.at(-1);
@@ -83,7 +129,7 @@ function endingCopy(s, ending = s.phase2.ending) {
   if (reason === 'ipo') {
     if (low) return ['鐘を鳴らした翌朝', 'お祝いの花が届く前に、次の四半期の数字を聞かれた。'];
     if (company?.share < 25) return ['持分は小数点まで', '創業時は暗算できた持株比率を、今日は目論見書で確認した。'];
-    if (company?.employees >= 150) return ['集合写真は別撮り', '鐘を鳴らせる人数には上限があった。全員分の記念写真は合成になった。'];
+    if (company?.employees >= 150) return ['創業者、ついに有名人', '従業員' + company.employees + '人の会社を上場させた。社内チャットで新入社員が「この鐘を鳴らしてる人、誰ですか？」'];
     if (high) return ['終値より閉店時間', '初日の取引が終わった。今夜の店は、株価が決まる前から押さえてあった。'];
     return ['時価総額で割り勘', '上場祝いの席で全員がこちらを見た。公募でお金が入ったのは会社だ。領収書の宛名を二度聞かれた。'];
   }
