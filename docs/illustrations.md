@@ -1,6 +1,6 @@
 # 起業家人生　学生時代から人生の決算まで
 
-学生編のイベントは横幅975〜1050px、縦横比15:7のWebP。就職・起業が決まった節目からは従来の480×224のPNGを使用。主な表示箇所を掲載。ファイル名から画像を開ける。設立やシリーズA・B、上場の鐘などの連作は[夕暮れのドット絵](dusk-art.md)を参照。
+学生編のイベントは横幅915〜1290px、縦横比15:7のWebP。就職・起業が決まった節目からは従来の480×224のPNGを使用。主な表示箇所を掲載。ファイル名から画像を開ける。設立やシリーズA・B、上場の鐘などの連作は[夕暮れのドット絵](dusk-art.md)を参照。
 
 - 背景によって出来事が変わる場面は、同じIDでも本文に合わせて絵を変える。通常の選択ではタップ後も同じ絵を使う。
 - 資金調達、売却、廃業などの成立後に結果の絵を出す。売却は本人の取り分がゼロか売値の1割未満なら、買い手に会社が渡る場面を使う。
@@ -11,7 +11,7 @@
 
 ## 学生編のイベント
 
-B案の25枚。ST007は研究室とOG訪問でそれぞれ別の絵を使う。OB訪問、父からの紹介、先輩創業者からの紹介では、主人公に合わせて商談の絵を切り替える。就職後に試作品が再登場する場合は従来の絵を使う。
+C案の30枚。ST005の開発責任者は主人公に合わせて切り替える。ST007は先輩創業者からの紹介を優先し、父の紹介、研究室、OG訪問にはそれぞれ専用の絵を使う。ST009では「事業の続け方」が出るときだけ、卒業式で電話を受ける絵を使う。就職後に試作品が再登場する場合は従来の絵を使う。
 
 | 主な場面 | 画像 |
 | --- | --- |
@@ -22,14 +22,16 @@ B案の25枚。ST007は研究室とOG訪問でそれぞれ別の絵を使う。O
 | ST003　友人「株は半分ずつで」 | [ST003-man.webp](../assets/events/student/ST003-man.webp) ・ [ST003-woman.webp](../assets/events/student/ST003-woman.webp) |
 | ST004　決勝と商談が同じ時刻に | [ST004-man.webp](../assets/events/student/ST004-man.webp) ・ [ST004-woman.webp](../assets/events/student/ST004-woman.webp) |
 | ST005　バイト先の社長からスカウト | [shift.webp](../assets/events/student/shift.webp) |
-| ST005　初日から開発責任者？ | [team.webp](../assets/events/student/team.webp) |
+| ST005　初日から開発責任者？ | [ST005-man.webp](../assets/events/student/ST005-man.webp) ・ [ST005-woman.webp](../assets/events/student/ST005-woman.webp) |
 | ST005　父の知人の会社でインターン？ | [golf.webp](../assets/events/student/golf.webp) |
 | ST006　親との進路相談 | [ST006-man.webp](../assets/events/student/ST006-man.webp) ・ [ST006-woman.webp](../assets/events/student/ST006-woman.webp) |
 | ST007　大学のOGから初注文？ | [alumna.webp](../assets/events/student/alumna.webp) |
 | ST007　研究室で試作品が大流行 | [lab.webp](../assets/events/student/lab.webp) |
-| ST007　試作品に値段をつける日 | [ST007-man.webp](../assets/events/student/ST007-man.webp) ・ [ST007-woman.webp](../assets/events/student/ST007-woman.webp) |
+| ST007　父の紹介先から初めての注文 | [father-man.webp](../assets/events/student/father-man.webp) ・ [father-woman.webp](../assets/events/student/father-woman.webp) |
+| ST007　試作品に値段をつける日・OB訪問が商談に | [ST007-man.webp](../assets/events/student/ST007-man.webp) ・ [ST007-woman.webp](../assets/events/student/ST007-woman.webp) |
 | ST008　相棒に大手の内定が出た | [ST008-man.webp](../assets/events/student/ST008-man.webp) ・ [ST008-woman.webp](../assets/events/student/ST008-woman.webp) |
 | ST009　卒業後の進路 | [ST009-man.webp](../assets/events/student/ST009-man.webp) ・ [ST009-woman.webp](../assets/events/student/ST009-woman.webp) |
+| ST009　事業の続け方 | [ST009-startup-man.webp](../assets/events/student/ST009-startup-man.webp) ・ [ST009-startup-woman.webp](../assets/events/student/ST009-startup-woman.webp) |
 | ST010　就職する？ 契約を続ける？ | [ST010-man.webp](../assets/events/student/ST010-man.webp) ・ [ST010-woman.webp](../assets/events/student/ST010-woman.webp) |
 | ST011　先輩が顧客か投資家を紹介 | [ST011.webp](../assets/events/student/ST011.webp) |
 
