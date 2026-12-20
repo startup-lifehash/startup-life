@@ -252,6 +252,11 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     return ['人生初の、本当の最終版', '最後の支払いを済ませた。「最終版_本当の最終版.xlsx」が、創業以来初めて本当の最終版になった。'];
   }
   if (!company) return ['明日から目標は自分で決める', 'ここまでの収支を締めた。来年の目標を聞いてくる人がいないので、ひとまず昼まで寝る。'];
+  const lastStory = venture.findLast(e => ['FS009-C01','FS007-C01'].includes(e.choiceId) && e.eventOutcome === 'win');
+  if (lastStory?.eventId === 'FS009')
+    return ['退職届の続き', '元社員と始めた共同開発が今も続いている。還暦祝いに届いた花の札には「元部下の社長より」。'];
+  if (lastStory?.eventId === 'FS007' && company.employees > 0)
+    return ['休暇届は社員から', '還暦を迎えた朝、社員から旅行券が届いた。「次の納期に間に合わせたいんです」。帰りの日付が空欄だった。'];
   const privateLife = privateEpilogue(history, '社長のまま60歳。');
   if (privateLife) return privateLife;
   if (!funded && s.company && s.company.cash - (s.company.debt ?? 0) >= 10000 &&
@@ -281,7 +286,7 @@ function endingTimeline(s) {
     const id = entry.eventId;
     const founding = entry === founder;
     const terminal = entry === last;
-    const important = founding || ORIGIN_EVENTS[id] || terminal || entry.company?.raised || /^CB\d/.test(id) ||
+    const important = founding || FOUNDER_STORIES[id] || ORIGIN_EVENTS[id] || terminal || entry.company?.raised || /^CB\d/.test(id) ||
       /^(FD003|GR001|RK001|HT001|HT007|HT014|PS021|LP001|LP002|PF001|PF101|PF102)$/.test(id);
     if (!important) return null;
     const choice = recordedPhase2Choice(entry);

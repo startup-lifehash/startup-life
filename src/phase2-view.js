@@ -142,6 +142,10 @@ function phase2EventView(s) {
     ? '<p class="milestone-context">シードの契約で指名権を渡した取締役が、今回の議案を持ち込んだ。</p>' : '';
   const founding = event.id === 'FD003' && s.company.foundedAt === s.months;
   const links = [];
+  if (deal && deal.round !== 'ipo') {
+    const reminder = shareholderReminder(s.phase2.history);
+    if (reminder) links.push(reminder);
+  }
   if (founding && s.company.cofounder === 'active') links.push(promises.partner
     ? '前職の同僚と共同創業した。最初の試験導入も決まった。'
     : '学生時代に役割を決めた友人も、共同創業者として加わった。');

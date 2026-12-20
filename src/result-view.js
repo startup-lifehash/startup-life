@@ -123,6 +123,8 @@ function companyResult(s, entry) {
     const label = ['PS024','PS026'].includes(entry.eventId) ? '調査費 ' : '監査関連費 ';
     facts.push(label + phase2Delta(-company.auditCost));
   }
+  if (company?.storyCash) facts.push('臨時収支 ' + phase2Delta(company.storyCash));
+  if (entry.eventId === 'FS006' && entry.personal.expense) facts.push('個人の支払い ' + phase2Delta(-entry.personal.expense));
   if (company?.loan) facts.push('借入 ' + phase2Delta(company.loan));
   if (company?.sale) {
     const {originalProceeds, proceeds} = company.sale;
@@ -140,7 +142,7 @@ function companyResult(s, entry) {
   }
   // Show the observed movement for the whole displayed interval, not an
   // estimate of the marginal revenue of the decision.
-  if (company && company.auditCost === undefined && !company.closing && !company.sale && !company.raised && final.company && (entry.grade || Math.abs(final.company.after - company.before) >= 100)) {
+  if (company && !company.storyCash && company.auditCost === undefined && !company.closing && !company.sale && !company.raised && final.company && (entry.grade || Math.abs(final.company.after - company.before) >= 100)) {
     facts.push(companyCashFact(company.before, final.company.after));
   }
   const delta = entry.change?.delta ?? 0;

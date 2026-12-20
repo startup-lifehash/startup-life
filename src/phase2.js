@@ -87,6 +87,7 @@ function phase2HasCustomer(s) {
 }
 
 function phase2EventById(id) {
+  if (FOUNDER_STORIES[id]) return FOUNDER_STORIES[id];
   if (ORIGIN_EVENTS[id]) return ORIGIN_EVENTS[id];
   if (FUND_EXIT[id]) return FUND_EXIT[id];
   if (OPERATING_DECISIONS[id]) return OPERATING_DECISIONS[id];
@@ -274,6 +275,7 @@ function seedDeclineChance(s, choice) {
 }
 
 function resolvedPhase2Choice(s, event, choice) {
+  if (FOUNDER_STORIES[event.id]) return founderStoryOutcome(s, event, choice);
   if (ORIGIN_EVENTS[event.id]) return originOutcome(s,choice);
   if (s.company && ['IP001','IP002','LF002'].includes(event.id)) {
     return { ...choice, usesCurrentAccounts:true, personIncome:0,
@@ -442,7 +444,7 @@ function roomForInterlude(s, forPromise = false) {
   const reserve = !forPromise && s.company.seedFunded && s.background === 'work-contact' &&
     phase2CompanyHistory(history).some(e => e.origin === 'work-contact' && e.choiceId === 'FD003-C01') &&
     !history.some(e => e.eventId === 'NW003');
-  return history.filter(({eventId:id}) => SATIRE_EVENTS[id] || BREAKS[id] ||
+  return history.filter(({eventId:id,storySlot}) => storySlot === 'early' || SATIRE_EVENTS[id] || BREAKS[id] ||
     PRESSURE_EVENTS[id] || ORIGIN_EVENTS[id]).length < (reserve ? 2 : 3);
 }
 
@@ -540,6 +542,19 @@ function phase2Event(s) {
   if (replaceable || s.company?.growthScale === 'series-b') {
     const incident = nextOriginEvent(s, id);
     if (incident && (replaceable || incident.id === 'NW003')) return incident;
+  }
+  // Reuse the introduction slot. A new team and a scaled company each
+  // get a fresh chance even if unrelated incidents used the early allowance.
+  if (pressure === 'PS005' && recoveryRoll(s,s.months,'intro') < 78) {
+    const story = nextFounderStory(s,'early');
+    if (story) return story;
+  }
+  if (s.company && !pressure && ['GR002','GR003','GR004','OR001','OR002'].includes(id)) {
+    const band = founderStoryBand(phase2Employees(s.company));
+    if (band !== 'early' && recoveryRoll(s,s.months,'team-story') < (band === 'scale' ? 90 : 54)) {
+      const story = nextFounderStory(s,band);
+      if (story) return story;
+    }
   }
   id = pressure ?? (route === 'employee' ? id : careerLifeEventId(s, id));
   if (!(id === 'GR004' && s.company?.exclusiveUntil > s.months)) id = variedPhase2EventId(s, id);
@@ -813,7 +828,8 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
     (s.company.monthlyExpense ?? 0) - (s.company.lastFounderPay ?? 0), failedRescue ? available : 0) : 0;
   const expensesDue = closing ? windingDown : runningCost * months;
   const expense = closing || isHardThingChoice(choice) ? Math.min(Math.max(0, available), expensesDue) : expensesDue;
-  const operatingCash = phase2Round(available - expense);
+  // A settlement or prize belongs to this decision, never to next month's run rate.
+  const operatingCash = phase2Round(available - expense + (choice.storyCash ?? 0));
   // The base salary comes from current surplus. Top it up only with cash
   // in excess of debt and a reserve for three months of operations.
   const reserve = Math.max(120, 3 * runningCost) + (s.company?.debt ?? 0);
@@ -853,6 +869,7 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   return {
     before, capital: choice.capital, raised, revenue, expense, founderPay, closing, payout, debtPaid, founderPayout,
     ...(closing ? { insolvent, priorityPayout, unpaidBills: phase2Round(expensesDue - expense) } : {}),
+    ...(choice.storyCash ? {storyCash:choice.storyCash} : {}),
     ...(loan ? { loan } : {}),
     ...(debt ? { debtAfter, guaranteedDebt } : {}),
     ...(closing && guaranteedDebt ? { personalGuarantee: guaranteedDebt } : {}),
@@ -987,7 +1004,8 @@ function phase2Statement(s, choice) {
     if (PLAN_FOLLOWUPS[eventId] || LATER_LIFE_PLANS[eventId]) step = 36;
     else if (['GR002','GR003','OR001','OR002','LF002','LC104'].includes(eventId)) step = 24;
   }
-  if (OPERATING_DECISIONS[eventId]) step = 36;
+  if (OPERATING_DECISIONS[eventId] || choice.storySlot === 'operating') step = 36;
+  else if (FOUNDER_STORIES[eventId]) step = Math.min(step, choice.storySlot === 'early' ? 9 : 3);
   const toFinalPeriod = (LIFE_END_AGE - 3) * 12 - phase2AgeMonths(s);
   if (s.company && toFinalPeriod > 0) step = Math.min(step, toFinalPeriod);
   if (ORIGIN_EVENTS[eventId] || CALLBACKS[eventId] || BREAKS[eventId] || SATIRE_EVENTS[eventId] || PRESSURE_EVENTS[eventId]) step = Math.min(step, s.company ? (ventureMonths(s) >= 72 ? 18 : 9) : 3);
@@ -1191,6 +1209,7 @@ function choosePhase2(s, id, investorChoiceId) {
     ...(event.title !== phase2EventById(event.id).title ? { eventTitle: event.title } : {}),
     choiceId: id,
     selectedLabel,
+    ...(FOUNDER_STORIES[event.id] ? {storySlot:choice.storySlot, lifeResult:choice.result} : {}),
     ...(choice.grade ? { grade: choice.grade, lifeResult: choice.result,
       resolvedAction: choice.action } : {}),
     ...(formation ? { formation, lifeResult: choice.result, resolvedAction: choice.action } : {}),
