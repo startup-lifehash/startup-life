@@ -14,7 +14,7 @@ def check(page):
       startPhase2(s);
       const registries = [PHASE2_DATA,GROWTH_DATA,OUTCOME_DATA,LISTING_DATA,RETIREMENT_DATA,
         RECOVERY_DATA,CAREER_LIFE_DATA,HARD_THINGS_DATA,VARIETY_DATA].map(data => data.events);
-      registries.push(LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
+      registries.push(BUSINESS_PATHS,LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
         SCALE_EVENTS,BREAKS,CALLBACKS,PLAN_FOLLOWUPS,LATER_LIFE_PLANS);
       const labels = new Set();
       const titles = new Set();
@@ -50,6 +50,11 @@ def check(page):
       for (const data of Object.values(ORIGIN_RENEWAL)) data.labels.forEach(v => labels.add(v));
       for (const variants of Object.values(CAMPUS)) for(const [title] of Object.values(variants)) titles.add(title);
       Object.values(WEEKEND_CALL).flat().forEach(([,label])=>labels.add(label));
+      for (const choiceId of Object.keys(PATH_FOLLOWUPS)) {
+        const next = pathFollowup([{eventId:choiceId.split('-')[0],choiceId}], GROWTH_DATA.events.GR002.choices);
+        titles.add(next.title);
+        collect(next.choices);
+      }
       titles.add(ALUMNI_PILOT[0]);
       for(const event of DATA.Events) titles.add(event.title);
       for (const choiceId of ['LG001-C01','LG007-C01','SU009-C01','SU005-C01',null]) {

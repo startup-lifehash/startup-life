@@ -16,11 +16,11 @@ const ORIGIN_LAUNCH = {
     title:'開発も営業も私一人', art:'assets/events/PS001.png',
     text:'試作なら自分で書ける。問題は、商談の時間と開発の時間が、完全に同じ人の予定表にあることだ。',
     options:[
-      {label:'自作の簡易版を直接売る', headline:'粗利はいい。時給は聞くな',
-        result:'デモの翌日に納品した。開発費はサーバー代だけ。次の商談のメールは三日前に届いていた。',
+      {label:'自作の簡易版を直接売る', headline:'受注した。土日が消えた',
+        result:'外注費はゼロ。土曜の開発担当も、日曜のサポート担当も私だった。',
         companyRevenue:8, companyExpense:1, delta:-6},
       {label:'代理店に販売を頼む', headline:'代理店のロゴが一番大きい',
-        result:'代理店経由で受注。手数料を引くと薄利だが、来週の商談も先方が入れてくれた。',
+        result:'代理店経由で受注。手数料で手元には少ししか残らなかったが、来週の商談も先方が入れてくれた。',
         companyRevenue:10, companyExpense:7, delta:4},
     ],
   },
@@ -202,7 +202,7 @@ function nextOriginEvent(s, fallback) {
     (phase2Runway(c) ?? Infinity) < 4 || phase2AgeMonths(s) >= (LIFE_END_AGE - 3)*12) return null;
   const history = phase2CompanyHistory(s.phase2.history);
   const first = history.find(e => e.eventId === 'FD003');
-  if (!first?.origin || history.some(e => ORIGIN_EVENTS[e.eventId]) || !history.some(e => e.eventId === 'GR001')) return null;
+  if (!first?.origin || history.some(e => ORIGIN_EVENTS[e.eventId]) || !history.some(e => e.eventId === 'GR001' || BUSINESS_PATHS[e.eventId])) return null;
   const staff = phase2Employees(c);
   let id;
   if (first.origin === 'family-home') {

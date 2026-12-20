@@ -143,6 +143,8 @@ function paintFounder(ctx, {avatar,stage,mood}, x=0, y=0, size=36) {
 
 function endingArtwork(title, fallback) {
   const scenes = {
+    ...Object.fromEntries(Object.values(REWARD_ENDINGS).map(([name,,art])=>[name,art])),
+    '土曜の電話は釣りの誘い':'LF002','二度目の創業記念日':'PL003','会社は小さく、休みは長く':'PL007','二人で頼んだ一番高いコース':'PL003',
     '親へのプレゼン、最終回':'first-person/ST006','二人分の鍵、その後':'PL010','写真の外の応援団':'PL009','いちばん高いキャンセル料':'PL007','最後の未決議事項':'PL004',
     '運動会の常連':'PL009','社長の帰宅時間':'PL006','自宅から会社を追い出した':'PL010',
     '長期休暇も仕事のうち':'PL007','旅の合間に社長業':'PL007','相棒の休みは私の出番':'PL007',

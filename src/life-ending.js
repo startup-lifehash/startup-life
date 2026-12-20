@@ -150,6 +150,10 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     if (sale.preferredPayment && sale.proceeds < sale.equityValue * 0.1) return ['友人が見た額、私が見た額',
       '投資家への支払いを済ませたら、自分の取り分は売値の1割未満。「売却額、すごいね」と言う友人に、電卓を渡した。'];
   }
+  if (s.stats.happiness>=75 && (ending.reason==='ipo' || sale?.proceeds>=10000)
+    && ending.company?.cofounder==='active' && !venture.some(e=>e.eventId==='HT003')) {
+    return ['二人で頼んだ一番高いコース',exitSentence(ending)+' 創業した日に二人で一皿を分けた店に戻った。今日は値段を見ずに、一番高いコースを二人分頼んだ。'];
+  }
   if (ending.reason === 'ipo' || ending.reason === 'sale') {
     const personal = privateEpilogue(history, exitSentence(ending));
     if (personal) return personal;
@@ -265,6 +269,8 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     return ['人生初の、本当の最終版', '最後の支払いを済ませた。「最終版_本当の最終版.xlsx」が、創業以来初めて本当の最終版になった。'];
   }
   if (!company) return ['明日から目標は自分で決める', 'ここまでの収支を締めた。来年の目標を聞いてくる人がいないので、ひとまず昼まで寝る。'];
+  const reward = rewardEnding(s,venture);
+  if (reward) return reward;
   const lastStory = venture.findLast(e => ['FS009-C01','FS007-C01'].includes(e.choiceId) && e.eventOutcome === 'win');
   if (lastStory?.eventId === 'FS009')
     return ['退職届の続き', '元社員と始めた共同開発が今も続いている。誕生日に届いた花の札には「元部下の社長より」。'];
@@ -272,6 +278,10 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     return ['休暇届は社員から', '誕生日の朝、社員から旅行券が届いた。「次の納期に間に合わせたいんです」。帰りの日付が空欄だった。'];
   const privateLife = privateEpilogue(history, '社長のまま' + (ending.age ?? LIFE_END_AGE) + '歳。');
   if (privateLife) return privateLife;
+  if (high && !funded && s.company && phase2OperatingBalance(s.company)>0 &&
+      company.employees<=5 && s.stats.cash-s.stats.debt>=1000 && venture.some(e=>e.choiceId==='GR002-C02')) {
+    return ['会社は小さく、休みは長く','少人数で黒字を出して、個人でも一千万円以上を残せた。来年の目標は、夏休みを学生時代より長く取ることだ。'];
+  }
   const personalEnding = lifeAtForty(s,venture);
   if (personalEnding) return personalEnding;
   if (!funded && s.company && s.company.cash - (s.company.debt ?? 0) >= 10000 &&
@@ -369,6 +379,9 @@ function lifeAtForty(s,venture) {
   if (won('LY011') && s.company?.cofounder==='active') return ['相棒の休みは私の出番','創業当時は営業の担当で揉めた。今年はどっちが先に夏休みを取るかで揉めている。'];
   if (won('LY009')) return ['友人と初めての共同作業','学生時代に起業の誘いを断った友人と今は取引している。学生時代の飲み会が、今は接待費になった。'];
   if (won('LY010')) return ['父からの電話は旅行の相談','創業時に出資した父が取締役を退いた。月に一度の電話で今も予算を聞かれる。今度は旅費だ。'];
+  if (history.some(e=>e.eventId==='RE001') && s.stats.happiness>=75 && s.company && phase2OperatingBalance(s.company)>0) {
+    return ['二度目の創業記念日','二社目は黒字。昔、会社を離れた日に一人で飲んだ店を予約した。今日はお祝いだと、やっと大将に言えた。'];
+  }
   if (history.some(e=>e.eventId==='RE001')) return ['二社目も営業中','一社目を離れたとき、次は何年もつかと聞かれた。今年も同じ人から年賀状が来た。「まだやってたのか！」'];
   if (s.stats.happiness<35) return null;
   if (signals('partner')) return ['自宅から会社を追い出した','同居を始めた頃は食卓が会議室だった。今は二人で夕飯を食べている。パソコンの席はない。'];

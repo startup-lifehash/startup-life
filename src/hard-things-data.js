@@ -890,7 +890,7 @@ const HARD_THINGS_DATA = {
           "outcomes": [
             {
               "outcome": "win",
-              "result": "公式機能の上で使う導入支援が売れた。保守費は減り、粗利も残った。",
+              "result": "公式機能の設定を代行した。修理の手間が減り、会社に利益が残った。",
               "effect": "steady"
             },
             {
