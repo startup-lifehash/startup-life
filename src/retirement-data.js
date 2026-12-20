@@ -1,8 +1,8 @@
 // Synced from the project Drive sheet “17. Phase 3 引退までの進行と人生の振り返り”.
 const RETIREMENT_DATA = {
   "settings": {
-    "firstLifeAge": 40,
-    "secondLifeAge": 50,
+    "firstLifeAge": 33,
+    "secondLifeAge": 35,
     "adviserPay": 18
   },
   "events": {

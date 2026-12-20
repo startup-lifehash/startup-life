@@ -135,10 +135,12 @@ function laterLifeEventId(s) {
     if (s.company.listed) return later ? 'LP004' : 'LP003';
     const id = later ? 'LP002' : 'LP001';
     const history = phase2CompanyHistory(s.phase2.history);
+    if (history.some(e => e.storySlot === id)) return null;
     const prior = history.find(entry => entry.eventId === id);
     if (!prior) return id;
-    const followup = id === 'LP001' ? 'PF101' : 'PF102';
-    return !history.some(entry => entry.eventId === followup) && s.months - prior.month >= 6 ? followup : null;
+    // A price negotiation is complete once the player has set the terms.
+    if (!later || age >= LIFE_END_AGE - 3 || history.some(e => e.eventId === 'PF102')) return null;
+    return s.months - prior.month >= 6 ? 'PF102' : null;
   }
   const routes = { advisor: ['LP005', 'LP006'], ceo: ['LP007', 'LP008'],
     founder: ['LP009', 'LP010'], between: ['LP011', 'LP012'] };
@@ -178,6 +180,16 @@ function varietyExperience(s, event) {
   return event?.priorChoices.some(id => phase2CompanyHistory(s.phase2.history).some(entry => entry.choiceId === id));
 }
 
+// Apply one shared limit to different IDs that ask essentially the same question.
+// Mere mentions of a price or a board in another story don't spend this slot.
+const PRICE_AND_APPROVAL = new Set([
+  'LP001','PF101','OR001','CB003','OP001','BV001','BV003','GB004',
+  'PS019','PS024','SA024','SA026','LC101','AD002',
+]);
+function pricingUsed(s) {
+  return s.phase2.history.some(entry => PRICE_AND_APPROVAL.has(entry.eventId));
+}
+
 function variedPhase2EventId(s, fallback) {
   if (fallback !== 'WK003' && fallback !== 'GR004') return fallback;
   const settings = VARIETY_DATA.settings;
@@ -193,6 +205,7 @@ function variedPhase2EventId(s, fallback) {
   const expense = s.company?.seedFunded ? 'fundedExpense' : 'companyExpense';
   const candidates = [[fallback, settings.fallbackWeight]];
   for (const [id, event] of Object.entries(VARIETY_DATA.events)) {
+    if (PRICE_AND_APPROVAL.has(id) && pricingUsed(s)) continue;
     if (event.fallback !== fallback || history.filter(entry => entry.eventId === id).length >= (business ? 1 : settings.maxAppearances)) continue;
     if (business && event.choices.some(choice => choice.outcomes.some(outcome =>
       phase2Statement(s, { ...choice, ...outcome, ...(outcome.effect === 'pivot' ? {action:'pivot'} : {}),
@@ -333,7 +346,8 @@ function fundDeadline(s) {
   if (!['series-b','series-c'].includes(s.company?.growthScale) || s.company.listed) return Infinity;
   const round = phase2CompanyHistory(s.phase2.history).find(e => e.company?.round === 'series_b');
   const maturity = (round?.month ?? s.company.foundedAt ?? s.months) + LISTING_DATA.settings.fundTermMonths;
-  return Math.min(maturity, s.months + (LIFE_END_AGE - 3) * 12 - phase2AgeMonths(s));
+  // Reserve the last year for diligence, a cancelled audit or a second offer.
+  return Math.min(maturity, s.months + (EXIT_LIMIT_AGE - 1) * 12 - phase2AgeMonths(s));
 }
 
 function fundExitEvent(s) {
@@ -405,7 +419,7 @@ function outcomeEventId(s) {
   const companyEvents = phase2CompanyHistory(history);
   const { stage, seriesAFunded, monthlyRevenue, monthlyExpense } = s.company;
   const decision = { GROWTH: 'OR001', STABLE: 'OR002' }[stage];
-  if (decision && !companyEvents.some(entry => entry.eventId === decision) &&
+  if (decision && !(decision === 'OR001' && pricingUsed(s)) && !companyEvents.some(entry => entry.eventId === decision) &&
       !(decision === 'OR002' && (latestCustomerStrategy(companyEvents) || s.company.exclusiveUntil > s.months))) return decision;
   const hasOffer = stage === 'STABLE' && monthlyRevenue > monthlyExpense || stage === 'GROWTH' && seriesAFunded;
   const lastDeferral = companyEvents.findLast(entry => entry.deferredSale);
@@ -567,9 +581,16 @@ function phase2Event(s) {
       return event;
     }
   }
-  if (id === 'PF101' || id === 'PF102') {
-    const sourceId = id === 'PF101' ? 'LP001' : 'LP002';
-    const source = phase2CompanyHistory(s.phase2.history).find(entry => entry.eventId === sourceId);
+  if (id === 'LP001' || id === 'LP002') {
+    const blocked = id === 'LP001' && pricingUsed(s);
+    if (blocked || recoveryRoll(s, s.months, 'life-' + id) < (id === 'LP001' ? 80 : 55)) {
+      const story = nextFounderStory(s, id);
+      if (story) return story;
+    }
+    if (blocked) id = 'GR002';
+  }
+  if (id === 'PF102') {
+    const source = phase2CompanyHistory(s.phase2.history).find(entry => entry.eventId === 'LP002');
     return planFollowup(s, source);
   }
   const event = phase2CompanyEvent(phase2EventById(id), s.company, s.phase2.history);
@@ -601,11 +622,11 @@ function phase2Event(s) {
     return { ...event, id, text: '新しい大口客から直販を頼まれた。シードで結んだ独占契約が満了するまでは、直販の契約を結べない。',
       choices: availableChoices.filter(choice => choice.id !== 'GR004-C01') };
   }
-  const finalPeriod = phase2AgeMonths(s) >= (LIFE_END_AGE - 3) * 12;
+  const finalPeriod = phase2AgeMonths(s) >= (lifeEndAge(s) - 3) * 12;
   const routine = ['GR002', 'GR003', 'GR004'].includes(id);
   const lastContract = routine && s.phase2.history.findLast(e => OPERATING_DECISIONS[e.eventId]);
   const contractDue = !lastContract || s.months - lastContract.month >= 12;
-  const finalMonth = phase2AgeMonths(s) >= LIFE_END_AGE * 12 - 1;
+  const finalMonth = phase2AgeMonths(s) >= lifeEndAge(s) * 12 - 1;
   if (routine && finalPeriod && (contractDue || finalMonth)) return operatingDecision(s, true);
   if (routine && (finalPeriod || decided || repeatedGrowthDecision(s, id))) {
     if (recentOperatingMonths(s) >= operatingWindow(s)) return operatingDecision(s, finalPeriod);
@@ -988,7 +1009,7 @@ function phase2Statement(s, choice) {
   if (elapsed >= LISTING_DATA.settings.horizonMonths) {
     const ageMonths = phase2AgeMonths(s);
     const { firstLifeAge, secondLifeAge } = RETIREMENT_DATA.settings;
-    const nextAge = [firstLifeAge, secondLifeAge, LIFE_END_AGE].find(age => age * 12 > ageMonths) ?? LIFE_END_AGE;
+    const nextAge = [firstLifeAge, secondLifeAge, LIFE_END_AGE, lifeEndAge(s)].find(age => age * 12 > ageMonths) ?? lifeEndAge(s);
     const boundary = nextAge * 12 - ageMonths;
     step = s.company && !LATER_LIFE_PLANS[choice.id.split('-')[0]] ? Math.min(step, boundary) : boundary;
     if (!LATER_LIFE_PLANS[choice.id.split('-')[0]] && !PLAN_FOLLOWUPS[choice.id.split('-')[0]]) {
@@ -1004,9 +1025,9 @@ function phase2Statement(s, choice) {
     if (PLAN_FOLLOWUPS[eventId] || LATER_LIFE_PLANS[eventId]) step = 36;
     else if (['GR002','GR003','OR001','OR002','LF002','LC104'].includes(eventId)) step = 24;
   }
-  if (OPERATING_DECISIONS[eventId] || choice.storySlot === 'operating') step = 36;
+  if (OPERATING_DECISIONS[eventId] || ['operating','LP001','LP002'].includes(choice.storySlot)) step = 24;
   else if (FOUNDER_STORIES[eventId]) step = Math.min(step, choice.storySlot === 'early' ? 9 : 3);
-  const toFinalPeriod = (LIFE_END_AGE - 3) * 12 - phase2AgeMonths(s);
+  const toFinalPeriod = (lifeEndAge(s) - 3) * 12 - phase2AgeMonths(s);
   if (s.company && toFinalPeriod > 0) step = Math.min(step, toFinalPeriod);
   if (ORIGIN_EVENTS[eventId] || CALLBACKS[eventId] || BREAKS[eventId] || SATIRE_EVENTS[eventId] || PRESSURE_EVENTS[eventId]) step = Math.min(step, s.company ? (ventureMonths(s) >= 72 ? 18 : 9) : 3);
   if (s.company && !s.company.listed && s.months < buyerMonth(s) && s.company.retentionConfirmed) step = Math.min(step, buyerMonth(s) - s.months);
@@ -1015,7 +1036,7 @@ function phase2Statement(s, choice) {
   }
   if (eventId === 'GR005') {
     // Leave the final month for a real choice, even after a truncated contract.
-    const remaining = LIFE_END_AGE * 12 - phase2AgeMonths(s) - 1;
+    const remaining = lifeEndAge(s) * 12 - phase2AgeMonths(s) - 1;
     step = Math.max(1, Math.min(step, 3, remaining, operatingWindow(s) - recentOperatingMonths(s)));
   }
   if (choice.id.startsWith('PF001-') || /^IP00[12]-/.test(choice.id)) step = 1;
@@ -1027,7 +1048,7 @@ function phase2Statement(s, choice) {
   const maxMonths = immediate ? 1 : elapsed >= LISTING_DATA.settings.horizonMonths
     ? step : Math.min(step, Math.max(1, until - elapsed));
   // Stop even a quiet quarter at the investor deadline. The settlement itself gets one month.
-  const untilEnding = Math.max(1, Math.min(LIFE_END_AGE * 12 - phase2AgeMonths(s), fundDeadline(s) - s.months));
+  const untilEnding = Math.max(1, Math.min(lifeEndAge(s) * 12 - phase2AgeMonths(s), fundDeadline(s) - s.months));
   const workingMonths = Math.min(untilEnding, maxMonths, s.phase2.route === 'employee'
     ? Math.max(1, phase2EmploymentPeriod(s).remaining) : Infinity);
   let statement = phase2PeriodStatement(s, choice, workingMonths);

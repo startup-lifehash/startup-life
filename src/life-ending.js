@@ -1,4 +1,13 @@
-const LIFE_END_AGE = 60;
+const LIFE_END_AGE = 40;
+const EXIT_LIMIT_AGE = 45;
+
+// Let an existing large round or active IPO review reach its own decision.
+// Do not give every profitable firm extra years merely for being eligible.
+function lifeEndAge(s) {
+  const c = s.company;
+  return c?.ipoPrepared || ['series-a','series-b','series-c'].includes(c?.growthScale)
+    ? EXIT_LIMIT_AGE : LIFE_END_AGE;
+}
 
 const LIFE_ENDINGS = {
   sale: { label: '会社売却', art: 'sale' },
@@ -8,7 +17,7 @@ const LIFE_ENDINGS = {
   voluntary: { label: '自主廃業', art: 'closure' },
   oust: { label: '経営権喪失', art: 'oust' },
   departure: { label: '代表退任', art: 'oust' },
-  age: { label: '60歳の決算', art: 'age' },
+  age: { label: '経営継続', art: 'age' },
 };
 
 function companyEndingReason(entry) {
@@ -31,7 +40,7 @@ function finishLife(s, reason, company = s.company) {
   const exitCompany = reason !== 'ipo' && companyEndingReason(entry) ? accounts : null;
   s.phase2.ending = {
     reason,
-    age: Math.min(LIFE_END_AGE, Math.floor(phase2AgeMonths(s) / 12)),
+    age: Math.min(EXIT_LIMIT_AGE, Math.floor(phase2AgeMonths(s) / 12)),
     company: company || exitCompany ? {
       ageMonths: company?.foundedAt == null ? null : s.months - company.foundedAt,
       cash: exitCompany?.departure?.cash ?? exitCompany?.before ?? company?.cash,
@@ -45,7 +54,7 @@ function finishLife(s, reason, company = s.company) {
 
 function finishAtAgeLimit(s) {
   if (s.phase2.ending) return true;
-  if (phase2AgeMonths(s) < LIFE_END_AGE * 12) return false;
+  if (phase2AgeMonths(s) < lifeEndAge(s) * 12) return false;
   finishLife(s, 'age');
   return true;
 }
@@ -254,24 +263,24 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
   if (!company) return ['明日から目標は自分で決める', 'ここまでの収支を締めた。来年の目標を聞いてくる人がいないので、ひとまず昼まで寝る。'];
   const lastStory = venture.findLast(e => ['FS009-C01','FS007-C01'].includes(e.choiceId) && e.eventOutcome === 'win');
   if (lastStory?.eventId === 'FS009')
-    return ['退職届の続き', '元社員と始めた共同開発が今も続いている。還暦祝いに届いた花の札には「元部下の社長より」。'];
+    return ['退職届の続き', '元社員と始めた共同開発が今も続いている。誕生日に届いた花の札には「元部下の社長より」。'];
   if (lastStory?.eventId === 'FS007' && company.employees > 0)
-    return ['休暇届は社員から', '還暦を迎えた朝、社員から旅行券が届いた。「次の納期に間に合わせたいんです」。帰りの日付が空欄だった。'];
-  const privateLife = privateEpilogue(history, '社長のまま60歳。');
+    return ['休暇届は社員から', '誕生日の朝、社員から旅行券が届いた。「次の納期に間に合わせたいんです」。帰りの日付が空欄だった。'];
+  const privateLife = privateEpilogue(history, '社長のまま' + (ending.age ?? LIFE_END_AGE) + '歳。');
   if (privateLife) return privateLife;
   if (!funded && s.company && s.company.cash - (s.company.debt ?? 0) >= 10000 &&
       phase2OperatingBalance(s.company) > 0 && s.stats.cash - s.stats.debt < 10000) {
     return ['億万長者は法人のほう', '出資を受けずに黒字を出し、会社の口座には一億円以上。昼の定食に卵をつけるか、個人としてはまだ迷う。'];
   }
   if (recurringContractWork(venture)) {
-    return ['世界を変える予定だった', '当面の資金を稼ぐために始めた受託。還暦の朝、古いフォルダを開いた。「一時しのぎ」の中に、会社の歴史が入っていた。'];
+    return ['世界を変える予定だった', '当面の資金を稼ぐために始めた受託。誕生日の朝、古いフォルダを開いた。「一時しのぎ」の中に、会社の歴史が入っていた。'];
   }
-  if (last === 'OP009-C02') return ['誕生日の一番電話', '60歳になっても指名で仕事が来る。誕生日の電話、一番乗りは有料サポートの契約先だった。'];
-  if (solo && low) return ['社長の代わり、募集中', '一人で会社を続けて60歳。休暇の申請は即決できる。休んだ日の仕事も、翌日の自分が全部やる。'];
+  if (last === 'OP009-C02') return ['誕生日の一番電話', '誕生日の電話、一番乗りは有料サポートの契約先だった。'];
+  if (solo && low) return ['社長の代わり、募集中', '今年も社員は私一人。休暇の申請は即決できる。休んだ日の仕事も、翌日の自分が全部やる。'];
   if (solo && high) return ['旅の合間に社長業', '来年の営業日を決めた。先に旅行を入れて、空いている日に仕事を入れた。社内に反対意見はない。'];
-  if (solo) return ['引き継ぎ先は来年の自分', '60歳、今は従業員ゼロ。久しぶりに業務マニュアルを開いた。「ここは覚えているから省略」。覚えていなかった。'];
-  if (low && weekend) return ['週末も営業中', '生活費のために空けた土曜の仕事枠。60歳の予定表にも、空白は少ない。'];
-  if (low) return ['稟議は翌営業日', 'あと一件だけと言い続けて、60歳になった。来週の決裁も、まだ自分宛てだった。'];
+  if (solo) return ['引き継ぎ先は来年の自分', '今も従業員ゼロ。久しぶりに業務マニュアルを開いた。「ここは覚えているから省略」。覚えていなかった。'];
+  if (low && weekend) return ['週末も営業中', '生活費のために空けた土曜の仕事枠。来年の予定表にも、空白は少ない。'];
+  if (low) return ['仕事は週休ゼロ日', '「あと一件だけ」を何年も続けた。スマホの写真を見返したら、旅先の景色より領収書が多かった。'];
   if (company.employees >= 150) return ['社長の昼休みは予約制', '従業員は' + company.employees + '人になった。全員と一度は昼ご飯を食べようと決めた。一巡する前に、二巡目の希望者が出た。'];
   if (high && company.employees <= 8) return ['小さな会社の大きな決議', '来年もこの規模で続けることにした。満場一致で決まったのは、週明けの定例をなくすことだった。'];
   if (!funded) return ['古参のスタートアップ', '今年も契約更新の連絡が来た。「御社、まだスタートアップって呼んでいいですか？」'];
@@ -286,23 +295,38 @@ function endingTimeline(s) {
     const id = entry.eventId;
     const founding = entry === founder;
     const terminal = entry === last;
-    const important = founding || FOUNDER_STORIES[id] || ORIGIN_EVENTS[id] || terminal || entry.company?.raised || /^CB\d/.test(id) ||
-      /^(FD003|GR001|RK001|HT001|HT007|HT014|PS021|LP001|LP002|PF001|PF101|PF102)$/.test(id);
-    if (!important) return null;
+    if (id === 'GR005') return null;
+    const personal = FOUNDER_STORIES[id] || /^(PL|CB)/.test(id);
+    const turningPoint = entry.company?.raised || entry.company?.employeesBefore === 0 && entry.company.employees > 0 ||
+      /^HT/.test(id);
     const choice = recordedPhase2Choice(entry);
     const month = entry.month - (founding && !entry.formation ? entry.elapsedMonths ?? 0 : 0);
     return {
-      index, id, priority: terminal ? 6 : founding ? 5 : (ORIGIN_EVENTS[id] || /^CB\d/.test(id)) ? 4 : entry.company?.raised ? 3 : 2,
+      index, id, founding, terminal, weight: turningPoint || personal ? 1.5 : 0,
       age: Math.floor((phase2AgeMonths(s) - s.months + month) / 12),
       title: founding ? '法人を設立した' : entry.eventTitle ?? phase2EventById(id).title,
       choice: entry.selectedLabel ?? choice.label,
       result: choice.result,
     };
   }).filter(Boolean);
-  const selected = new Map();
-  for (const item of entries.sort((a, b) => b.priority - a.priority || b.index - a.index)) {
-    if (selected.size >= 5) break;
-    if (!selected.has(item.id)) selected.set(item.id, item);
+  // Distribute the middle three memories over the whole run. A meaningful
+  // event may beat a routine one a year closer to the target, never a decade.
+  const selected = entries.filter(e => e.terminal || e.founding);
+  if (selected.length !== 2) return selected;
+  const [start, end] = selected;
+  for (const fraction of [0.5, 0.25, 0.75]) {
+    const target = start.age + (end.age - start.age) * fraction;
+    let best = null, score = -Infinity;
+    for (const item of entries) {
+      if (!item.result || selected.some(e => e.id === item.id || e.age === item.age)) continue;
+      const distance = Math.abs(item.age - target);
+      // Keep an early memory specific to this background when it fits.
+      const origin = ORIGIN_EVENTS[item.id] && fraction === 0.25 && distance <= 3;
+      const value = (origin ? 5 : item.weight) - distance;
+      if (value > score) { best = item; score = value; }
+    }
+    if (!best) break;
+    selected.push(best);
   }
-  return Array.from(selected.values()).sort((a, b) => a.index - b.index);
+  return selected.sort((a, b) => a.index - b.index);
 }

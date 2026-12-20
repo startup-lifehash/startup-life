@@ -118,7 +118,8 @@ def check(page):
             }
         }
         const s = founderFixture();
-        s.months = phase2StartMonth(s) + 18 * 12;
+        s.phase2.history[0].month = PHASE2_DATA.settings.graduationMonth + 1;
+        s.months = phase2StartMonth(s) + 17 * 12;
         if (satireEligible(s, SATIRE_EVENTS.SA017)) throw Error('Child scene with no child');
         s.phase2.history.push({ eventId: 'PL006', lifeSignal: 'child', month: s.months - 48 });
         if (!satireEligible(s, SATIRE_EVENTS.SA017)) throw Error('Child scene unreachable');
@@ -126,9 +127,9 @@ def check(page):
         if (satireEligible(s, SATIRE_EVENTS.SA008)) throw Error('Board scene with no company');
         const daily = phase2EventById('LC104').choices[0];
         if (phase2Statement(s, daily).elapsedMonths > 6) throw Error('Daily event jumped years');
-        for (const age of [40, 50, 60]) {
+        for (const age of [33, 35, 40]) {
             s.months = PHASE2_DATA.settings.graduationMonth + (age - GROWTH_DATA.settings.graduationAge) * 12 - 1;
-            const id = age === 60 ? 'LP010' : 'LP009';
+            const id = age === 40 ? 'LP010' : 'LP009';
             const event = { id, ...LATER_LIFE_PLANS[id] };
             if (phase2Statement(s, resolvedPhase2Choice(s, event, event.choices[0])).elapsedMonths !== 1) {
                 throw Error('Age boundary: ' + age);
@@ -243,14 +244,15 @@ def check(page):
         s.stats.cash = 900;
         s.stats.happiness = 5;
 
-        s.months = (60 - GROWTH_DATA.settings.graduationAge) * 12 + PHASE2_DATA.settings.graduationMonth - 1;
+        Object.assign(s.company, {growthScale:'seed', seriesAFunded:false, ipoPrepared:false});
+        s.months = (40 - GROWTH_DATA.settings.graduationAge) * 12 + PHASE2_DATA.settings.graduationMonth - 1;
         const event = phase2Event(s);
         const choice = event.choices.find(c => c.action === 'keep' && !phase2Statement(s, resolvedPhase2Choice(s, event, c)).reason);
         choosePhase2(s, choice.id);
         nextPhase2(s);
-        return s.phase2.ending?.age === 60 && s.phase2.ending.reason === 'age' && phase2Finished(s);
+        return s.phase2.ending?.age === 40 && s.phase2.ending.reason === 'age' && phase2Finished(s);
     }""")
-    print("OK B/C、32事件×3選択で両結果、8つの終了理由、共有画像と60歳の決算")
+    print("OK B/C、32事件×3選択で両結果、8つの終了理由、共有画像と40歳の決算")
 
 
 if __name__ == "__main__":

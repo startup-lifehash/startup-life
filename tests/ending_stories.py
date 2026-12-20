@@ -46,9 +46,9 @@ def check(page, width):
     page.evaluate("""() => {
       const base = profile(42);
       base.career='FOUNDER'; base.screen='ending'; startPhase2(base);
-      for (const reason of Object.keys(LIFE_ENDINGS)) {
+      for (const reason of Object.keys(LIFE_ENDINGS)) for (const age of reason==='age' ? [40,45] : [35]) {
         const s = clone(base);
-        s.phase2.ending = {reason,age:60,company:{employees:2,cash:800,share:65,valuation:85000}};
+        s.phase2.ending = {reason,age,company:{employees:2,cash:800,share:65,valuation:85000}};
         const company = {before:800,employeesBefore:2};
         if (reason==='sale') company.sale = {equityValue:10000,proceeds:6500};
         if (['closure','bankruptcy','voluntary'].includes(reason)) company.closing=true;
@@ -56,7 +56,8 @@ def check(page, width):
         const wrapper=document.createElement('div');
         wrapper.innerHTML=retirementView(s);
         const card=JSON.parse(wrapper.querySelector('[data-share-image]').dataset.shareImage);
-        if (card.label!==LIFE_ENDINGS[reason].label || !card.line || /成功|失敗|undefined/.test(card.line+card.title)
+        const label=reason==='age' ? age+'歳の決算' : LIFE_ENDINGS[reason].label;
+        if (card.age!==age || card.label!==label || wrapper.querySelector('h2').textContent!==label || !card.line || /成功|失敗|undefined/.test(card.line+card.title)
           || card.values.length!==4 || wrapper.querySelectorAll('.retirement-metrics dt').length!==4)
           throw Error(reason);
       }

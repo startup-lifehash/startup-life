@@ -139,6 +139,7 @@ function nextSatireEvent(s, fallback) {
   const previous = history.filter(entry => SATIRE_EVENTS[entry.eventId]);
   if (previous.length >= 2 || s.months - (previous.at(-1)?.month ?? -Infinity) < 18) return null;
   let candidates = Object.entries(SATIRE_EVENTS).filter(([id, event]) =>
+    (!PRICE_AND_APPROVAL.has(id) || !pricingUsed(s)) &&
     (id !== 'SA002' || satireSource(s, id)) && !previous.some(entry => entry.eventId === id) && satireEligible(s, event));
   const linked = candidates.filter(([id]) => satireSource(s, id));
   const roll = recoveryRoll(s, s.months, 'satire');
@@ -206,7 +207,7 @@ function nextBreak(s, fallback) {
   const loss = lostAccount(phase2CompanyHistory(s.phase2.history));
   const pool = Object.keys(BREAKS).filter(id => !seen.some(entry => entry.eventId === id) &&
     (id !== 'GB002' || loss && s.months - loss.month <= 24) &&
-    (id !== 'GB004' || c.retentionConfirmed) && (id !== 'GB005' || phase2Employees(c) >= 3 && (c.growthScale || phase2Employees(c) <= 13)) &&
+    (id !== 'GB004' || c.retentionConfirmed && !pricingUsed(s)) && (id !== 'GB005' || phase2Employees(c) >= 3 && (c.growthScale || phase2Employees(c) <= 13)) &&
     (id !== 'GB006' || c.seedFunded && !c.listed && overhead >= 10));
   if (!pool.length) return null;
   return pool[Math.floor(recoveryRoll(s, s.months, 'break-pick') * pool.length / 100)];

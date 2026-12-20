@@ -175,6 +175,13 @@ function measure() {
     assert.ok(counts.timeline.length <= 5);
     assert.equal(new Set(counts.timeline.map(e => e.id)).size, counts.timeline.length);
     if (!reportOnly) {
+      assert.ok(ending.age <= EXIT_LIMIT_AGE);
+      assert.ok(!/還暦|60歳/.test(endingCopy(s).join('')));
+      assert.ok(s.phase2.history.filter(e => PRICE_AND_APPROVAL.has(e.eventId)).length <= 1, seed);
+      for (let i=1; i<counts.timeline.length; i++) {
+        const gap = counts.timeline[i].age - counts.timeline[i-1].age;
+        assert.ok(gap >= 0 && gap <= 9, seed + ' timeline ' + JSON.stringify(counts.timeline));
+      }
       assert.equal(counts.timeline.filter(t => t.title === '法人を設立した').length, 1);
       assert.equal(counts.timeline.at(-1).index, s.phase2.history.length - 1, seed);
       assert.ok(counts.timeline.every(t => t.choice === s.phase2.history[t.index].selectedLabel && t.result));
@@ -455,7 +462,7 @@ function measure() {
       foundedAt:s.months - 144, seedFunded:true, seriesAFunded:true, retentionConfirmed:true,
       growthScale:'series-a', monthlyRevenue:6000, monthlyExpense:4500, ipoPrepared:true,
     });
-    // Exercise the same settlement and click handler with a known selection at age 59y 11m.
+    // Exercise the same settlement and click handler with a known selection at age 39y 11m.
     const selectEvent = phase2Event;
     try {
       for (const [id, reason] of [['EX001', 'sale'], ['IP002', 'ipo']]) {
@@ -465,7 +472,7 @@ function measure() {
         resolvePhase2Choice(game, choice.id);
         const entry = game.phase2.history.at(-1);
         assert.equal(game.phase2.ending.reason, reason);
-        assert.equal(game.phase2.ending.age, 60);
+        assert.equal(game.phase2.ending.age, 40);
         assert.equal(game.phase2.ending.company.employees, 25);
         assert.equal(game.stats.cash, entry.personal.after);
         if (reason === 'sale') {
@@ -658,8 +665,8 @@ function measure() {
     s.months += 48;
     Object.assign(s.company,{cash:50000,monthlyRevenue:1200,monthlyExpense:800,employees:10});
     const events = Object.values(FOUNDER_STORIES);
-    assert.equal(events.length,24);
-    assert.equal(events.filter(e => e.tone === 'chance').length,12);
+    assert.equal(events.length,30);
+    assert.equal(events.filter(e => e.tone === 'chance').length,15);
     const facts = founderStoryFacts(s,[]);
     for (const id of ['FS005','FS009','FS015','FS017','FS022']) {
       assert.ok(!FOUNDER_STORIES[id].eligible(facts),id);
@@ -708,8 +715,47 @@ function measure() {
         }
       }
     }
-    assert.equal(results.size,96);
-    console.log('Founder stories: 24 eligibility rules, 48 choices and 96 results checked');
+    assert.equal(results.size,120);
+    console.log('Founder stories: 30 events, 60 choices and 120 results checked');
+  }
+  if (!reportOnly) {
+    function companyAt(age, scale, ipoPrepared=false) {
+      const s=profile(41);
+      s.career='FOUNDER'; s.screen='ending'; startPhase2(s);
+      s.months += age*12-phase2AgeMonths(s);
+      Object.assign(s.company,{growthScale:scale,ipoPrepared,cash:20000,employees:5,
+        monthlyRevenue:1200,monthlyExpense:600,retentionConfirmed:true});
+      return s;
+    }
+    for (const scale of [undefined,'seed','series-a','series-b','series-c']) {
+      const regular = !scale || scale === 'seed';
+      const s = companyAt(40,scale);
+      assert.equal(finishAtAgeLimit(s),regular);
+      if (regular) {
+        assert.equal(s.phase2.ending.age,40);
+        assert.equal(s.phase2.ending.reason,'age');
+      } else {
+        assert.equal(lifeEndAge(s),45);
+        if (scale !== 'series-a') {
+          s.phase2.history.push({eventId:'GX001',choiceId:'GX001-C02',month:s.months-12,company:{round:'series_b'}});
+          assert.equal(fundDeadline(s),s.months+48);
+          s.months+=48;
+          assert.ok(['EX003','EX004'].includes(phase2Event(s).id));
+        }
+      }
+    }
+    assert.equal(finishAtAgeLimit(companyAt(40,'seed',true)),false);
+    const extended=companyAt(45,'series-a');
+    assert.ok(finishAtAgeLimit(extended));
+    assert.equal(extended.phase2.ending.age,45);
+    const team=companyAt(31,'seed');
+    const empty=founderStoryFacts(team,[]);
+    const solo={...empty,staff:0,lowestPay:true};
+    for (const id of ['FS025','FS026','FS028','FS030']) assert.ok(!FOUNDER_STORIES[id].eligible(solo),id);
+    assert.ok(!FOUNDER_STORIES.FS027.eligible({...empty,profitable:false}));
+    assert.ok(!FOUNDER_STORIES.FS026.eligible(founderStoryFacts(team,[{month:team.months-11,company:{employeesBefore:6,employees:5}}])));
+    assert.ok(FOUNDER_STORIES.FS026.eligible(founderStoryFacts(team,[{month:team.months-12,company:{employeesBefore:6,employees:5}}])));
+    console.log('40/45 year limits, fund maturity and founder story prerequisites OK');
   }
   const allRuns = [];
   for (const growth of [false, true]) {
@@ -749,6 +795,13 @@ function measure() {
   }
   console.log('Distinct ending titles', new Set(allRuns.map(r => r.storyTitle)).size);
   if (!reportOnly) {
+    const ages = allRuns.filter(r => r.endingReason === 'age');
+    const maxGap = r => Math.max(0,...r.timeline.slice(1).map((e,i) => e.age-r.timeline[i].age));
+    console.log('Life pacing', {
+      maxGap: Math.max(...allRuns.map(maxGap)),
+      pricingRuns: allRuns.filter(r => r.path.some(([id]) => PRICE_AND_APPROVAL.has(id))).length,
+      reachedLimit: ages.length,
+    });
     const stories = allRuns.flatMap(r => r.path.map(([id]) => FOUNDER_STORIES[id]).filter(Boolean));
     const chances = stories.filter(e => e.tone === 'chance').length;
     const coverage = allRuns.filter(r => r.path.some(([id]) => FOUNDER_STORIES[id])).length;
@@ -756,7 +809,7 @@ function measure() {
     console.log('Founder story openings', {coverage,distinct,chances,troubles:stories.length-chances});
     assert.ok(chances / stories.length > .44 && chances / stories.length < .56);
     assert.ok(coverage >= 600);
-    assert.equal(distinct,24);
+    assert.equal(distinct,30);
     const medianTurns = set => {
       const n = set.map(r => r.totalTurns).sort((a,b) => a-b);
       return (n[Math.floor((n.length-1)/2)] + n[Math.floor(n.length/2)]) / 2;
@@ -772,9 +825,9 @@ function measure() {
     console.log('Incidents',Object.fromEntries(Object.keys(ORIGIN_EVENTS).map(id =>
       [id,allRuns.filter(r => r.path.some(([e]) => id === e)).length])));
     const overall = medianTurns(allRuns);
-    const toSixty = medianTurns(allRuns.filter(run => run.endingReason === 'age'));
-    console.log('Decisions including student years', {overall, toSixty});
+    const toForty = medianTurns(allRuns.filter(run => run.endingReason === 'age'));
+    console.log('Decisions including student years', {overall, toForty});
     assert.ok(overall >= 18 && overall <= 22);
-    assert.ok(toSixty >= 25 && toSixty <= 30);
+    assert.ok(toForty >= 20 && toForty <= 27);
   }
 }

@@ -56,6 +56,9 @@ function phase2Route(s) {
 
 function phase2CareerTime(s) {
   const age = Math.floor(phase2AgeMonths(s) / 12);
+  if (age >= LIFE_END_AGE && lifeEndAge(s) > LIFE_END_AGE && !phase2Finished(s)) {
+    return age + '歳・最長' + EXIT_LIMIT_AGE + '歳まで';
+  }
   const year = Math.floor((s.company ? ventureMonths(s) : s.months - phase2CareerStartMonth(s)) / 12) + 1;
   const label = { employee: '勤務', founder: '創業', advisor: '顧問', ceo: 'CEO就任' }[s.phase2.route];
   return label && s.screen !== 'phase2-complete' && !phase2Finished(s) ? `${age}歳・${label}${year}年目` : `${age}歳`;
@@ -216,7 +219,8 @@ function retirementView(s) {
   const { reason, age, company } = ending;
   const major = majorExit(s, ending);
   const [title, line] = endingCopy(s, ending, major);
-  const { label, art } = LIFE_ENDINGS[reason] ?? LIFE_ENDINGS.age;
+  const { label: endingLabel, art } = LIFE_ENDINGS[reason] ?? LIFE_ENDINGS.age;
+  const label = reason === 'age' ? age + '歳の決算' : endingLabel;
   const entry = s.phase2.history.at(-1);
   const sale = reason === 'sale' ? entry?.company?.sale : null;
   const personalAssets = phase2Round(s.stats.cash - (s.stats.debt ?? 0));

@@ -40,7 +40,7 @@ function nextScaleRound(s, history) {
   const round = history.findLast(entry => ['series_a', 'series_b'].includes(entry.company?.round));
   if (!round) return null;
   const next = company.growthScale === 'series-b' ? 'GX002' : company.growthScale === 'series-a' ? 'GX001' : null;
-  if (phase2AgeMonths(s) >= (LIFE_END_AGE - 3) * 12) return null;
+  if (phase2AgeMonths(s) >= LIFE_END_AGE * 12) return null;
   if (!next || history.some(entry => entry.eventId === next)) return null;
   const delay = next === 'GX001' ? 12 : 18;
   return s.months - round.month >= delay && company.monthlyRevenue >= (next === 'GX001' ? 2500 : 6500)
@@ -89,6 +89,7 @@ function nextPressureEvent(s, fallback) {
   const context = pressureContext(s);
   const companyDraw = audit || recoveryRoll(s, s.months, 'pressure') < (context.speed ? 58 : 42);
   const candidates = companyDraw ? Object.entries(PRESSURE_EVENTS).filter(([id, event]) =>
+    (!PRICE_AND_APPROVAL.has(id) || !pricingUsed(s)) &&
     !previous.some(entry => entry.eventId === id) && event.prerequisite !== 'private' &&
     (audit ? id === 'PS028' : event.prerequisite !== 'audit') &&
     eligiblePressureEvent(s, event, context) && pressurePrerequisite(s, id)) : [];
