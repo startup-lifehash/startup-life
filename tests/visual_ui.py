@@ -307,7 +307,11 @@ def check_event_artwork(browser, url, directory):
                     assert game_state(page) == after
                     expect(brief).to_be_visible()
                     screenshot(page, directory, 390, "brief-result")
-                expect(image).to_have_attribute("src", source)
+                if after["career"] == "FOUNDER":
+                    expect(image).to_have_attribute("src", "assets/events/incorporated.png?v=visual-satire")
+                    expect(page.locator(".event-scene .founder-portrait")).to_be_visible()
+                else:
+                    expect(image).to_have_attribute("src", source)
                 expect(page.locator(".turn-result")).to_contain_text(after["history"][-1]["text"])
                 if after["career"] != "STUDENT":
                     assert after["screen"] == "ending"
@@ -317,7 +321,7 @@ def check_event_artwork(browser, url, directory):
         finally:
             page.close()
     assert seen == {f"ST{index:03}" for index in range(1, 12)}, seen
-    print("OK 在学中の全11イベントの画像、同一イラストでの結果表示、節目での過去の選択")
+    print("OK 在学中の全11イベントの画像、起業時の切り替え、節目での過去の選択")
 
 
 def check_all_choices(browser, url):

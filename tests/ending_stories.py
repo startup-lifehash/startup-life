@@ -95,6 +95,7 @@ def check(page, width):
             ['株式売却額', '従業員数', '個人の純資産', '幸福度'])
         expect(page.locator('.retirement-panel h2')).to_have_text('会社売却')
         card = json.loads(page.locator('[data-share-image]').get_attribute('data-share-image'))
+        expect(page.locator(".ending-scene img")).to_have_attribute("src", card["artwork"])
         assert len(card['values']) == 4 and card['label'] == '会社売却'
         portrait = page.locator('.retirement-panel .founder-portrait')
         assert json.loads(portrait.get_attribute('data-founder')) == card['hero']
@@ -106,6 +107,7 @@ def check(page, width):
         summary = page.locator('.ending-title').inner_text() + page.locator('.ending-line').inner_text()
         assert all(word not in summary + shared + card['label'] for word in ['成功', '失敗', '調達総額'])
         if event == 'EX001':
+            assert card['artwork'] == 'assets/endings/bootstrapped.png'
             expect(page.locator('.ending-title')).to_have_text('ひとり株主、最後の一票')
             assert card['title'] == 'ひとり株主、最後の一票' and card['title'] in shared
             assert '満場一致' in card['line'] and '3億円' in card['line']

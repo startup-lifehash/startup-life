@@ -38,6 +38,30 @@ function measure() {
       if (!mentor) assert.ok(assetExists('assets/events/first-person/' + e.event_id + '.png'));
     }
     for (const e of Object.values(LIFE_ENDINGS)) assert.ok(assetExists('assets/endings/' + e.art + '.png'));
+    for (const [id, event] of Object.entries(REUNIONS)) {
+      assert.equal(event.art, 'assets/events/' + id + '.png', id);
+    }
+    const shot = company => decisionArtwork({entry:{company}, art:'question'});
+    for (const round of ['series_a','series_b','series_c']) {
+      assert.equal(shot({round,raised:10000}), 'assets/events/funded.png');
+      assert.equal(shot({round,raised:0}), 'question');
+    }
+    for (const round of ['family','down','seed']) assert.equal(shot({round,raised:1000}), 'question');
+    assert.equal(shot({round:'ipo',employees:3}), 'question');
+    assert.equal(shot({round:'ipo',employees:4}), 'assets/events/team-ipo.png');
+    assert.equal(decisionArtwork({art:'rejected'}), 'rejected');
+    for (const file of [shot({round:'ipo',employees:4}),shot({round:'series_b',raised:10000}),
+      decisionArtwork({entry:{formation:{}}})]) assert.ok(assetExists(file),file);
+    for (const [title, name] of Object.entries({
+      '上場祝いは二次会から':'reunion', '投資家の育て方':'mother', '一番高く売れた残業':'overtime',
+      '元上司の人事評価':'review', '売った翌日に初課金':'first-payment', '個人保証だけ現役':'guarantee',
+      '無断転載の常連':'forwarded', '残ったのは予約だけ':'reservation', 'ひとり株主、最後の一票':'bootstrapped',
+      '最後まで残った約束':'promise', '昔の私に稟議を却下された':'rules', '市場が小さすぎたおかげ':'rival',
+    })) {
+      const file = endingArtwork(title, 'age');
+      assert.equal(file, 'assets/endings/' + name + '.png', title);
+      assert.ok(assetExists(file),file);
+    }
     const contacts = profile(1088,'work-contact');
     const campus = id => campusScene(contacts,eventMap.get(id));
     assert.match(campus('ST002').description,/集団面接/);

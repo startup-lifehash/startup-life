@@ -735,3 +735,10 @@ button.primary {
   height:auto;
   filter:drop-shadow(1px 2px 2px #20163066);
 }
+/* The departing team fills the left side. Watch from the elevator. */
+.event-scene img[data-art^="assets/events/HT007.png"] + .founder-portrait {
+  left: auto;
+  right: 0;
+  width: 23%;
+  transform: scaleX(-1);
+}
