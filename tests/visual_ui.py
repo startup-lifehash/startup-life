@@ -56,6 +56,8 @@ def check_screens(browser, url, width, directory):
         expect(page.locator(".hud-cell")).to_have_count(2)
         expect(page.locator(".experience-panel")).to_have_count(0)
         expect(page.locator("[role='progressbar']")).to_have_count(0)
+        # Compare idle choices. On desktop the pointer may still hover a choice after the transition.
+        page.mouse.move(0, 0)
         assert len(set(options.evaluate_all(
             "buttons => buttons.map(button => getComputedStyle(button).backgroundColor)"
         ))) == 1
@@ -99,6 +101,56 @@ def check_screens(browser, url, width, directory):
         context.close()
 
 
+def check_background_switch(browser, url):
+    for width, height, seed in [(320, 568, 2), (390, 844, 516)]:
+        page = browser.new_page(viewport={"width": width, "height": height}, is_mobile=True, has_touch=True)
+        try:
+            page.add_init_script(f"crypto.getRandomValues = x => {{x[0]={seed}; return x;}}")
+            page.goto(url)
+            button(page, "はじめる").tap()
+            initial = game_state(page)
+            seen = {}
+            for key, title, low, high in [
+                ("savings", "技術系の学生", 54, 58),
+                ("family-home", "実家が太い学生", 16, 19),
+                ("work-contact", "人脈の広い苦学生", 28, 34),
+            ]:
+                page.locator(f'[data-background="{key}"]').tap()
+                person = game_state(page)
+                seen[key] = person
+                assert person["background"] == key
+                assert low <= person["stats"]["cash"] <= high
+                assert (key != "family-home" or person["stats"]["debt"] == 0)
+                assert (key != "work-contact" or person["stats"]["debt"] >= 120)
+                for field in ("avatar", "seed", "rng", "school", "home"):
+                    assert initial[field] == person[field]
+                assert initial["stats"]["happiness"] == person["stats"]["happiness"]
+                expect(page.locator(".profile-context")).to_have_text(title)
+                expect(page.locator('[data-background][aria-pressed=true]')).to_have_attribute("data-background",key)
+                expect(page.locator(".profile-traits dd")).to_have_count(2)
+                page.wait_for_function("Array.from(document.querySelectorAll('.profile-card img')).every(img=>img.naturalWidth>0)")
+                assert page.evaluate("""() => {
+                  const nodes = document.querySelectorAll('.profile-card button, .profile-traits dd, .profile-bio');
+                  return Array.from(nodes).every(node=>{
+                    const r=document.createRange();
+                    r.selectNodeContents(node.lastChild);
+                    return r.getClientRects().length===1;
+                  }) && document.querySelector('.profile-card .primary').getBoundingClientRect().bottom<=innerHeight;
+                }""")
+                assert page.evaluate("document.querySelector('.profile-intro').clientWidth === document.querySelector('.profile-card').clientWidth")
+                check_layout(page)
+            page.locator(f'[data-background="{initial["background"]}"]').tap()
+            assert game_state(page) == initial
+            button(page, "人脈").tap()
+            assert game_state(page) == seen["work-contact"]
+            button(page, "この人物で始める").tap()
+            assert game_state(page)["background"] == "work-contact"
+            assert game_state(page)["stats"] == seen["work-contact"]["stats"]
+            print("OK", width, "px 背景3種の切替、条件の保持、改行、決定後の引き継ぎ")
+        finally:
+            page.close()
+
+
 def check_character_profile(browser, url):
     profiles = (
         (1, "ST001-C03", "まず顧客候補に話を聞くことにした。"),
@@ -117,7 +169,8 @@ def check_character_profile(browser, url):
             page.goto(url)
             button(page, "はじめる").click()
             bio = page.locator(".profile-bio")
-            expect(bio).to_contain_text("実家の家計に余裕は少ない。")
+            expect(page.locator(".profile-context")).to_have_text("人脈の広い苦学生")
+            assert game_state(page)["family"] == "家計に余裕が少ない"
             first_profile = game_state(page)
             assert first_profile["stats"]["debt"] > 0
             expect(page.locator(".personal-finances div:not(.wellbeing-cell) dd")).to_have_text([
@@ -126,10 +179,11 @@ def check_character_profile(browser, url):
             button(page, "引き直す").click()
             profile = game_state(page)
             assert profile["seed"] == seed
-            expect(bio).to_contain_text(f'{profile["home"]}で暮らす21歳。')
-            expect(bio).to_contain_text(f'{profile["school"]}で{profile["major"]}を専攻している。')
-            expect(bio).to_contain_text("一般的な家庭で育った。")
-            expect(page.locator(".personal-finances div:not(.wellbeing-cell) dd")).to_have_text([f'{profile["stats"]["cash"]}万円'])
+            expect(bio).to_have_text(f'21歳・{profile["home"]}・{profile["school"]}・{profile["major"]}')
+            assert profile["family"] == "一般的な家庭"
+            expect(page.locator(".personal-finances div:not(.wellbeing-cell) dd")).to_have_text([
+                f'{profile["stats"]["cash"]}万円', 'なし',
+            ])
             expect(page.get_by_text("ステータス詳細", exact=True)).to_have_count(0)
 
             button(page, "この人物で始める").click()
@@ -389,6 +443,7 @@ if __name__ == "__main__":
         try:
             for width in (320, 390, 480, 1280):
                 check_screens(browser, url, width, args.screenshots)
+            check_background_switch(browser, url)
             check_character_profile(browser, url)
             check_avatar_art(browser, url, args.screenshots)
             check_event_artwork(browser, url, args.screenshots)
