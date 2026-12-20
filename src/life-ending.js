@@ -50,24 +50,6 @@ function finishAtAgeLimit(s) {
   return true;
 }
 
-function restoreLifeEnding(s) {
-  const old = s.phase2.ending;
-  if (old) {
-    if (old.company === undefined) {
-      delete s.phase2.ending;
-      const reason = companyEndingReason(s.phase2.history.at(-1)) ?? (LIFE_ENDINGS[old.reason] ? old.reason : 'age');
-      finishLife(s, reason);
-      s.phase2.ending.age = old.age;
-    }
-    s.screen = 'phase2-complete';
-    return;
-  }
-  const reason = companyEndingReason(s.phase2.history.at(-1));
-  if (reason) finishLife(s, reason);
-  else if (s.career === 'RETIRED') finishLife(s, 'age');
-  else finishAtAgeLimit(s);
-}
-
 function endingCopy(s, ending = s.phase2.ending) {
   const { reason, company } = ending;
   const history = s.phase2.history;
@@ -87,20 +69,23 @@ function endingCopy(s, ending = s.phase2.ending) {
     if (sale?.preferredPayment && sale.proceeds < sale.equityValue * 0.1) {
       return ['分配表の下のほう', '買い手は買収額を発表した。取材の依頼も来た。手取りを聞く人はいなかった。'];
     }
-    if (lostPartner) return ['署名欄は別々', '創業時に二人で決めた社名が、最後は買い手の会社案内に載った。'];
+    if (last === 'EX003-C02') return ['名前だけは残った', '値引きしてまで残したサービス名。翌月、その名前で自分宛てに値上げのお知らせが来た。'];
+    if (last === 'EX003-C01') return ['競合、ついにゼロ', '投資家に「競合はいません」と言い続けた。今日、その競合に買われて、ようやく本当になった。'];
+    if (last === 'EX004-C02') return ['目論見書、裏紙に転職', '上場用に刷った会社の成長戦略。その裏に、買い手の経費精算ルールが印刷されていた。'];
+    if (lostPartner) return ['共同創業者、広報で復帰', '辞めた相方が、買収の翌日、経歴に「共同創業・売却」と書き足した。'];
     if (parent) return ['紹介料は帰省一回', '親に売却を報告した。「で、紹介した社長にはお礼言った？」'];
-    if (low) return ['未読の祝辞', '売却契約にサインした。お祝いの返信だけで、また一日が埋まった。'];
+    if (low) return ['休養、先に完売', '売却したら半年休むと決めていた。「起業家の燃え尽きを防ぐには」。講演依頼が半年分来た。'];
     if (solo) return ['社員ゼロの買収案件', '従業員名簿は空欄のまま提出した。買い手が欲しかったのは、契約のほうだった。'];
     if (!funded) return ['調達総額、最後までゼロ', '起業家の集まりで初めて金額を聞かれた。今度は売った値段を答えた。'];
-    if (high) return ['予定表の大口解約', '売却代金の通知が来た。先に確認したのは、消えた定例の本数だった。'];
-    return ['買収のお知らせ', '買い手の発表文で、創業以来の苦労は「シナジー」の一語に収まった。'];
+    if (high) return ['売却益、毎週月曜の朝', '入金通知では泣かなかった。「全社定例のすべての予定が削除されました」で、ちょっと泣いた。'];
+    return ['元社長のパスワード', '会社を売った翌朝、社内チャットに入れない。「再発行には代表者の承認が必要です」。昨日まで自分だった。'];
   }
   if (reason === 'ipo') {
     if (low) return ['鐘を鳴らした翌朝', 'お祝いの花が届く前に、次の四半期の数字を聞かれた。'];
     if (company?.share < 25) return ['持分は小数点まで', '創業時は暗算できた持株比率を、今日は目論見書で確認した。'];
     if (company?.employees >= 150) return ['集合写真は別撮り', '鐘を鳴らせる人数には上限があった。全員分の記念写真は合成になった。'];
     if (high) return ['終値より閉店時間', '初日の取引が終わった。今夜の店は、株価が決まる前から押さえてあった。'];
-    return ['上場記念日', '会社には公募の資金が入った。個人の口座には、いつもの残高が出ている。'];
+    return ['時価総額で割り勘', '上場祝いの席で全員がこちらを見た。公募でお金が入ったのは会社だ。領収書の宛名を二度聞かれた。'];
   }
   if (reason === 'oust') {
     if (last === 'PS025-C02') return ['最後に守った秘密', '解任の発表は全世界に公開された。こちらは秘密保持契約に署名済みだ。'];
@@ -121,7 +106,7 @@ function endingCopy(s, ending = s.phase2.ending) {
     if (last === 'HT014-C02') return ['空欄にした保証人', '会社の営業はここまで。銀行に出さなかった署名には、値段があった。'];
     if (last === 'HT004-C02') return ['辞任届は使わずじまい', '救済の条件は退任だった。残った代表の仕事は、会社を閉じることだった。'];
     if (solo) return ['最後の自動引き落とし', '一人で経費を削った。最後まで残ったのは、経費を削るための会計ソフトだった。'];
-    if (funded) return ['調達のお知らせ、掲載中', '次の支払いに現金が足りない。検索で一番上に出るのは、調達に成功した日の記事だ。'];
+    if (funded) return ['過去最高のアクセス数', '倒産の記事から、資金調達のプレスリリースに人が殺到した。「採用を加速します」のところが一番読まれている。'];
     return ['残高と残り時間', '口座には数字が残っていた。支払いを並べると、足りない分も数字で出た。'];
   }
   if (reason === 'voluntary') {

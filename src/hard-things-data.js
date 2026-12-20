@@ -392,7 +392,7 @@ const HARD_THINGS_DATA = {
           "outcomes": [
             {
               "outcome": "win",
-              "result": "計上と受注の責任者を分けた。確認できた契約だけで、会社は黒字を取り戻した。",
+              "result": "計上と受注の責任者を分けた。見込み客を売上から外すと、営業表彰の対象がいなくなった。",
               "effect": "shrink"
             },
             {

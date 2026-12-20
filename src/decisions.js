@@ -91,7 +91,7 @@ const INCIDENT_RESULTS = {
     ['残した案件で追加発注','主力案件は残った','法務がメールに加わった','納期と退職日が重なった']],
   HT008: [
     ['数字が揃い、監査再開','過年度分を訂正','上場準備が止まった','訂正範囲がさらに拡大'],
-    ['帳簿を直して受注回復','営業と計上を分離','不正の影響が残った','上場撤回後も解約が続いた']],
+    ['過大計上の原因を特定','営業と計上を分離','不正の影響が残った','上場撤回後も解約が続いた']],
   HT010: [
     ['引っ越し作業が商品に','移行費を確保','移行支援が前倒し終了','移行完了と同時に失注'],
     ['小口の更新で挽回','標準版で更新','切り替えは来期に','専用版の穴が埋まらない']],
@@ -127,6 +127,7 @@ function incidentDecision(s, event, choice, resolved) {
   const grade = won ? (extreme ? 0 : 1) : (extreme ? 3 : 2);
   let result = resolved.result;
   let revenueMultiplier = extreme ? (won ? 1.32 : .68) : 1;
+  if (event.id === 'HT008') revenueMultiplier = Math.min(1, revenueMultiplier);
   if (event.id === 'HT011') {
     revenueMultiplier = first ? [1.85, 1.28, .83, .42][grade] : [1.55, 1.12, .94, .65][grade];
     if (extreme) result = first

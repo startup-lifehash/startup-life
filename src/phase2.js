@@ -87,6 +87,7 @@ function phase2HasCustomer(s) {
 }
 
 function phase2EventById(id) {
+  if (FUND_EXIT[id]) return FUND_EXIT[id];
   if (OPERATING_DECISIONS[id]) return OPERATING_DECISIONS[id];
   if (PLAN_FOLLOWUPS[id]) return PLAN_FOLLOWUPS[id];
   if (CALLBACKS[id]) return CALLBACKS[id];
@@ -144,15 +145,6 @@ function laterLifeEventId(s) {
 
 function phase2CareerChange(choice) {
   return ['independent', 'reemploy', 'restart', 'close', 'sell', 'switch_job', 'advise', 'hire_ceo'].includes(choice.action);
-}
-
-function migratePostSaleCareer(s) {
-  if (s.phase2?.route !== 'employee' || s.career !== 'EMPLOYEE' || s.employer !== '買い手の会社' ||
-    !s.phase2.history.some(entry => entry.choiceId === 'EX002-C01')) return;
-  s.career = 'ADVISOR';
-  s.phase2.route = 'advisor';
-  delete s.phase2.leadsDepartment;
-  if (s.screen === 'phase2-result') s.screen = 'phase2-event';
 }
 
 function phase2CareerStartMonth(s) {
@@ -281,6 +273,11 @@ function seedDeclineChance(s, choice) {
 }
 
 function resolvedPhase2Choice(s, event, choice) {
+  if (s.company && ['IP001','IP002','LF002'].includes(event.id)) {
+    return { ...choice, usesCurrentAccounts:true, personIncome:0,
+      companyRevenue:s.company.monthlyRevenue,
+      companyExpense:Math.max(0, s.company.monthlyExpense - (s.company.lastFounderPay ?? 0)) };
+  }
   if (LATER_LIFE_PLANS[event.id] || event.followup || event.id === 'GR005') return {
     ...choice,
     companyRevenue: (s.company?.monthlyRevenue ?? 0) * choice.revenueFactor,
@@ -322,9 +319,54 @@ function resolvedPhase2Choice(s, event, choice) {
 }
 
 function phase2IpoReady(company) {
-  return company?.stage === 'GROWTH' && company.retentionConfirmed && company.seriesAFunded &&
-    !company.listed && company.monthlyRevenue > company.monthlyExpense &&
+  const stableLateStage = company?.stage === 'STABLE' && ['series-b','series-c'].includes(company.growthScale);
+  return (company?.stage === 'GROWTH' || stableLateStage) && company.retentionConfirmed && company.seriesAFunded &&
+    !company.listed && phase2OperatingBalance(company) > 0 &&
     company.cash >= LISTING_DATA.settings.ipoCashFloor;
+}
+
+function fundDeadline(s) {
+  if (!['series-b','series-c'].includes(s.company?.growthScale) || s.company.listed) return Infinity;
+  const round = phase2CompanyHistory(s.phase2.history).find(e => e.company?.round === 'series_b');
+  const maturity = (round?.month ?? s.company.foundedAt ?? s.months) + LISTING_DATA.settings.fundTermMonths;
+  return Math.min(maturity, s.months + (LIFE_END_AGE - 3) * 12 - phase2AgeMonths(s));
+}
+
+function fundExitEvent(s) {
+  const c = s.company;
+  const cashShort = (phase2Runway(c) ?? Infinity) <= 1;
+  const history = phase2CompanyHistory(s.phase2.history);
+  const attempted = history.some(e => e.choiceId === 'EX003-C03');
+  const cancelled = history.findLast(e => e.cancelIpo);
+  const ready = phase2IpoReady(c) && ventureMonths(s) >= 72;
+  const canPrepare = ready && !attempted && (!cancelled || s.months - cancelled.month >= 12) &&
+    c.cash >= auditFee(c) + LISTING_DATA.settings.ipoCashFloor;
+  const id = ready && c.ipoPrepared ? 'EX004' : 'EX003';
+  if (id === 'EX004') {
+    const risk = hardThingEventId(s, 'IP002', false) ?? nextPressureEvent(s, 'IP002');
+    if (risk === 'HT008' || risk === 'PS028') return {id:risk, ...phase2EventById(risk)};
+  }
+  const event = FUND_EXIT[id];
+  const profitable = phase2OperatingBalance(c) > 0;
+  const value = Math.round(c.cash + Math.min((c.valuation ?? 0) * 1.5,
+    c.monthlyRevenue * 12 * (cashShort ? 0.25 : profitable ? 4 : 1)));
+  const choices = event.choices.filter(choice => {
+    if (choice.action === 'prepare_ipo') return canPrepare;
+    if (choice.action === 'close') return cashShort;
+    return choice.id !== 'EX003-C02' || (!cashShort && !canPrepare);
+  }).map(choice => ({
+    ...choice, capital:0, personExpense:0, personIncome:0, customerBonus:0, usesCurrentAccounts:true,
+    companyRevenue:choice.action === 'list_ipo' || choice.action === 'prepare_ipo' ? c.monthlyRevenue : 0,
+    companyExpense:choice.action === 'list_ipo' || choice.action === 'prepare_ipo' ? Math.max(0, c.monthlyExpense - (c.lastFounderPay ?? 0)) : 0,
+    ...(choice.action === 'sell' ? {distressedOffer:Math.round(value * (choice.id === 'EX003-C02' ? .8 : 1))} : {}),
+  }));
+  if (id === 'EX004') return { id, ...event, choices };
+  const revised = attempted || (cancelled && s.months - cancelled.month < 12);
+  const title = cashShort ? '支払日の前に、買収の返事を' : revised ? '上場の代わりに届いた契約書' : event.title;
+  const text = cashShort ? '今の現金では、あとひと月もつかどうか。競合が提示したのは、今月中に契約する場合の値段だ。'
+    : revised ? '上場の話が止まった。投資家が探してきた買い手は、監査の指摘事項に一つずつ値引き額を書いてきた。'
+      : event.text;
+  return { id, ...event, choices, title, text };
 }
 
 function listingEventId(s) {
@@ -422,6 +464,7 @@ function phase2Event(s) {
         } : choice),
       };
     }
+    if (s.months >= fundDeadline(s)) return fundExitEvent(s);
     const runway = phase2Runway(s.company);
     const needsCash = runway !== null && runway <= 1;
     const recovery = recoveryEventId(s);
@@ -461,10 +504,11 @@ function phase2Event(s) {
     id = laterLifeEventId(s) ?? (route === 'advisor' ? 'AD001' : 'AD002');
   } else if (route === 'employee') {
     const promotion = employment.elapsed >= 24 && !s.phase2.history.some(entry => entry.eventId === 'WK005');
-    id = promotion ? 'WK005' : growthEventId(s) ?? (decisions === 0 ? 'WK001' : decisions === 1 ? 'WK002' : 'WK003');
+    id = promotion ? 'WK005' : growthEventId(s) ?? 'WK003';
   } else {
     id = laterLifeEventId(s) ?? listingEventId(s) ?? (decisions === 0 ? 'FD001' : decisions < 3 ? 'FD002' : 'FD004');
   }
+  if (id === 'WK003') id = careerLifeEventId(s, id);
   if (id === 'WK003' && last?.eventId === 'WK003' && !last.eventTitle) {
     const event = phase2EventById('WK003');
     return { ...event, id, title:'退職届の提出期限', text:'前回は残ると決めた。次の担当表が回ってきた。ここに名前を書くと、また引き継ぎが増える。',
@@ -481,7 +525,7 @@ function phase2Event(s) {
   if (id === 'FD004' && last?.eventId === 'FD004') id = 'FD005';
   const interlude = roomForInterlude(s);
   const pressure = interlude || id === 'IP002' ? nextPressureEvent(s, id) : null;
-  id = pressure ?? careerLifeEventId(s, id);
+  id = pressure ?? (route === 'employee' ? id : careerLifeEventId(s, id));
   if (!(id === 'GR004' && s.company?.exclusiveUntil > s.months)) id = variedPhase2EventId(s, id);
   const satire = interlude ? nextSatireEvent(s, id) : null;
   if (satire) {
@@ -853,7 +897,36 @@ function phase2PeriodStatement(s, choice, months) {
   return { personal, company, elapsedMonths: months };
 }
 
+function auditFee(company) {
+  const fees = LISTING_DATA.settings.auditFees;
+  return fees[company.growthScale] ?? fees['series-a'];
+}
+
+// Book the invoice on its own date. No new month of sales, payroll, living
+// expenses or loan instalments passes while the books are being corrected.
+function auditStatement(s, choice) {
+  const c = s.company;
+  const preparation = choice.action === 'prepare_ipo';
+  const internalReview = /^(PS024|PS026)-/.test(choice.id);
+  const fee = internalReview ? Math.min(auditFee(c) / 4, Math.ceil(c.monthlyExpense * .05))
+    : auditFee(c) * (preparation ? 1 : 0.5);
+  const cost = Math.min(fee, c.cash);
+  const statement = phase2PeriodStatement(s, choice, 0);
+  const employees = statement.company.employees;
+  const payroll = c.growthScale ? employees * 60 : organicWages(employees);
+  const company = {
+    ...statement.company, expense:cost, auditCost:cost, after:phase2Round(c.cash - cost),
+    // Revisions affect the next month only. No sale is created by a successful audit.
+    nextRevenue:preparation ? c.monthlyRevenue : Math.min(c.monthlyRevenue, choice.companyRevenue * (choice.revenueMultiplier ?? 1)),
+    nextExpense:preparation ? c.monthlyExpense : Math.max(payroll, choice.companyExpense) + (c.lastFounderPay ?? 0),
+  };
+  const reason = preparation && company.after < LISTING_DATA.settings.ipoCashFloor
+    ? '監査費を払うと上場に必要な現金が残りません' : '';
+  return { ...statement, company, reason };
+}
+
 function phase2Statement(s, choice) {
+  if (choice.action === 'prepare_ipo' || /^(HT008|PS024|PS026|PS028)-/.test(choice.id)) return auditStatement(s, choice);
   if (choice.action === 'retire') return { ...phase2PeriodStatement(s, choice, 0), reason: '' };
   const { horizonMonths, firstYearStepMonths, laterStepMonths } = GROWTH_DATA.settings;
   const elapsed = phase2ElapsedMonths(s);
@@ -900,15 +973,16 @@ function phase2Statement(s, choice) {
     const remaining = LIFE_END_AGE * 12 - phase2AgeMonths(s) - 1;
     step = Math.max(1, Math.min(step, 3, remaining, operatingWindow(s) - recentOperatingMonths(s)));
   }
-  if (choice.id.startsWith('PF001-')) step = 1;
+  if (choice.id.startsWith('PF001-') || /^IP00[12]-/.test(choice.id)) step = 1;
   if (choice.id.startsWith('RK')) step = Math.min(step, RECOVERY_DATA.settings.recoveryMonths);
-  const immediate = !elapsed || choice.capital || phase2CareerChange(choice) ||
+  const immediate = (!elapsed && s.phase2.route !== 'employee') || choice.capital || phase2CareerChange(choice) ||
     choice.action === 'list_ipo' || choice.action === 'series_a' || SCALE_ROUNDS[choice.action] ||
     choice.id.startsWith('CO003-') ||
     choice.id.startsWith('CO002-') && established;
   const maxMonths = immediate ? 1 : elapsed >= LISTING_DATA.settings.horizonMonths
     ? step : Math.min(step, Math.max(1, until - elapsed));
-  const untilEnding = Math.max(1, LIFE_END_AGE * 12 - phase2AgeMonths(s));
+  // Stop even a quiet quarter at the investor deadline. The settlement itself gets one month.
+  const untilEnding = Math.max(1, Math.min(LIFE_END_AGE * 12 - phase2AgeMonths(s), fundDeadline(s) - s.months));
   const workingMonths = Math.min(untilEnding, maxMonths, s.phase2.route === 'employee'
     ? Math.max(1, phase2EmploymentPeriod(s).remaining) : Infinity);
   let statement = phase2PeriodStatement(s, choice, workingMonths);
@@ -1030,7 +1104,7 @@ function choosePhase2(s, id, investorChoiceId) {
   if (personal.loanPayment) s.stats.debt = phase2Round(s.stats.debt - personal.loanPayment);
   if (company?.personalGuarantee) s.stats.debt = phase2Round((s.stats.debt ?? 0) + company.personalGuarantee);
   const companyBefore = s.company;
-  if (company && elapsedMonths > 0) {
+  if (company && (elapsedMonths > 0 || company.auditCost !== undefined)) {
     if (company.sale) company.sale.employees = phase2Employees(s.company);
     if (choice.action === 'delegate' && ['rescue', 'rescueShrink', 'stepDown', 'stepDownShrink', 'oust'].includes(choice.effect)) {
       company.departure = { cash: company.after, employees: company.employees };
@@ -1042,8 +1116,8 @@ function choosePhase2(s, id, investorChoiceId) {
         ...(s.company ?? { debt: 0 }),
         stage: phase2CompanyStage(s, choice),
         cash: company.after,
-        monthlyRevenue: (company.revenue - (choice.customerAdvance ?? 0)) / elapsedMonths,
-        monthlyExpense: phase2Round((company.expense + company.founderPay) / elapsedMonths),
+        monthlyRevenue: company.nextRevenue ?? (company.revenue - (choice.customerAdvance ?? 0)) / elapsedMonths,
+        monthlyExpense: company.nextExpense ?? phase2Round((company.expense + company.founderPay) / elapsedMonths),
         ownershipPct: company.ownershipAfter,
         ...(company.valuation ? { valuation: company.valuation } : {}),
         employees: company.employees, orders: company.orders ?? 0,
@@ -1053,7 +1127,7 @@ function choosePhase2(s, id, investorChoiceId) {
         } : {}),
         ...(event.id === 'HT001' || choice.id === 'HT003-C02' && choice.outcome === 'loss'
           ? { cofounder: 'departed' } : {}),
-        lastFounderPay: company.founderPay / elapsedMonths,
+        lastFounderPay: elapsedMonths ? company.founderPay / elapsedMonths : s.company.lastFounderPay,
         ...(company.debtAfter !== undefined ? { debt: company.debtAfter, guaranteedDebt: company.guaranteedDebt } : {}),
         ...(choice.bridgePreference ? {
           liquidationPreference: (s.company?.liquidationPreference ?? 0) + choice.bridgePreference,
@@ -1155,7 +1229,7 @@ function resolvePhase2Choice(s, id) {
     if (meeting) return;
   }
   choosePhase2(s, id);
-  if (finishAtAgeLimit(s)) return;
+  if (finishAtAgeLimit(s) || s.phase2.history.at(-1)?.company?.auditCost !== undefined) return;
   if (s.screen === 'phase2-result' && !phase2Milestone(s.phase2.history.at(-1))) nextPhase2(s);
 }
 

@@ -5,6 +5,8 @@ const LISTING_DATA = {
     "ipoRaise": 50000,
     "ipoPreMoney": 200000,
     "ipoCashFloor": 1200,
+    "auditFees": { "series-a": 600, "series-b": 1500, "series-c": 3000 },
+    "fundTermMonths": 96,
     "employeeLifeMonths": 24
   },
   "events": {
@@ -15,14 +17,14 @@ const LISTING_DATA = {
         {
           "id": "IP001-C01",
           "label": "監査と内部管理の体制を整える",
-          "result": "決裁と帳簿が一つの記録で追えるようになった。「最新」は一つに減り、ほかの八つには更新日が付いた。",
+          "result": "監査費用を振り込んだ。「最新」は一つに減った。請求書は「着手金」と書いてある。",
           "action": "prepare_ipo",
           "personIncome": 0,
           "personExpense": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "fundedRevenue": 455,
-          "fundedExpense": 386,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
           "capital": 0,
           "customerBonus": 0
         },
@@ -35,8 +37,8 @@ const LISTING_DATA = {
           "personExpense": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "fundedRevenue": 430,
-          "fundedExpense": 320,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
           "delta": 5,
           "capital": 0,
           "customerBonus": 0
@@ -56,8 +58,8 @@ const LISTING_DATA = {
           "personExpense": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "fundedRevenue": 455,
-          "fundedExpense": 386,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
           "capital": 0,
           "customerBonus": 0
         },
@@ -70,8 +72,8 @@ const LISTING_DATA = {
           "personExpense": 0,
           "companyRevenue": 0,
           "companyExpense": 0,
-          "fundedRevenue": 435,
-          "fundedExpense": 327,
+          "fundedRevenue": 0,
+          "fundedExpense": 0,
           "capital": 0,
           "customerBonus": 0
         }
@@ -197,4 +199,31 @@ const LISTING_DATA = {
       ]
     }
   }
+};
+
+// A secondary sale pays shareholders. Neither buyer adds operating cash.
+const FUND_EXIT = {
+  EX003: {
+    title: '「長期で応援します」の満期',
+    text: 'シリーズBの投資家から電話。「御社の成長はこれからです。うちのファンドは今期までです」。買収の条件が届いた。',
+    art: 'assets/events/EX001.png',
+    choices: [
+      { id:'EX003-C01', action:'sell', label:'競合に売って、サービスを統合する', delta:-6,
+        result:'競合の傘下に入った。最初の共同作業は、お互いの比較広告を消すことだった。' },
+      { id:'EX003-C02', action:'sell', label:'売値を下げて、サービスの存続を条件にする', delta:8,
+        result:'サービス名を残す条件で契約した。買い手のサイトに「自社開発」と載った。' },
+      { id:'EX003-C03', action:'prepare_ipo', label:'買収に即答せず、上場審査に進む',
+        result:'監査を発注した。買い手からは「審査が長引くほど、お値段のご相談がしやすくなります」。' },
+      { id:'EX003-C04', action:'close', label:'売却を断り、残金で会社を清算する', result:'営業を停止した。' },
+    ],
+  },
+  EX004: {
+    title:'鐘を鳴らすか、振り込んでもらうか',
+    text:'監査を通過した。上場すれば会社に資金が入る。株を売れば、振込先は株主だ。買収提案の回答期限は今日。',
+    art:'assets/events/IP002.png',
+    choices:[
+      { id:'EX004-C01', action:'list_ipo', label:'新株を発行して上場する', result:'公募の入金を確認した。投資家からはもう、いつ株を売れるか聞かれた。' },
+      { id:'EX004-C02', action:'sell', label:'上場を取りやめ、競合に全株を売る', result:'上場記念のノベルティだけが届いた。買い手のロゴを上から貼ることになった。' },
+    ],
+  },
 };
