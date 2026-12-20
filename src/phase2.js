@@ -841,6 +841,10 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const preferredClaim = (s.company?.liquidationPreference ?? 0) * (choice.preferenceRatio ?? 100) / 100;
   const preferredPayment = phase2Round(Math.min(equityValue, preferredClaim));
   const proceeds = phase2Round((equityValue - preferredPayment) * ownershipBefore / 100);
+  // Preserve the original offer for the result screen. Only proceeds enter the ledger.
+  const originalOffer = choice.effect === 'saleDeal' ? {
+    originalProceeds: phase2Round(Math.max(0, equityValue - (s.company.liquidationPreference ?? 0)) * ownershipBefore / 100),
+  } : {};
   const ownershipAfter = round ? phase2Round(ownershipBefore * round.preMoney / (round.preMoney + raised))
     : phase2Round(ownershipBefore * (1 - (choice.equityTransfer ?? 0) / 100));
   return {
@@ -854,7 +858,7 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
     ...(organic ? { orders: organic.orders } : {}),
     employeesBefore: previousStaff,
     ...(scale ? { growthScale: scale } : {}),
-    ...(selling ? { sale: { equityValue, proceeds, ...(preferredPayment ? { preferredPayment } : {}) } } : {}),
+    ...(selling ? { sale: { equityValue, proceeds, ...originalOffer, ...(preferredPayment ? { preferredPayment } : {}) } } : {}),
     after: phase2Round(cash - debtPaid - payout), ownershipBefore,
     ownershipAfter: selling ? 0 : ownershipAfter,
   };
