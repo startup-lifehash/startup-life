@@ -206,55 +206,48 @@ function renderCompanyResult(s, decision) {
 }
 
 function endingRows(rows) {
-  return rows.map(([name, value]) => `<div${value.length > 10 ? ' class="long-value"' : ''}>
-    <dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('');
+  return rows.map(([name, value, note]) => `<div${value.length > 10 ? ' class="long-value"' : ''}>
+    <dt>${esc(name)}</dt><dd>${esc(value)}${note ? `<small>${esc(note[0])} <span>${esc(note[1])}</span></small>` : ''}</dd></div>`).join('');
 }
 
 function retirementView(s) {
   const ending = s.phase2.ending ?? { reason: 'age', age: Math.floor(phase2AgeMonths(s) / 12), company: s.company };
   const { reason, age, company } = ending;
-  const win = founderWin(s, ending);
-  const [title, line] = endingCopy(s, ending, win);
+  const major = majorExit(s, ending);
+  const [title, line] = endingCopy(s, ending, major);
   const { label, art } = LIFE_ENDINGS[reason] ?? LIFE_ENDINGS.age;
   const entry = s.phase2.history.at(-1);
   const sale = reason === 'sale' ? entry?.company?.sale : null;
   const personalAssets = phase2Round(s.stats.cash - (s.stats.debt ?? 0));
   const artwork = `assets/endings/${art}.png`;
-  const cashLabel = sale ? '売却前の会社現金' : entry?.company?.closing ? '清算前の会社現金' : '会社の現金';
+  // One company outcome and the team size. Personal net worth already includes the sale.
   const companyRows = [];
-  if (entry?.company?.closing) {
-    companyRows.push(['本人への分配', phase2LargeMoney(entry.company.founderPayout ?? 0)]);
-    const paid = (entry.company.expense ?? 0) + (entry.company.debtPaid ?? 0);
-    if (paid) companyRows.push(['経費・借入の支払い', phase2LargeMoney(paid)]);
-    if (entry.company.priorityPayout) companyRows.push(['優先分配', phase2LargeMoney(entry.company.priorityPayout)]);
-    if (entry.company.loan) companyRows.push(['清算前の追加借入', phase2LargeMoney(entry.company.loan)]);
-  }
-  if (sale) companyRows.push(['株式売却額', phase2LargeMoney(sale.equityValue)],
-    ['本人の受取（税引前）', phase2LargeMoney(sale.proceeds)]);
-  if (Number.isFinite(company?.share)) companyRows.push(['創業者持分', company.share + '%']);
-  if (reason === 'ipo' && Number.isFinite(company?.valuation) && Number.isFinite(company.share)) {
+  if (sale) companyRows.push(['株式売却額', phase2LargeMoney(sale.equityValue)]);
+  else if (reason === 'ipo' && Number.isFinite(company?.valuation) && Number.isFinite(company.share)) {
     companyRows.push(['保有株の評価額', phase2LargeMoney(company.valuation * company.share / 100)]);
+  } else if (entry?.company?.closing) {
+    companyRows.push(['清算時の受取', phase2LargeMoney(entry.company.founderPayout ?? 0)]);
+  } else if (Number.isFinite(company?.cash)) {
+    companyRows.push(['会社の現金', phase2LargeMoney(company.cash)]);
   }
-  if (Number.isFinite(company?.cash)) companyRows.push([cashLabel, phase2LargeMoney(company.cash)]);
   if (Number.isFinite(company?.employees)) companyRows.push(['従業員数', company.employees + '人']);
   const assetLabel = reason === 'ipo' ? '個人純資産（株除く）' : '個人の純資産';
-  const personalRows = [[assetLabel, phase2LargeMoney(personalAssets)], ['幸福度', s.stats.happiness + ' / 100']];
   const guarantee = phase2GuaranteeBalance(s);
-  if (guarantee > 0) personalRows.push(['個人保証の残債', phase2LargeMoney(guarantee)]);
+  const detail = sale ? [personalAssets >= sale.proceeds ? 'うち売却分（税引前）' : '売却受取（税引前）', phase2LargeMoney(sale.proceeds)]
+    : guarantee > 0 ? ['個人保証の残債', phase2LargeMoney(guarantee)] : null;
+  const personalRows = [[assetLabel, phase2LargeMoney(personalAssets), detail], ['幸福度', s.stats.happiness + ' / 100']];
   const ageLabel = age + '歳' + (company?.ageMonths == null ? '' : '・創業' + phase2Duration(company.ageMonths));
-  const headline = win ? '大成功　' + label : label;
-  const highlight = win ? win.label + ' ' + win.value : '';
-  const shareText = `${win ? headline + '｜' + highlight + '｜' : ''}${title}｜${ageLabel}${win ? '' : '・' + label}｜${assetLabel} ${phase2LargeMoney(personalAssets)}｜幸福度 ${s.stats.happiness}/100`;
-  const shareCard = { title, line, age, label:headline, artwork, timing:ageLabel, highlight,
-    values: [...companyRows.slice(0, 2), ...personalRows.slice(0, 2)] };
+  const highlight = major ? major.label + ' ' + major.value : '';
+  const shareText = `${label}｜${highlight ? highlight + '｜' : ''}${title}｜${ageLabel}｜${assetLabel} ${phase2LargeMoney(personalAssets)}｜幸福度 ${s.stats.happiness}/100`;
+  const shareCard = { title, line, age, label, artwork, timing:ageLabel, highlight,
+    values: [...companyRows, ...personalRows].map(([key,value]) => [key,value]) };
   const timeline = endingTimeline(s);
-  const setback = ['oust', 'bankruptcy', 'closure'].includes(reason);
-  return `<section class="panel phase2-panel illustrated-event retirement-panel${win ? ' founder-win' : ''}">
-    <header class="milestone-banner${setback ? ' milestone-banner--setback' : ''}">
-      ${win ? '<strong class="win-badge">大成功</strong>' : '<span>' + esc(ageLabel) + '</span>'}
+  return `<section class="panel phase2-panel illustrated-event retirement-panel${major ? ' major-exit' : ''}">
+    <header class="milestone-banner">
+      <span>${esc(ageLabel)}</span>
       <h2 tabindex="-1">${esc(label)}</h2>
-      ${win ? `<div class="win-value">${esc(win.label)} <b>${esc(win.value)}</b></div>
-        <small>${esc(ageLabel)}</small><i class="win-stars" aria-hidden="true"></i>` : ''}
+      ${major ? `<div class="exit-value">${esc(major.label)} <b>${esc(major.value)}</b></div>
+        <i class="exit-stars" aria-hidden="true"></i>` : ''}
     </header>
     ${scene('ending', artwork, { fallback: 'assets/events/RT001.png' })}
     <div class="phase2-event-content">

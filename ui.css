@@ -193,13 +193,12 @@ button.primary {
   box-shadow: 0 3px 0 #282038, inset 0 1px #fff5e2;
 }
 .panel { padding: 14px; }
-.profile-card h2 { font-size: 1.46rem; }
+.profile-card:focus { outline: none; }
 .profile-intro {
   display: grid;
   grid-template-columns: 68px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
-  margin-top: 10px;
 }
 .profile-intro img {
   width: 68px;
@@ -329,11 +328,6 @@ button.primary {
   background: radial-gradient(ellipse at 50% 85%, #694662, #302744 68%, #251f3b);
   color: var(--paper);
   text-align: center;
-}
-.milestone-banner--setback {
-  --milestone-accent: #edb3c9;
-  --milestone-edge: #925b76;
-  background: radial-gradient(ellipse at 50% 85%, #52344d, #2f253e 68%, #211d33);
 }
 .milestone-banner::before {
   position: absolute;
@@ -568,6 +562,7 @@ button.primary {
   background: var(--paper);
   box-shadow: 0 2px 0 var(--ink);
 }
+.retirement-company + .retirement-personal { margin-top: 7px; }
 .retirement-company > div { background: #e9def0; }
 .retirement-personal > div { background: #ffebbb; }
 .retirement-metrics dt { font-size: .72rem; font-weight: 720; }
@@ -578,7 +573,16 @@ button.primary {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.retirement-metrics dd small { font-size: .7em; }
+.retirement-metrics dd small {
+  display: block;
+  margin-top: 3px;
+  font-size: .68rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+  word-break: normal;
+}
+.retirement-metrics dd small span { display: inline-block; }
 .retirement-panel .actions { margin-top: 14px; }
 .retirement-panel .actions button { width: 100%; }
 
@@ -614,35 +618,25 @@ button.primary {
 .ending-timeline li { padding: 9px 0; border-bottom: 1px solid #d7c5df; font-size: .85rem; }
 .ending-timeline p { margin: 4px 0 0; }
 
-/* The gold pennant is reserved for major personal exits. */
-.founder-win .milestone-banner {
+/* Large personal exits highlight the amount without assigning a grade. */
+.major-exit .milestone-banner {
   --milestone-edge: #efac57;
   gap: 4px;
   padding: 17px 10px 13px;
   background: radial-gradient(ellipse at 50% 105%, #b44e51, #572f59 48%, #241d40 90%);
 }
-.founder-win .milestone-banner::before {
+.major-exit .milestone-banner::before {
   background: repeating-conic-gradient(from -5deg at 50% 105%, #ffd9810a 0 10deg, transparent 10deg 20deg);
 }
-.win-badge {
-  padding: 1px 1.7em 2px 2em;
-  background: linear-gradient(#fff2ae 0 10%, #ffd56e 10% 84%, #ed9b44 84%);
-  color: #382441;
-  font-size: 1.17rem;
-  font-weight: 950;
-  letter-spacing: .3em;
-  clip-path: polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);
-}
-.founder-win h2 { font-size: clamp(1.6rem, 7vw, 2.05rem); }
-.win-value { font-size: .9rem; font-weight: 750; }
-.win-value b {
+.major-exit h2 { font-size: clamp(1.6rem, 7vw, 2.05rem); }
+.exit-value { font-size: .9rem; font-weight: 750; }
+.exit-value b {
   color: #ffe18a;
   font-size: 1.45em;
   text-shadow: 1px 2px #3d2344;
   white-space: nowrap;
 }
-.founder-win small { font-weight: 700; color: #ffe6d1; }
-.win-stars, .win-stars::before, .win-stars::after {
+.exit-stars, .exit-stars::before, .exit-stars::after {
   position: absolute;
   width: 4px;
   height: 4px;
@@ -651,14 +645,12 @@ button.primary {
   background: currentColor;
   box-shadow: 4px 0, -4px 0, 0 4px, 0 -4px, 0 8px #ed9758, 0 -8px #fff5c2;
 }
-.win-stars { left: 14%; top: 26%; }
-.win-stars::before { content: ''; left: min(68vw, 330px); top: -8px; }
-.win-stars::after { content: ''; left: 14px; top: 30px; transform: scale(.65); color: #fff6d5; }
+.exit-stars { left: 14%; top: 26%; }
+.exit-stars::before { content: ''; left: min(68vw, 330px); top: -8px; }
+.exit-stars::after { content: ''; left: 14px; top: 30px; transform: scale(.65); color: #fff6d5; }
 @media (prefers-reduced-motion: no-preference) {
-  .is-revealing .win-stars { animation: win-twinkle .64s steps(4) 3; }
-  .is-revealing .win-badge { animation: win-stamp .48s steps(6) both; }
-  @keyframes win-twinkle { 50% { opacity: .25; } }
-  @keyframes win-stamp { from { transform: scale(1.45); } 70% { transform: scale(.9); } }
+  .is-revealing .exit-stars { animation: exit-twinkle .64s steps(4) 3; }
+  @keyframes exit-twinkle { 50% { opacity: .25; } }
 }
 
 .milestone-banner h2[tabindex="-1"]:focus { outline: none; }
