@@ -527,6 +527,11 @@ button.primary {
 .phase2-panel p { margin-top: 6px; }
 .illustrated-event { padding: 0; overflow: hidden; }
 .phase2-event-content { padding: 11px 14px 14px; }
+.phase2-event-content h2 {
+  font-size: clamp(1.125rem, 5.65vw, 1.5rem);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
 .phase2-milestone { overflow: hidden; }
 .phase2-milestone .milestone-banner { margin: -14px -14px 9px; }
 .phase2-choice { text-align: left; }

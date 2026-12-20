@@ -1,7 +1,7 @@
 // Drive 44. Keep stable launch / renewal ids for existing contract and recovery rules.
 const ORIGIN_LAUNCH = {
   'family-home': {
-    title:'初めてのエンジェル投資家', art:'assets/events/PL012.png',
+    title:'父が一千万円の出資を申し出た', art:'assets/events/PL012.png',
     text:'父が通帳を開いた。「1,000万円出す。株は10％。あと、取締役って毎週行けばいいのか？」',
     options:[
       {label:'父を取締役にして出資を受ける', headline:'取締役会は実家で',
@@ -13,7 +13,7 @@ const ORIGIN_LAUNCH = {
     ],
   },
   savings: {
-    title:'開発費、見積もりゼロ円', art:'assets/events/PS001.png',
+    title:'開発も営業も私一人', art:'assets/events/PS001.png',
     text:'試作なら自分で書ける。問題は、商談の時間と開発の時間が、完全に同じ人の予定表にあることだ。',
     options:[
       {label:'自作の簡易版を直接売る', headline:'粗利はいい。時給は聞くな',
@@ -25,7 +25,7 @@ const ORIGIN_LAUNCH = {
     ],
   },
   'work-contact': {
-    title:'紹介料は出世払い', art:'assets/events/first-person/ST003.png',
+    title:'友人「決裁者を三人知ってる」', art:'assets/events/first-person/ST003.png',
     text:'飲み会で友人が「決裁者なら三人知ってる」。紹介料の相場を調べたら、財布の中で小銭が鳴った。',
     options:[
       {label:'「成功したら株をあげる」と頼む', headline:'乾杯と同時に三社紹介',
@@ -55,14 +55,15 @@ function originLaunch(s, event) {
 // The three existing renewal options still mean annual, group rollout, and support.
 const ORIGIN_RENEWAL = {
   'family-home': {
-    title:'更新の窓口はどちらですか',
+    title:'契約更新に父が口を出す',
     direct:'父の紹介先と更新の相談だ。「去年のご恩は、今年の単価に入っていますか？」',
     other:'更新の相談が来た。父は「一年分まとめて取れ」。電話を切った後で、顧客の要望を聞いた。',
     labels:['値引き幅を決めて年間契約を取る','紹介を頼んで系列にも広げる','値引きせず有料保守を提案'],
     bonus:[12,0,-6],
   },
   savings: {
-    title:'動くものなら今ここに',
+    title:'契約更新の商談、実演は五分',
+    agencyTitle:'更新のたびに代理店手数料', directTitle:'実演はできた。見積書がない',
     direct:'更新の商談で新機能を実演した。「すごいですね。で、見積書は？」。また作る順番を間違えた。',
     agency:'代理店が系列各社の決裁者を集めてくれた。手数料は更新のたびにかかるらしい。',
     other:'契約更新の相談だ。新機能の実演は五分で終わった。残り五十五分は契約の話だった。',
@@ -70,7 +71,7 @@ const ORIGIN_RENEWAL = {
     bonus:[0,-12,14],
   },
   'work-contact': {
-    title:'見積書より早いグループ招待',
+    title:'更新の話が系列各社に広がる',
     direct:'更新の話を聞いた友人が「系列にも知り合いいるよ」。まだ一社目の単価も決まっていない。',
     other:'顧客の担当者と飲んだ。翌朝、系列各社の担当者がグループに増えていた。全員、既読だ。',
     labels:['紹介を止めて一社と年間契約する','紹介の勢いで系列に一斉提案する','個別の相談を有料保守にまとめる'],
@@ -82,7 +83,8 @@ function originRenewal(event, first) {
   const data = ORIGIN_RENEWAL[first.origin];
   const agency = first.origin === 'savings' && first.choiceId === 'FD003-C02';
   const direct = first.choiceId === (first.origin === 'family-home' ? 'FD003-C02' : 'FD003-C01');
-  return {...event, origin:first.origin, title:data.title, text:agency ? data.agency : direct ? data.direct : data.other,
+  const title = agency ? data.agencyTitle : direct ? (data.directTitle ?? data.title) : data.title;
+  return {...event, origin:first.origin, title, text:agency ? data.agency : direct ? data.direct : data.other,
     choices:event.choices.map((c,i) => ({...c, label:data.labels[i],
       originBonus:agency && i === 1 ? 10 : data.bonus[i],
       companyExpense:agency ? c.companyExpense * 1.15 : c.companyExpense}))};
@@ -99,7 +101,7 @@ function originScene(id, title, art, text, options) {
 
 // Each outcome contains the headline, result, monthly sales factor and happiness change.
 const ORIGIN_EVENTS = {
-  FA001:originScene('FA001','取締役、日曜の朝に来社','PS025',
+  FA001:originScene('FA001','取締役の父が幼なじみを紹介','PS025',
     '父が取締役として初めて案件を持ち込んだ。幼なじみの会社だ。「金はある。払う気にさせてくれ」',[
       ['父に価格交渉まで任せる',55,
         ['同窓会で受注','定価で契約が決まった。父の名刺の「非常勤」が消えた。',1.35,-3],
@@ -108,7 +110,7 @@ const ORIGIN_EVENTS = {
         ['父の出番、終了','一部署から入金があった。父は次の取締役会を欠席した。',1.12,7],
         ['実証前に失注','「お父さんなら話が早いのに」。商談は流れ、週末の食事だけ決まった。',.95,-4]],
     ]),
-  FA002:originScene('FA002','親戚一同、法人契約','PL012',
+  FA002:originScene('FA002','親戚から注文の相談が殺到','PL012',
     '父に紹介してもらった縁で、親戚から一斉に問い合わせが来た。全員が「身内で最初の有料顧客になる」と言う。',[
       ['親族割を作ってまとめて受ける',60,
         ['法事で一括受注','親戚の会社にまとめて売れた。法事の席順が契約額順になった。',1.32,-3],
@@ -117,7 +119,7 @@ const ORIGIN_EVENTS = {
         ['一社だけ本気','見積書を出したら一社だけ残った。翌週、定価で入金された。',1.1,5],
         ['既読、親戚の数だけ','誰も買わなかった。「商売っ気が強い」という評判だけ広まった。',1,-6]],
     ]),
-  FA003:originScene('FA003','母の月次決算','first-person/ST006',
+  FA003:originScene('FA003','母が私の役員報酬をチェック','first-person/ST006',
     '母が「経理を手伝う」と電卓を持ってきた。初仕事は、あなたの役員報酬が適正かどうかの検証らしい。',[
       ['経費の見直しだけ頼む',62,
         ['領収書の鬼','重複契約を解約できた。会食の参加者を一人ずつ説明した。',1,-4,{cost:.87}],
@@ -126,7 +128,7 @@ const ORIGIN_EVENTS = {
         ['週末が空いた','月末の作業が消えた。空いた時間で追加受注も取れた。',1.12,8],
         ['入力は御社で','代行費を払って、夜中に自分で数字を打ち込んだ。',1,-5],{cost:1.04}],
     ]),
-  TE001:originScene('TE001','社長、コードを書いてください','PS022',
+  TE001:originScene('TE001','新人「誰のコードですか？」','PS022',
     '採用したエンジニアの希望年収は社長より上。初日の質問は「この書き方、誰が決めたんですか」。自分だ。',[
       ['自分で直して今週出す',56,
         ['最速の修正','追加機能が間に合った。社長の席に次の修正依頼が積まれた。',1.28,-5],
@@ -135,7 +137,7 @@ const ORIGIN_EVENTS = {
         ['創業者依存を解消','社長抜きで新機能が出た。開発用の権限も外された。',1.12,9],
         ['引き継ぎ資料の納期','設計の説明だけで一月かかった。延期中に一部の契約が切れた。',.9,-5]],
     ]),
-  TE002:originScene('TE002','代理店の自社製品','SA003',
+  TE002:originScene('TE002','代理店が自社開発と偽って販売','SA003',
     '創業時に組んだ代理店の展示会。「完全自社開発」の文字の下で、あなたの製品が動いている。',[
       ['代理店名義で最低発注を求める',57,
         ['匿名のヒット商品','大口の発注が入った。導入事例の掲載は一切禁止になった。',1.34,-3],
@@ -153,7 +155,7 @@ const ORIGIN_EVENTS = {
         ['無料版に予算がついた','利用料はゼロ。保守の見積書には即日で判が押された。',1.15,4],
         ['質問も無料','無料版の質問で一日が終わった。見積書は一枚も出なかった。',.96,-5]],
     ]),
-  NW001:originScene('NW001','面接は二次会で','PL002',
+  NW001:originScene('NW001','友人が営業トップを連れてきた','PL002',
     '友人が営業経験者を連れてきた。「前の会社じゃ売上トップ」。前の会社の営業は一人だった。',[
       ['固定給で募集する',58,
         ['前職の記録を更新','初月に大型契約を取った。本人の希望で表彰式を開いた。',1.4,6],
@@ -162,7 +164,7 @@ const ORIGIN_EVENTS = {
         ['紹介の紹介','別の営業を紹介してくれた。手数料を払っても黒字の案件が取れた。',1.13,3],
         ['専属ではない','競合の資料も同じかばんに入っていた。案件を一つ持っていかれた。',.89,-5]],
     ]),
-  NW002:originScene('NW002','友達価格の適用範囲','PS029',
+  NW002:originScene('NW002','初対面の客が友達価格を要求','PS029',
     '飲み仲間が取引先を連れてきた。「友達価格でお願い」。初対面の先方も、もう下の名前で呼んでくる。',[
       ['紹介が続く限り割引する',61,
         ['友達が法人単位で増えた','三社から申込が来た。次の飲み会は貸し切りだ。',1.3,-2],
@@ -171,7 +173,7 @@ const ORIGIN_EVENTS = {
         ['初日から稼働','設定がその場で終わり、月額は満額で通った。',1.14,4],
         ['友達解除','商談は流れた。飲み会の連絡も来なくなった。',1,-7]],
     ]),
-  NW003:originScene('NW003','友情の時価総額','SU002',
+  NW003:originScene('NW003','友人「株をくれる約束だよね」','SU002',
     'シリーズBの調達記事を見た友人から、創業時の「成功したら株をあげる」のスクショが届いた。親指の絵文字まで鮮明だ。',[
       ['自分の保有株の1％を譲る',76,
         ['親指、契約成立','名義変更が済んだ。友人は初めて乾杯の前に契約書を出した。',1,12],

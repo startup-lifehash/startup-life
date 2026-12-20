@@ -90,7 +90,9 @@ function decisionHeadline(e, choice) {
     ? e.eventOutcome === 'win' ? '追加発注、窓口は相方' : '値引きまで一任'
     : e.eventOutcome === 'win' ? '二人で守った単価' : '合意より早い予算切れ';
   if (e.eventId === 'CB002') return e.eventOutcome === 'win' ? '取締役の紹介で受注' : '残ったのは取締役の顔だけ';
-  if (e.eventId === 'CB003') return e.eventOutcome === 'win' ? '初代社員、交渉成立' : '見積もりは振り出しへ';
+  if (e.eventId === 'CB003') return e.choiceId === 'CB003-C01'
+    ? e.eventOutcome === 'win' ? '修正費、満額で入金' : '修正の仕事を失った'
+    : e.eventOutcome === 'win' ? '二回目から有料で合意' : '無料の一回に八十件';
   if (e.eventId === 'CB005') return e.eventOutcome === 'win' ? '親の紹介で受注' : '地元の商談は空振り';
   if (e.eventId === 'CB004') return e.eventOutcome === 'win' ? '支店展開が決定' : '支店ごとの落とし穴';
   if (e.eventId === 'GR002' && e.company?.employees > e.company?.employeesBefore) return '販路に先回りして採用';

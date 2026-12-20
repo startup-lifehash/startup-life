@@ -448,7 +448,7 @@ def founder(browser, url, *, leave, screenshots):
             if screenshots:
                 page.screenshot(path=screenshots / "phase2-390-funding.png", full_page=True)
             button(page, "先へ進む").click()
-            expect(page.get_by_role("heading", name="シード資金を、どこに張る？")).to_be_visible()
+            expect(page.get_by_role("heading", name="調達資金で誰を雇う？")).to_be_visible()
             expansion = month(page, "CO003-C01")
             assert expansion["company"]["expense"] == (430 + 20 * 60) * expansion["elapsedMonths"]
             assert expansion["company"]["employees"] == 20
@@ -510,7 +510,7 @@ def withdrawal_and_recovery(browser, url, *, restart, screenshots):
             before = game_state(page)
             company = before["company"]
             if before["stats"]["cash"] < 0 and company["cash"] > company["monthlyExpense"] - company["monthlyRevenue"]:
-                expect(page.get_by_text("会社のカードで家賃は払えない")).to_be_visible()
+                expect(page.get_by_text("保守の仕事で生活費を補う？")).to_be_visible()
                 month(page, "PF001-C01")
                 company = game_state(page)["company"]
             assert company["cash"] <= company["monthlyExpense"] - company["monthlyRevenue"]
@@ -924,7 +924,7 @@ def financing_and_recovery(browser, url, screenshots):
         assert declined["company"]["cash"] == before["company"]["cash"]
         assert declined["company"]["ownershipPct"] == before["company"]["ownershipPct"]
         assert declined["phase2"]["history"] == before["phase2"]["history"]
-        expect(page.get_by_role("heading", name="投資委員会で止まった")).to_be_visible()
+        expect(page.get_by_role("heading", name="投資家が出資を保留した")).to_be_visible()
         if screenshots:
             page.screenshot(path=screenshots / "320-funding-declined.png", full_page=True)
         month(page, "RK002-C01")

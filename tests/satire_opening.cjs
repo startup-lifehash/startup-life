@@ -481,8 +481,8 @@ function measure() {
       phase2Event = selectEvent;
     }
     for (const [teamChoice, title] of [
-      [null, '現場が決めた最初の値引き'],
-      [{label:'料金表を作って見積もりを減らす',result:'料金表を送った。'}, '料金表の一番下'],
+      [null, '顧客「来年もこの値段で」'],
+      [{label:'料金表を作って見積もりを減らす',result:'料金表を送った。'}, '顧客「今回だけ値引きを」'],
     ]) {
       const event = planFollowup(s, { eventId:'LP001',choiceId:'LP001-C01',teamChoice });
       assert.equal(event.title, title);
