@@ -20,7 +20,7 @@ function measure() {
   if (!reportOnly) {
     const registries = [PHASE2_DATA, GROWTH_DATA, OUTCOME_DATA, LISTING_DATA, RETIREMENT_DATA,
       RECOVERY_DATA, CAREER_LIFE_DATA, HARD_THINGS_DATA, VARIETY_DATA].map(data => data.events);
-    registries.push(ORIGIN_EVENTS, FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
+    registries.push(FOUNDER_STORIES,ORIGIN_EVENTS, FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
     const ids = registries.flatMap(registry => Object.keys(registry));
     assert.equal(new Set(ids).size, ids.length);
     for (const id of ids) {
@@ -186,12 +186,23 @@ function measure() {
         assert.equal(last.company.founderPayout, 0);
         assert.equal(last.personal.distribution, 0);
       }
+      const played = new Set();
+      for (const entry of s.phase2.history) {
+        if (entry.company?.closing || entry.company?.sale || entry.company?.departure) played.clear();
+        if (!FOUNDER_STORIES[entry.eventId]) continue;
+        assert.ok(!played.has(entry.eventId),entry.eventId);
+        played.add(entry.eventId);
+      }
       const copy = endingCopy(s);
       assert.doesNotMatch(copy[0], /[0-9](?:億|万|人|倍|％|%)/);
       assert.ok(copy.every(line => line && !/成功|失敗|undefined|NaN/.test(line)), copy.join(' '));
       if (ending.company.employees === 0) assert.ok(!copy[1].includes('全員のカレンダー'));
       let automatic = 0;
       for (const e of s.phase2.history) {
+        if (FOUNDER_STORIES[e.eventId]) {
+          assert.equal(recordedPhase2Choice(e).result,e.lifeResult);
+          assert.ok(e.headline && e.storySlot);
+        }
         if (e.grade) {
           assert.ok(e.headline && RESULT_GRADES.includes(e.grade), e.choiceId);
           assert.equal(recordedPhase2Choice(e).result, e.lifeResult, e.choiceId);
@@ -641,6 +652,65 @@ function measure() {
     assert.equal(endingCopy({phase2:{history:[]},stats:{}},{reason:'age',company:null})[0],'明日から目標は自分で決める');
     console.log('Ending callbacks, thresholds, priority and fallback branches OK');
   }
+  if (!reportOnly) {
+    const s = profile(42);
+    s.career = 'FOUNDER'; s.screen = 'ending'; startPhase2(s);
+    s.months += 48;
+    Object.assign(s.company,{cash:50000,monthlyRevenue:1200,monthlyExpense:800,employees:10});
+    const events = Object.values(FOUNDER_STORIES);
+    assert.equal(events.length,24);
+    assert.equal(events.filter(e => e.tone === 'chance').length,12);
+    const facts = founderStoryFacts(s,[]);
+    for (const id of ['FS005','FS009','FS015','FS017','FS022']) {
+      assert.ok(!FOUNDER_STORIES[id].eligible(facts),id);
+    }
+    for (const id of ['FS002','FS003','FS007','FS008','FS010','FS018','FS019','FS020','FS021']) {
+      assert.ok(!FOUNDER_STORIES[id].eligible({...facts,staff:0}),id);
+    }
+    const shareholder = {eventId:'FS017',choiceId:'FS017-C01',eventOutcome:'win'};
+    assert.match(shareholderReminder([shareholder]),/焼肉店/);
+    assert.equal(shareholderReminder([shareholder,{company:{raised:4000}}]),'');
+    assert.equal(shareholderReminder([shareholder,{company:{closing:true}}]),'');
+    for (const [id,title] of [['FS007','休暇届は社員から'],['FS009','退職届の続き']]) {
+      s.phase2.history.push({eventId:id,choiceId:id+'-C01',eventOutcome:'win'});
+      assert.equal(endingCopy(s,{reason:'age',company:s.company})[0],title);
+      s.phase2.history.pop();
+    }
+    const lease = {eventId:'FS003',choiceId:'FS003-C01',month:s.months-12};
+    const rentDue = history => FOUNDER_STORIES.FS015.eligible(founderStoryFacts(s,phase2CompanyHistory(history)));
+    assert.ok(rentDue([lease]));
+    assert.ok(!rentDue([{...lease,choiceId:'FS003-C02'}]));
+    assert.ok(!rentDue([{...lease,month:s.months-11}]));
+    assert.ok(!rentDue([lease,{company:{closing:true}}]));
+    assert.ok(!FOUNDER_STORIES.FS010.eligible({...facts,cash:3500,burn:900}));
+    const results = new Set();
+    for (const event of events) {
+      assert.equal(event.choices.length,2);
+      for (const option of event.choices) {
+        const draws = new Set(Array.from({length:100},(_,seed) =>
+          resolvedPhase2Choice({...s,seed},event,option).outcome));
+        assert.equal(draws.size,2,option.id);
+        for (const won of [true,false]) {
+          const choice = founderStoryOutcome(s,event,option,won);
+          const effect = option[won ? 'win':'loss'][3] ?? {};
+          assert.ok(choice.headline && choice.result && Number.isFinite(choice.delta),option.id);
+          results.add(choice.result);
+          const {company,personal} = phase2PeriodStatement(s,choice,3);
+          const base = phase2PeriodStatement(s,{...choice,storyCash:0},3).company;
+          assert.equal(company.employees,10 + (effect.staff ?? 0));
+          assert.equal(phase2Round(company.after-base.after),effect.cash ?? 0,option.id);
+          assert.equal(personal.expense,effect.personal ?? 0);
+          assert.equal(company.expense,base.expense);
+          assert.equal(company.revenue,base.revenue);
+          if (effect.staff && !effect.cost) {
+            assert.equal(company.expense,3 * (800 + organicWages(company.employees) - organicWages(10)));
+          }
+        }
+      }
+    }
+    assert.equal(results.size,96);
+    console.log('Founder stories: 24 eligibility rules, 48 choices and 96 results checked');
+  }
   const allRuns = [];
   for (const growth of [false, true]) {
     const runs = Array.from({length: 500}, (_, i) => play(Math.imul(2654435761, i + 1) >>> 0, growth));
@@ -679,6 +749,14 @@ function measure() {
   }
   console.log('Distinct ending titles', new Set(allRuns.map(r => r.storyTitle)).size);
   if (!reportOnly) {
+    const stories = allRuns.flatMap(r => r.path.map(([id]) => FOUNDER_STORIES[id]).filter(Boolean));
+    const chances = stories.filter(e => e.tone === 'chance').length;
+    const coverage = allRuns.filter(r => r.path.some(([id]) => FOUNDER_STORIES[id])).length;
+    const distinct = new Set(stories.map(e => e.id)).size;
+    console.log('Founder story openings', {coverage,distinct,chances,troubles:stories.length-chances});
+    assert.ok(chances / stories.length > .44 && chances / stories.length < .56);
+    assert.ok(coverage >= 600);
+    assert.equal(distinct,24);
     const medianTurns = set => {
       const n = set.map(r => r.totalTurns).sort((a,b) => a-b);
       return (n[Math.floor((n.length-1)/2)] + n[Math.floor(n.length/2)]) / 2;

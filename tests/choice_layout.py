@@ -14,7 +14,7 @@ def check(page):
       startPhase2(s);
       const registries = [PHASE2_DATA,GROWTH_DATA,OUTCOME_DATA,LISTING_DATA,RETIREMENT_DATA,
         RECOVERY_DATA,CAREER_LIFE_DATA,HARD_THINGS_DATA,VARIETY_DATA].map(data => data.events);
-      registries.push(ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
+      registries.push(FOUNDER_STORIES,ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
         SCALE_EVENTS,BREAKS,CALLBACKS,PLAN_FOLLOWUPS,LATER_LIFE_PLANS);
       const labels = new Set();
       function collect(choices) {
@@ -64,6 +64,19 @@ def check(page):
     page.evaluate("""() => {
       const original = phase2Event;
       try {
+        const office=profile(42);
+        office.screen='ending'; office.career='FOUNDER'; startPhase2(office);
+        Object.assign(office.company,{employees:6,cash:5000,monthlyRevenue:600,monthlyExpense:380,
+          stage:'STABLE',retentionConfirmed:true});
+        office.months+=48;
+        phase2Event=()=>FOUNDER_STORIES.FS003;
+        if(!phase2EventView(office).includes('事務所ごと借りる')) throw Error('Office choice');
+        choosePhase2(office,'FS003-C01');
+        const rent=office.phase2.history.at(-1);
+        const result=companyResult(office,rent);
+        if(!result.includes('臨時収支') || !result.includes(rent.lifeResult)) throw Error('Lease result');
+        office.months+=12;
+        if(nextFounderStory(office,'team')?.id!=='FS015') throw Error('Lease renewal');
         const prior = [{choiceId:'CO001-C02'}, {choiceId:'GR002-C03'}];
         const plan = history => phase2CompanyEvent(LATER_LIFE_PLANS.LP001,{employees:0},history);
         if (plan(prior).title !== '単価だけ、あの頃のまま' ||

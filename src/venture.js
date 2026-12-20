@@ -306,6 +306,10 @@ function recentOperatingMonths(s) {
 }
 
 function operatingDecision(s, finalPeriod = false) {
+  if (finalPeriod || recoveryRoll(s, s.months, 'founder-over-contract') < 83) {
+    const story = nextFounderStory(s,'operating');
+    if (story) return story;
+  }
   const history = phase2CompanyHistory(s.phase2.history);
   // Keep small billing and migration chores out of the playable pool. OP006
   // belongs to a specific sale, OP001 requires an actual large contract.
