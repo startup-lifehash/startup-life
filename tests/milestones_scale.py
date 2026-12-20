@@ -222,7 +222,7 @@ def check(page):
     page.evaluate("Object.defineProperty(navigator, 'share', { value: undefined })")
     page.get_by_role("button", name="結果をシェア").click()
     expect(page.get_by_role("status")).to_contain_text("結果をコピーしました")
-    assert "事業計画は承認、社長は解任" in page.evaluate("navigator.clipboard.readText()")
+    assert "表紙から消えた創業者" in page.evaluate("navigator.clipboard.readText()")
     card = page.locator("[data-share-image]")
     expect(card).to_be_visible()
     with page.expect_download() as result_image:

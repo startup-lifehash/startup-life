@@ -186,6 +186,7 @@ function measure() {
         assert.equal(last.personal.distribution, 0);
       }
       const copy = endingCopy(s);
+      assert.doesNotMatch(copy[0], /[0-9](?:億|万|人|倍|％|%)/);
       assert.ok(copy.every(line => line && !/成功|失敗|undefined|NaN/.test(line)), copy.join(' '));
       if (ending.company.employees === 0) assert.ok(!copy[1].includes('全員のカレンダー'));
       let automatic = 0;
