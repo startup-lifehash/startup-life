@@ -1,12 +1,13 @@
-"""Replay real student seeds, then tap all seven new venture decisions."""
+"""Replay real student seeds, then tap business, funding and acquisition decisions."""
 from contextlib import nullcontext
 import os
 from playwright.sync_api import sync_playwright, expect
 from phase1 import local_site
 
 samples = {
-    "BR001": 2654435761, "BR002": 1013904226, "BR003": 3668339987,
-    "LY012": 147926525, "LY013": 1788458060, "LY014": 535203442, "LY015": 295853050,
+    "VC001": 2654435761, "MA001": 1161830751,
+    "BR001": 2654435761, "BR002": 4203543429, "BR003": 1013904226,
+    "LY012": 1013904226, "LY013": 4055616904, "LY014": 2710938419, "LY015": 3189639203,
 }
 url = os.getenv("STARTUP_TEST_PUBLIC")
 with (nullcontext(url) if url else local_site()) as base, sync_playwright() as pw:
@@ -43,7 +44,14 @@ with (nullcontext(url) if url else local_site()) as base, sync_playwright() as p
         expect(page.locator(".phase2-event-content h2")).to_have_text(title)
         page.wait_for_function("document.querySelector('.event-scene img').naturalWidth>0")
         page.locator(f'[data-phase2-choice="{choice}"]').tap()
-        expect(page.locator(".turn-result h2")).to_have_text(headline)
+        if event == "VC001":
+            expect(page.locator(".turn-result")).to_contain_text("外部調達が決まった")
+            assert page.evaluate("state.company.seedFunded && state.phase2.history.at(-1).company.raised===8000")
+        else:
+            expect(page.locator(".turn-result h2")).to_have_text(headline)
+        if event == "MA001":
+            expect(page.locator(".turn-result")).to_contain_text("事業の買収費")
+            assert page.evaluate("state.company.employees === state.phase2.history.at(-1).company.employeesBefore+3")
         assert page.evaluate("document.documentElement.scrollWidth===innerWidth")
         assert page.evaluate("state.company.retentionConfirmed")
         print(event, title, headline)

@@ -127,7 +127,7 @@ function companyResult(s, entry) {
     const label = ['PS024','PS026'].includes(entry.eventId) ? '調査費 ' : '監査関連費 ';
     facts.push(label + phase2Delta(-company.auditCost));
   }
-  if (company?.storyCash) facts.push('臨時収支 ' + phase2Delta(company.storyCash));
+  if (company?.storyCash) facts.push((entry.eventId === 'MA001' ? '事業の買収費 ' : '臨時収支 ') + phase2Delta(company.storyCash));
   if (entry.eventId === 'FS006' && entry.personal.expense) facts.push('個人の支払い ' + phase2Delta(-entry.personal.expense));
   if (company?.loan) facts.push('借入 ' + phase2Delta(company.loan));
   if (company?.sale) {

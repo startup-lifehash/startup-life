@@ -14,7 +14,7 @@ def check(page):
       startPhase2(s);
       const registries = [PHASE2_DATA,GROWTH_DATA,OUTCOME_DATA,LISTING_DATA,RETIREMENT_DATA,
         RECOVERY_DATA,CAREER_LIFE_DATA,HARD_THINGS_DATA,VARIETY_DATA].map(data => data.events);
-      registries.push(BUSINESS_PATHS,LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
+      registries.push(CAPITAL_EVENTS,BUSINESS_PATHS,LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
         SCALE_EVENTS,BREAKS,CALLBACKS,PLAN_FOLLOWUPS,LATER_LIFE_PLANS);
       const labels = new Set();
       const titles = new Set();
@@ -57,11 +57,16 @@ def check(page):
       }
       titles.add(ALUMNI_PILOT[0]);
       for(const event of DATA.Events) titles.add(event.title);
-      for (const choiceId of ['LG001-C01','LG007-C01','SU009-C01','SU005-C01',null]) {
+      for (const choiceId of ['LG001-C01','LG007-C01','SU009-C01','SU005-C01','SU010-C01',null]) {
         const job = profile(2);
         Object.assign(job,{career:'EMPLOYEE',screen:'ending',employer:choiceId?.startsWith('SU') ? 'スタートアップ' : '大手・外資系企業'});
         startPhase2(job);
         if (choiceId) job.phase2.history.push({choiceId,eventId:choiceId.slice(0,5),eventOutcome:'win'});
+        const exit = jobExitPrompt(job);
+        if (exit) {
+          titles.add(exit.title);
+          collect(exit.choices);
+        }
         const launch = employmentLaunchEvent(job);
         titles.add(launch.title);
         collect(launch.choices);
