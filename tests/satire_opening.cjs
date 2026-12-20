@@ -54,9 +54,9 @@ function measure() {
         assert.equal(decisionArtwork({entry:{eventId:'FD003'},art:file}, avatar), file);
       }
       for (const [background, subjects] of Object.entries({
-        'family-home':['cards','golf',`ST007-${avatar}`],
+        'family-home':['cards','golf',`father-${avatar}`],
         'work-contact':['intro','shift','alumna'],
-        savings:['festival','team','lab'],
+        savings:['festival',`ST005-${avatar}`,'lab'],
       })) {
         const s = profile(1088,background);
         s.avatar = avatar;
@@ -69,6 +69,17 @@ function measure() {
           assert.equal(file, `assets/events/student/${expected[id] ?? id+'-'+avatar}.webp`);
           assert.ok(assetExists(file), file);
         }
+        s.flags.mentor_customer = true;
+        const sceneArt = id => studentArtwork(s, campusScene(s, eventMap.get(id)));
+        assert.equal(sceneArt('ST007'), `assets/events/student/ST007-${avatar}.webp`);
+        s.history.push({outcome:'ST001-C03-O01'});
+        const before = JSON.stringify(s);
+        const call = sceneArt('ST009');
+        assert.equal(call, `assets/events/student/ST009-startup-${avatar}.webp`);
+        assert.ok(assetExists(call), call);
+        assert.equal(JSON.stringify(s), before);
+        s.history.push({outcome:'ST006-C02-O01'});
+        assert.equal(sceneArt('ST009'), `assets/events/student/ST009-${avatar}.webp`);
       }
       assert.equal(eventArtwork('LY001', null, avatar), comicArtwork('ST007', avatar));
       assert.equal(eventArtwork('WK006', null, avatar, '退職日にアプリの相談が来た'), comicArtwork('ST007', avatar));

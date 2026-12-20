@@ -6,16 +6,22 @@ function comicArtwork(name, avatar, folder='events') {
 
 const campusPictures = {
   ST002: {savings:'festival','family-home':'cards','work-contact':'intro'},
-  ST005: {savings:'team','family-home':'golf','work-contact':'shift'},
+  ST005: {'family-home':'golf','work-contact':'shift'},
   ST007: {savings:'lab','work-contact':'alumna'},
 };
 
 // Keep the campus set separate. Later callbacks still use the original artwork.
 function studentArtwork(s, event) {
   const id = event.event_id;
-  const variant = campusPictures[id]?.[s.background];
-  const isPilot = id === 'ST007' && (s.flags.mentor_customer || event.title === ALUMNI_PILOT[0]);
-  const subject = id === 'ST011' ? id : (variant && !isPilot ? variant : `${id}-${avatarId(s)}`);
+  const avatar = avatarId(s);
+  let subject = campusPictures[id]?.[s.background] ?? `${id}-${avatar}`;
+  if (id === 'ST007') {
+    // A mentor's introduction overrides the background-specific customer.
+    if (s.flags.mentor_customer || event.title === ALUMNI_PILOT[0]) subject = `ST007-${avatar}`;
+    else if (s.background === 'family-home') subject = `father-${avatar}`;
+  }
+  if (id === 'ST009' && pursuingStartup(s)) subject = `ST009-startup-${avatar}`;
+  if (id === 'ST011') subject = id;
   return `assets/events/student/${subject}.webp`;
 }
 
