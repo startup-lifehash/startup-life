@@ -79,17 +79,23 @@ function phase2LargeMoney(amount) {
 
 function phase2Scene(artwork, founder=null) {
   const retirementArtwork = ['assets/events/LC105.png', 'assets/events/RT001.png'].includes(artwork);
-  const version = artwork === 'assets/events/HT007.png' ? 'dusk61'
-    : retirementArtwork ? 'retirement-results' : 'visual-satire';
-  return scene('event', `${artwork}?v=${version}`, { fallback: pointOfViewFallback, founder });
+  // Comic scenes already include the chosen founder in the action.
+  const comic = artwork.startsWith('assets/events/comic/');
+  const version = comic ? 'comic62' : retirementArtwork ? 'retirement-results' : 'visual-satire';
+  return scene('event', `${artwork}?v=${version}`, { fallback: pointOfViewFallback, founder:comic ? null : founder });
 }
 
 // These backgrounds leave a seat for the selected founder on both sides of a tap.
 const seatedReunions = new Set(['RP003','RP004','RP005','RP009','RP010','RP012']);
 
-function illustratedPhase2Event(event, options, { notes = '', founder = null } = {}) {
+function eventArtwork(id, art, avatar) {
+  if (id === 'HT007' || id === 'RP002') return `assets/events/comic/${id}-${avatar}.png`;
+  return art ?? `assets/events/${id}.png`;
+}
+
+function illustratedPhase2Event(event, options, { notes = '', founder = null, avatar } = {}) {
   return `<section class="panel phase2-panel illustrated-event">
-    ${phase2Scene(event.art ?? `assets/events/${event.id}.png`, founder)}
+    ${phase2Scene(eventArtwork(event.id, event.art, avatar), founder)}
     <div class="phase2-event-content">
       <h2 tabindex="-1">${esc(event.title)}</h2>
       <p>${esc(event.text)}</p>
@@ -179,7 +185,7 @@ function phase2EventView(s) {
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
     ${terms.length ? `<p class="milestone-context">${esc(terms.join(' ／ '))}</p>` : ''}
     ${[...unavailable].map(reason => `<p class="milestone-context">${esc(reason)}</p>`).join('')}`;
-  return illustratedPhase2Event(event, options, { notes, founder:seatedReunions.has(event.id) ? founderLook(s) : null });
+  return illustratedPhase2Event(event, options, { notes, avatar:avatarId(s), founder:seatedReunions.has(event.id) ? founderLook(s) : null });
 }
 
 function investorMeetingView(s) {
@@ -210,12 +216,15 @@ function playCompanyChoice(s, id, investor) {
 }
 
 // Only show the celebration once the transaction has actually closed.
-function decisionArtwork({entry, art}) {
+function decisionArtwork({entry, art}, avatar) {
   const c = entry?.company;
   if (entry?.formation) return 'assets/events/incorporated.png';
   if (c?.round === 'ipo' && c.employees >= 4) return 'assets/events/team-ipo.png';
-  if (c?.raised > 0 && ['series_a','series_b','series_c'].includes(c.round)) return 'assets/events/funded.png';
-  return art;
+  if (c?.raised > 0) {
+    if (c.round === 'series_a') return `assets/events/comic/cash-${avatar}.png`;
+    if (c.round === 'series_b' || c.round === 'series_c') return `assets/events/comic/shareholders-${avatar}.png`;
+  }
+  return eventArtwork(entry?.eventId, art, avatar);
 }
 
 function renderCompanyResult(s, decision) {
@@ -224,7 +233,7 @@ function renderCompanyResult(s, decision) {
     : turnResult({...decision, period:date(s.months)});
   app.innerHTML = `<div class="career-header"><span>${portrait(founderLook(s))}${date(s.months)}</span><span>${phase2CareerTime(s)}</span></div>
     ${phase2Accounts(s)}
-    <section class="panel illustrated-event">${phase2Scene(decisionArtwork(decision), showFounder ? founderLook(s) : null)}${content}</section>`;
+    <section class="panel illustrated-event">${phase2Scene(decisionArtwork(decision, avatarId(s)), showFounder ? founderLook(s) : null)}${content}</section>`;
   bindContinue(() => {
     visibleDecisions.delete(s);
     if (s.screen === 'phase2-result') nextPhase2(s);
