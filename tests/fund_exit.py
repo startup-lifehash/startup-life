@@ -77,7 +77,8 @@ def check(page):
     for followup in ("EX004", "HT008"):
         page.evaluate("next => openExit(next)", followup)
         button = page.locator('[data-phase2-choice="EX003-C03"]')
-        expect(button).to_contain_text("監査費 1,500万円")
+        expect(page.locator(".phase2-event-content")).to_contain_text("監査費 1,500万円")
+        expect(button).not_to_contain_text("監査費")
         button.tap()
         expect(page.locator(".turn-result")).to_contain_text("監査関連費 -1,500万円")
         assert page.evaluate("state.company.cash===53500 && state.stats.cash===350")

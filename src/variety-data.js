@@ -67,7 +67,7 @@ const VARIETY_DATA = {
         },
         {
           "id": "WV001-C02",
-          "label": "課長と話し、実績と担当を文中に残す",
+          "label": "課長と相談し実績と担当を記す",
           "result": "担当名は末尾の参考ページに入った。評価面談用にはそのページを保存した。",
           "action": "keep",
           "capital": 0,
@@ -272,7 +272,7 @@ const VARIETY_DATA = {
         },
         {
           "id": "WV003-C02",
-          "label": "見込み欄を作って課長と差を埋める",
+          "label": "見込み欄を作り課長と詰める",
           "result": "見込みの注記は付いた。画面共有では表が小さくて誰も注記を読まなかった。",
           "action": "keep",
           "capital": 0,
@@ -331,7 +331,7 @@ const VARIETY_DATA = {
       "choices": [
         {
           "id": "BV001-C01",
-          "label": "金曜までに全部回答して本契約を狙う",
+          "label": "金曜までに全問に答える",
           "result": "証跡の差し替えを条件に1部署だけ契約した。残りは次の監査を待つ。",
           "action": "stabilize",
           "capital": 0,
@@ -436,7 +436,7 @@ const VARIETY_DATA = {
       "choices": [
         {
           "id": "BV002-C01",
-          "label": "販売を先に始め、問い合わせ窓口を増やす",
+          "label": "販売を始め窓口を分ける",
           "result": "契約は入った。販売時に伝わっていない仕様の確認に、毎週の定例が一つ増えた。",
           "delta": -6,
           "action": "stabilize",
@@ -486,7 +486,7 @@ const VARIETY_DATA = {
         },
         {
           "id": "BV002-C02",
-          "label": "対象を50社に絞り、分担を契約書に入れる",
+          "label": "50社に絞り分担を明記する",
           "result": "50社のうち数件が商談に進んだ。サポートの分担は守られた。",
           "delta": 2,
           "action": "stabilize",
@@ -549,7 +549,7 @@ const VARIETY_DATA = {
       "choices": [
         {
           "id": "BV003-C01",
-          "label": "値段を守り、利用部署を絞る提案をする",
+          "label": "価格据え置きで部署を絞る",
           "result": "席数が減った。単価は維持できたので、空いた時間を別の顧客に回した。",
           "action": "stabilize",
           "capital": 0,
@@ -596,7 +596,7 @@ const VARIETY_DATA = {
         },
         {
           "id": "BV003-C02",
-          "label": "契約期間を延ばす条件で値下げする",
+          "label": "長期契約なら値引きする",
           "result": "契約は続いた。割引が残ったので、追加の要望は次回更新で扱うことにした。",
           "action": "stabilize",
           "capital": 0,

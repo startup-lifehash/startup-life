@@ -98,36 +98,41 @@ function phase2EventView(s) {
   const negotiation = investorChoiceById(s.phase2.investorMeeting?.choiceId);
   const redirected = negotiation?.decision === 'redirect';
   let deal = null;
-  let offer = null;
+  const terms = [];
+  const unavailable = new Set();
   let pendingOffer = false;
   let needsPersonalFunds = s.company && (event.id === 'HT014' || event.choices.some(choice => choice.capital > 0));
   const hardThing = HARD_THINGS_DATA.events[event.id];
   const options = event.choices.map(choice => {
     if (hardThing) return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"><span>${esc(choice.label)}</span></button>`;
-    const { company, reason, elapsedMonths } = phase2Statement(s, choice.outcomes && !CAREER_LIFE_DATA.events[event.id] ? choice : resolvedPhase2Choice(s, event, choice));
+    const { company, reason } = phase2Statement(s, choice.outcomes && !CAREER_LIFE_DATA.events[event.id] ? choice : resolvedPhase2Choice(s, event, choice));
     if (s.company && reason === '個人資金が足りません') needsPersonalFunds = true;
     const riskyFunding = !reason && riskySeedApplication(s, choice);
     if (riskyFunding) pendingOffer = true;
     if (company?.raised && company.round !== 'family' && !reason) deal = company;
-    if (company?.sale && !reason && !FUND_EXIT[event.id]) offer = company;
-    const payout = FUND_EXIT[event.id] && company?.sale
-      ? `<small>本人の受取 ${phase2Balance(company.sale.proceeds)}（税引前）</small>` : '';
     const label = phase2ChoiceLabel(s, choice);
-    const audit = choice.action === 'prepare_ipo' ? `<small>監査費 ${phase2LargeMoney(auditFee(s.company))}</small>` : '';
-    const staffing = company && !company.growthScale && !company.sale && !company.closing &&
-      !choice.outcomes && !BREAKS[event.id] && company.employees !== company.employeesBefore;
-    return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled' : ''}>
-      <span>${esc(label)}</span>${payout}${audit}${!reason && staffing ? `<small>従業員 ${company.employeesBefore}人 → ${company.employees}人</small>` : ''}${!reason && (LATER_LIFE_PLANS[event.id] || event.followup) ? `<small>約${phase2Duration(elapsedMonths)}</small>` : ''}${!reason && choice.staffTarget && company?.growthScale
-        ? `<small>採用後 ${esc(company.employees)}人</small>` : ''}${reason ? `<small>${esc(reason)}</small>` : ''}
+    if (reason) unavailable.add(reason);
+    if (choice.action === 'prepare_ipo') terms.push('上場審査の監査費 ' + phase2LargeMoney(auditFee(s.company)));
+    if (company?.sale && !reason) {
+      const subject = { 'EX003-C01': '統合案', 'EX003-C02': '存続案' }[choice.id] ?? '全株式の買取額';
+      terms.push(subject + ' ' + phase2LargeMoney(company.sale.equityValue));
+    }
+    return `<button type="button" class="phase2-choice" data-phase2-choice="${esc(choice.id)}"${reason ? ' disabled title="' + esc(reason) + '"' : ''}>
+      <span>${esc(label)}</span>
     </button>`;
   }).join('');
+  if (deal) {
+    const round = { ipo: '公募予定額', series_a: 'シリーズAの提示額' }[deal.round]
+      ?? SCALE_ROUNDS[deal.round]?.name ?? (redirected ? '別の投資家の提示額' : 'シード出資の提示額');
+    terms.unshift(round + ' ' + phase2LargeMoney(deal.raised));
+  }
   const monthsToLaunch = s.phase2.route === 'employee' && event.id !== 'WK006'
     ? phase2EmploymentPeriod(s).remaining : 0;
   const satireHistory = SATIRE_EVENTS[event.id] ? satireSource(s, event.id) : null;
   const promises = startupPromises(s);
   const benefits = [
-    promises.partner && !s.company && '共同創業の約束あり・設立時に有料導入',
-    promises.backer && !s.company?.seedFunded && '投資家の推薦あり・シード審査で有利',
+    promises.partner && !s.company && '共同創業の約束あり',
+    promises.backer && !s.company?.seedFunded && '投資家の推薦あり',
     promises.spinout && !s.company && '独立後の保守案件あり',
   ].filter(Boolean);
   const support = benefits.length ? `<p class="milestone-context">${benefits.join(' ／ ')}</p>` : '';
@@ -149,20 +154,12 @@ function phase2EventView(s) {
     ${pendingOffer ? '<p class="milestone-context">広告で問い合わせは増えました。継続利用を裏づける材料は、これから集めるところです。</p>' : ''}
     ${varietyExperience(s, VARIETY_DATA.events[event.id]) ? `<p class="milestone-context">${esc(event.experienceNote)}</p>` : ''}
     ${hardThing && hardThingContext(s, hardThing) ? `<p class="milestone-context">${esc(hardThing.note)}</p>` : ''}
-    ${event.id === 'HT006' ? `<p class="milestone-context">現条件での創業者の受取見込み ${phase2LargeMoney(
-      phase2Statement(s, hardThingChoice(s, event, event.choices[0], event.choices[0].outcomes[0])).company.sale.proceeds)}（税引前）</p>` : ''}
     ${satireHistory ? `<p class="milestone-context">以前の判断「${esc(recordedPhase2Choice(satireHistory).label)}」</p>` : ''}
     ${customerStrategy ? `<p class="milestone-context">以前の判断「${esc(recordedPhase2Choice(customerStrategy).label)}」</p>` : ''}
     ${!deal && !pendingOffer && ['WK003', 'FD004', 'CO001', 'CO002', 'CO003'].includes(event.id) && phase2HasCustomer(s)
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
-    ${deal?.round === 'ipo' ? `<p class="milestone-context">上場時に新株発行で法人へ${phase2LargeMoney(deal.raised)}<br>
-      創業者持分 ${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
-    ${deal && deal.round !== 'ipo' && !SCALE_ROUNDS[deal.round] ? `<p class="milestone-context">${deal.round === 'series_a' ? '継続利用の実績をもとに、シリーズAの条件を提示されました。' : redirected ? '新しい投資家との面談で出資条件を確認できます。'
-      : s.flags.mentor_investor ? '先輩が紹介してくれた投資家と、調達条件を確認できます。' : '販売実績ができたので、シード出資を打診できます。'}<br>${deal.round === 'series_a' ? 'シリーズAの条件' : 'シード出資が決まった場合'}　
-      ${phase2LargeMoney(deal.raised)}を調達、創業者持分は${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
-    ${SCALE_ROUNDS[deal?.round] ? `<p class="milestone-context">創業者持分 ${esc(deal.ownershipBefore)}% → ${esc(deal.ownershipAfter)}%</p>` : ''}
-    ${offer ? `<p class="milestone-context">全株式の買取額 ${phase2LargeMoney(offer.sale.equityValue)}（持分 ${esc(offer.ownershipBefore)}%）<br>
-      ${offer.sale.preferredPayment ? `優先株主への先払い ${phase2LargeMoney(offer.sale.preferredPayment)}<br>` : ''}創業者の受取額 ${phase2LargeMoney(offer.sale.proceeds)}（税引前）</p>` : ''}`;
+    ${terms.length ? `<p class="milestone-context">${esc(terms.join(' ／ '))}</p>` : ''}
+    ${[...unavailable].map(reason => `<p class="milestone-context">${esc(reason)}</p>`).join('')}`;
   return illustratedPhase2Event(event, options, { notes });
 }
 

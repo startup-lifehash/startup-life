@@ -194,7 +194,7 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     if (stockAward?.choiceId === 'HT015-C02') return ['現物支給の仲直り', 'あのとき自分の株を渡した古参社員から、上場初日に連絡が来た。「社長、今ならあの件、許せます」'];
     if (diluted) return minorityEpilogue(ending);
     if (company?.employees >= 150) return ['創業者、ついに有名人', '従業員' + company.employees + '人の会社を上場させた。社内チャットで新入社員が「この鐘を鳴らしてる人、誰ですか？」'];
-    if (high) return ['祝・上場、本日定休', '上場を祝って、創業当時に通った店へ行った。何年ぶりかに平日の夕方が空いた。店は閉まっていた。'];
+    if (high) return ['上場祝いは大盛り無料', '上場の鐘を鳴らした足で、創業当時の定食屋へ。「社長、今日は大盛りにしといたよ」。昨日までの呼び名は「いつもの人」だった。'];
     return ['時価総額で割り勘', '上場祝いの席で全員がこちらを見た。公募でお金が入ったのは会社だ。領収書の宛名を二度聞かれた。'];
   }
   if (reason === 'oust') {
@@ -258,13 +258,13 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
       phase2OperatingBalance(s.company) > 0 && s.stats.cash - s.stats.debt < 10000) {
     return ['億万長者は法人のほう', '出資を受けずに黒字を出し、会社の口座には一億円以上。昼の定食に卵をつけるか、個人としてはまだ迷う。'];
   }
-  if (venture.filter(e => ['CO001-C02', 'CO002-C01', 'GR002-C03'].includes(e.choiceId)).length >= 2) {
+  if (recurringContractWork(venture)) {
     return ['世界を変える予定だった', '当面の資金を稼ぐために始めた受託。還暦の朝、古いフォルダを開いた。「一時しのぎ」の中に、会社の歴史が入っていた。'];
   }
   if (last === 'OP009-C02') return ['誕生日の一番電話', '60歳になっても指名で仕事が来る。誕生日の電話、一番乗りは有料サポートの契約先だった。'];
   if (solo && low) return ['社長の代わり、募集中', '一人で会社を続けて60歳。休暇の申請は即決できる。休んだ日の仕事も、翌日の自分が全部やる。'];
   if (solo && high) return ['旅の合間に社長業', '来年の営業日を決めた。先に旅行を入れて、空いている日に仕事を入れた。社内に反対意見はない。'];
-  if (solo) return ['最短の決裁ルート', '見積もりを作った人が、その場で承認した。創業者一人、決裁時間ゼロ。'];
+  if (solo) return ['引き継ぎ先は来年の自分', '60歳、今は従業員ゼロ。久しぶりに業務マニュアルを開いた。「ここは覚えているから省略」。覚えていなかった。'];
   if (low && weekend) return ['週末も営業中', '生活費のために空けた土曜の仕事枠。60歳の予定表にも、空白は少ない。'];
   if (low) return ['稟議は翌営業日', 'あと一件だけと言い続けて、60歳になった。来週の決裁も、まだ自分宛てだった。'];
   if (company.employees >= 150) return ['社長の昼休みは予約制', '従業員は' + company.employees + '人になった。全員と一度は昼ご飯を食べようと決めた。一巡する前に、二巡目の希望者が出た。'];

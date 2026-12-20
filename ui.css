@@ -530,7 +530,11 @@ button.primary {
 .phase2-milestone { overflow: hidden; }
 .phase2-milestone .milestone-banner { margin: -14px -14px 9px; }
 .phase2-choice { text-align: left; }
-.phase2-choice small { display: block; color: #5a416e; font-size: .76rem; }
+@media (max-width: 355px) {
+  .options button { padding-inline: 8px; }
+  .option { gap: 5px; }
+  .phase2-choice { font-size: .9375rem; }
+}
 .phase2-choice:disabled { opacity: .65; cursor: default; }
 .phase2-summary > div {
   display: flex;

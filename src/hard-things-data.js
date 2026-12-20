@@ -52,7 +52,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT001-C02",
-          "label": "引き継ぎを済ませ、別の顧客を探す",
+          "label": "引き継ぎを済ませ他の客を探す",
           "outcomes": [
             {
               "outcome": "win",
@@ -130,7 +130,7 @@ const HARD_THINGS_DATA = {
       "choices": [
         {
           "id": "HT003-C01",
-          "label": "個別条件を開示し、全員で交渉する",
+          "label": "個別条件を公開し全員で交渉",
           "outcomes": [
             {
               "outcome": "win",
@@ -179,7 +179,7 @@ const HARD_THINGS_DATA = {
       "choices": [
         {
           "id": "HT004-C01",
-          "label": "退任を受け入れ、事業継続の条件を詰める",
+          "label": "退任を受け事業の存続を交渉",
           "outcomes": [
             {
               "outcome": "win",
@@ -243,7 +243,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT005-C02",
-          "label": "採用と拡大を止め、手持ちの契約に集中する",
+          "label": "拡大を止め既存契約に集中する",
           "outcomes": [
             {
               "outcome": "win",
@@ -275,7 +275,7 @@ const HARD_THINGS_DATA = {
       "choices": [
         {
           "id": "HT006-C01",
-          "label": "取り分はそのまま、事業の存続を優先する",
+          "label": "配分を受け入れ事業を残す",
           "outcomes": [
             {
               "outcome": "win",
@@ -291,7 +291,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT006-C02",
-          "label": "売却が流れる覚悟で、自分の取り分を交渉する",
+          "label": "自分の取り分を再交渉する",
           "outcomes": [
             {
               "outcome": "win",
@@ -340,7 +340,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT007-C02",
-          "label": "新規の受注を止め、納品に集中する",
+          "label": "新規受注を止め納品に集中する",
           "outcomes": [
             {
               "outcome": "win",
@@ -372,7 +372,7 @@ const HARD_THINGS_DATA = {
       "choices": [
         {
           "id": "HT008-C01",
-          "label": "申請を止め、過年度の数字まで訂正する",
+          "label": "申請を止め過年度分も訂正する",
           "outcomes": [
             {
               "outcome": "win",
@@ -388,7 +388,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT008-C02",
-          "label": "上場計画を撤回し、監査と組織の立て直しに集中する",
+          "label": "上場を撤回し監査体制を見直す",
           "outcomes": [
             {
               "outcome": "win",
@@ -420,7 +420,7 @@ const HARD_THINGS_DATA = {
       "choices": [
         {
           "id": "HT009-C01",
-          "label": "対象の管理職を職務から外し、外部の専門家に調査を依頼する",
+          "label": "管理職を外し外部調査を頼む",
           "outcomes": [
             {
               "outcome": "win",
@@ -436,7 +436,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT009-C02",
-          "label": "自分の対応も含め、独立した委員会に調査を委ねる",
+          "label": "自分も含め第三者に調査を依頼",
           "outcomes": [
             {
               "outcome": "win",
@@ -452,7 +452,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT009-C03",
-          "label": "自ら退任し、独立調査と再建を後任に託す",
+          "label": "退任し調査と再建を後任に託す",
           "outcomes": [
             {
               "outcome": "win",
@@ -501,7 +501,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT010-C02",
-          "label": "専用開発を止め、標準機能に集中する",
+          "label": "専用開発を止め標準機能に絞る",
           "outcomes": [
             {
               "outcome": "win",
@@ -549,7 +549,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT011-C02",
-          "label": "試作品を標準化し、別の業界に売る",
+          "label": "試作を標準化し他業界に売る",
           "outcomes": [
             {
               "outcome": "win",
@@ -597,7 +597,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT012-C02",
-          "label": "弁護士と契約終了・和解を交渉する",
+          "label": "弁護士と契約解除と和解を交渉",
           "outcomes": [
             {
               "outcome": "win",
@@ -629,7 +629,7 @@ const HARD_THINGS_DATA = {
       "choices": [
         {
           "id": "HT013-C01",
-          "label": "情報管理の条件を見直し、別の投資家を探す",
+          "label": "情報管理を改め別の出資者へ",
           "outcomes": [
             {
               "outcome": "win",
@@ -645,7 +645,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT013-C02",
-          "label": "関係を続け、優先分配つきの追加出資を求める",
+          "label": "優先分配つきで追加出資を頼む",
           "outcomes": [
             {
               "outcome": "win",
@@ -725,7 +725,7 @@ const HARD_THINGS_DATA = {
       "choices": [
         {
           "id": "HT015-C01",
-          "label": "約束した条件で付与できるよう株主と交渉する",
+          "label": "約束どおりの付与を株主に交渉",
           "outcomes": [
             {
               "outcome": "win",
@@ -773,7 +773,7 @@ const HARD_THINGS_DATA = {
       "choices": [
         {
           "id": "HT016-C01",
-          "label": "対象機能を止め、全顧客に第一報を出す",
+          "label": "機能を止め全顧客に通知する",
           "outcomes": [
             {
               "outcome": "win",
@@ -789,7 +789,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT016-C02",
-          "label": "影響範囲を切り分け、対象顧客へ順次連絡する",
+          "label": "影響を調べ対象顧客に順次連絡",
           "outcomes": [
             {
               "outcome": "win",
@@ -821,7 +821,7 @@ const HARD_THINGS_DATA = {
       "choices": [
         {
           "id": "HT017-C01",
-          "label": "人が担当する範囲を伝え、導入を絞る",
+          "label": "手作業の範囲を明かし導入を絞る",
           "outcomes": [
             {
               "outcome": "win",
@@ -837,7 +837,7 @@ const HARD_THINGS_DATA = {
         },
         {
           "id": "HT017-C02",
-          "label": "限定導入で契約し、並行して処理を改善する",
+          "label": "限定導入と処理改善を並行する",
           "outcomes": [
             {
               "outcome": "win",

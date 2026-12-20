@@ -55,7 +55,7 @@ const RECOVERY_DATA = {
         },
         {
           "id": "RK001-C02",
-          "label": "製品の方針を変え、別の顧客を探す",
+          "label": "製品の方向を変え他の客を探す",
           "result": "使われていない機能を止め、別の顧客に試作品を見せた。継続して使うかを再検証する。",
           "action": "pivot",
           "personIncome": 18,
@@ -89,7 +89,7 @@ const RECOVERY_DATA = {
       "choices": [
         {
           "id": "RK002-C01",
-          "label": "広告を止め、残った売上と受託で続ける",
+          "label": "広告を止めて受託で補う",
           "result": "広告を止め、既存顧客への対応に時間を戻した。次の生活費は受託で補う。",
           "action": "stabilize",
           "personIncome": 18,
@@ -103,7 +103,7 @@ const RECOVERY_DATA = {
         },
         {
           "id": "RK002-C02",
-          "label": "機能を絞り、継続利用を検証し直す",
+          "label": "機能を絞り継続利用を再検証",
           "result": "拡大を延期し、毎月使われている機能に絞った。次の面談には利用ログを持っていく。",
           "action": "pivot",
           "personIncome": 18,
@@ -138,7 +138,7 @@ const RECOVERY_DATA = {
         "choices": {
           "RK003-C01": null,
           "RK003-C02": {
-            "label": "受注を減らし、休日の対応範囲を決める",
+            "label": "受注を減らし休日対応を絞る",
             "result": "受注を絞り、休日に対応する条件を伝えた。売上の伸びは落ちたが、休日の連絡も減った。"
           }
         }

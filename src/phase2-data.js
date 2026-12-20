@@ -109,7 +109,7 @@ const PHASE2_DATA = {
       "choices": [
         {
           "id": "FD003-C01",
-          "label": "試験導入の顧客を増やす",
+          "label": "試験導入先を開拓する",
           "result": "営業に時間を割き、新しい試験導入を得た。売上と導入費の両方が法人の口座に反映された。",
           "personIncome": 0,
           "personExpense": 0,
@@ -135,7 +135,7 @@ const PHASE2_DATA = {
         },
         {
           "id": "FD003-C03",
-          "label": "半年だけ住居費を親に頼り、試作に集中する",
+          "label": "半年の家賃を親に頼み試作する",
           "result": "生活費の負担が少し軽くなった。初回の進捗報告を求めたのは、投資家より先に親だった。",
           "personIncome": 0,
           "personExpense": 0,
@@ -154,7 +154,7 @@ const PHASE2_DATA = {
       "choices": [
         {
           "id": "WK003-C01",
-          "label": "勤務を続けて蓄えを増やす",
+          "label": "働きながら貯金する",
           "result": "給料を受け取り、仕事の進め方にも余裕が出た。",
           "personIncome": 0,
           "personExpense": 0,
@@ -186,7 +186,7 @@ const PHASE2_DATA = {
       "choices": [
         {
           "id": "FD004-C01",
-          "label": "個人で試験導入を増やす",
+          "label": "個人で試験導入を提案する",
           "result": "少額の依頼を個人で引き受けた。紹介できる実績を一つ増やした。",
           "personIncome": 6,
           "personExpense": 1,
@@ -199,7 +199,7 @@ const PHASE2_DATA = {
         },
         {
           "id": "FD004-C02",
-          "label": "短期の受託で生活費と予備資金を補う",
+          "label": "生活費のため短期案件を受ける",
           "result": "事業の開発時間を使って受託を終え、当面の生活費と少しの予備資金を確保した。",
           "personIncome": 16,
           "personExpense": 0,
@@ -245,7 +245,7 @@ const PHASE2_DATA = {
         },
         {
           "id": "FD005-C02",
-          "label": "集計用のひな形を作り、有料で試してもらう",
+          "label": "集計のひな形を有料で試す",
           "result": "請求書の品名から「作業一式」を消した。今回は集計用のひな形に値段がついた。",
           "personIncome": 0,
           "personExpense": 0,
@@ -258,7 +258,7 @@ const PHASE2_DATA = {
         },
         {
           "id": "FD005-C03",
-          "label": "小さな修正だけ受け、同じ悩みの会社を紹介してもらう",
+          "label": "修正だけ請けて紹介を頼む",
           "result": "修正を終え、別の会社につないでもらった。次の面談は製品の話から始められる。",
           "personIncome": 0,
           "personExpense": 0,
@@ -277,7 +277,7 @@ const PHASE2_DATA = {
       "choices": [
         {
           "id": "CO001-C01",
-          "label": "先に広告費を使って顧客を増やす",
+          "label": "新規客向けに広告を出す",
           "result": "見込み顧客は増えた。売上より先に広告費の支払いが来た。",
           "personIncome": 0,
           "personExpense": 0,
@@ -348,7 +348,7 @@ const PHASE2_DATA = {
         },
         {
           "id": "PF001-C02",
-          "label": "自社の受注を減らし、平日に受ける",
+          "label": "受注を減らし平日に受ける",
           "result": "自社の売上を一割手放し、平日に保守の枠を作った。未払いの生活費も精算できた。",
           "action": "keep",
           "delta": 2,
@@ -452,11 +452,11 @@ const PHASE2_DATA = {
     },
     "CO003": {
       "title": "シード資金を、どこに張る？",
-      "text": "チームを組めるだけの資金が入った。市場を先に取りに行くか、小さなチームで検証を重ねるか。資金が持つ期間と、事業の伸び方が変わる。",
+      "text": "チームを組めるだけの資金が入った。市場を先に取りに行くか、小さなチームで検証を重ねるか。",
       "choices": [
         {
           "id": "CO003-C01",
-          "label": "営業と開発をまとめて採用する",
+          "label": "営業と開発を同時に募集する",
           "staffTarget": 20,
           "result": "営業と開発の仲間が増え、顧客開拓の速度が上がった。人件費と販路への投資が先に出る。",
           "personIncome": 0,
@@ -470,7 +470,7 @@ const PHASE2_DATA = {
         },
         {
           "id": "CO003-C02",
-          "label": "少数の経験者を採用する",
+          "label": "経験者に絞って募集する",
           "staffTarget": 8,
           "result": "採用を絞り、見えている顧客課題に集中した。改善が進み、次の打ち手を考える時間を残せた。",
           "personIncome": 0,
@@ -518,7 +518,7 @@ const PHASE2_DATA = {
         },
         {
           "id": "WK006-C02",
-          "label": "受託で生活費を確保しながら始める",
+          "label": "受託と並行して始める",
           "result": "受託を一件引き受けた。作業時間と別に、自分の事業を検証する時間も先に確保した。",
           "personIncome": 16,
           "personExpense": 0,
