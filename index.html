@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=life51">
-  <script src="src/starting-profiles.js?v=life51"></script>
+  <link rel="stylesheet" href="ui.css?v=profile52">
+  <script src="src/starting-profiles.js?v=profile52"></script>
   <script src="src/character-events.js?v=life51"></script>
   <script src="src/phase2-data.js?v=life51"></script>
   <script src="src/growth-data.js?v=life51"></script>
@@ -77,7 +77,7 @@ function happinessValue(value) {
   return Math.max(0, Math.min(100, value));
 }
 
-function profile(seed) {
+function profile(seed, background) {
   const s = {
     seed: seed >>> 0, rng: seed >>> 0, screen: 'profile', months: 0,
     career: 'STUDENT', studentStatus: '在学中', employer: '', company: null,
@@ -85,7 +85,9 @@ function profile(seed) {
   };
   // Profile variants use a separate stream so generating them does not advance the event RNG.
   const profileDraws = { rng: (s.seed ^ 0x9e3779b9) >>> 0 };
-  s.background = pick(profileDraws, Object.keys(STARTING_PROFILES.backgrounds));
+  // Always consume the same draw. Comparing backgrounds keeps the avatar and event stream.
+  const drawn = pick(profileDraws, Object.keys(STARTING_PROFILES.backgrounds));
+  s.background = background ?? drawn;
   s.avatar = pick(profileDraws, Object.keys(avatars));
   const { cashMin, cashMax } = startingBackground(s);
   s.family = pick(s, ['経済的な余裕がある', '一般的な家庭', '家計に余裕が少ない']);
@@ -267,7 +269,7 @@ function personalFinances(s) {
   return `<dl class="personal-finances">
     ${happinessCell(s)}
     <div><dt>手元資金</dt><dd>${esc(s.stats.cash)}万円</dd></div>
-    ${s.stats.debt > 0 ? `<div><dt>奨学金残高</dt><dd>${esc(s.stats.debt)}万円</dd></div>` : ''}
+    <div><dt>奨学金残高</dt><dd>${s.stats.debt ? esc(s.stats.debt) + '万円' : 'なし'}</dd></div>
   </dl>`;
 }
 
@@ -294,23 +296,38 @@ function renderTitle() {
 }
 
 function renderProfile(s) {
-  const family = {
-    '経済的な余裕がある': '実家の家計には余裕がある。',
-    '一般的な家庭': '一般的な家庭で育った。',
-    '家計に余裕が少ない': '実家の家計に余裕は少ない。',
-  };
   const avatar = avatarId(s);
-  const background = startingBackground(s);
-  app.innerHTML = `<section class="panel profile-card" aria-label="主人公の選択" tabindex="-1">
+  const view = startingBackground(s);
+  const selectors = Object.entries(STARTING_PROFILES.backgrounds).map(([id, item]) =>
+    `<button type="button" data-background="${id}" aria-describedby="${id === s.background ? 'profile-info' : ''}" aria-pressed="${id===s.background}">
+      <img src="assets/characters/${id}.svg" alt="">${item.label}
+    </button>`).join('');
+  app.innerHTML = `<section class="panel profile-card" aria-label="主人公の選択" aria-describedby="profile-info" tabindex="-1">
+    <div class="profile-switch" role="group" aria-label="生い立ちを選ぶ">${selectors}</div>
     <div class="profile-intro">
-      <img src="${avatarPortrait(avatar)}" alt="${esc(avatars[avatar])}の主人公">
-      <p class="profile-bio">${esc(s.home)}で暮らす21歳。${esc(s.school)}で${esc(s.major)}を専攻している。${esc(family[s.family])}</p>
+      ${sceneImage('assets/events/'+view.art+'.png', defaultArt.event)}
+      <img class="profile-avatar" src="${avatarPortrait(avatar)}" alt="${esc(avatars[avatar])}の主人公">
     </div>
-    ${personalFinances(s)}
-    ${background ? `<p class="profile-context"><strong>${esc(background.title)}</strong>${esc(background.description)}</p>` : ''}
+    <div class="profile-info" id="profile-info">
+      <h2 class="profile-context">${esc(view.title)}</h2>
+      <p class="profile-bio">21歳・${esc(s.home)}・${esc(s.school)}・${esc(s.major)}</p>
+      <dl class="profile-traits">
+        <div><dt>強み</dt><dd>${esc(view.strength)}</dd></div>
+        <div><dt>悩み</dt><dd>${esc(view.drawback)}</dd></div>
+      </dl>
+      ${personalFinances(s)}
+    </div>
     <div class="actions">${btn('引き直す')}${btn('この人物で始める', 'primary')}</div>
   </section>`;
-  const [reroll, start] = app.querySelectorAll('button');
+  for (const button of app.querySelectorAll('[data-background]')) {
+    button.onclick = () => {
+      const selected = button.dataset.background;
+      if (selected === s.background) return;
+      advance(() => state = profile(s.seed, selected));
+      app.querySelector('[aria-pressed="true"][data-background]').focus({preventScroll:true});
+    };
+  }
+  const [reroll, start] = app.querySelectorAll('.actions button');
   reroll.onclick = () => showScreen(() => advance(() => state = profile(newSeed())));
   start.onclick = () => showScreen(() => advance(() => nextEvent(s)));
 }

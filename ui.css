@@ -193,24 +193,67 @@ button.primary {
   box-shadow: 0 3px 0 #282038, inset 0 1px #fff5e2;
 }
 .panel { padding: 14px; }
+.profile-card { padding: 0; }
 .profile-card:focus { outline: none; }
-.profile-intro {
+.profile-switch {
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 8px 10px;
+  background: #2e2644;
+}
+.profile-switch button {
+  display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 1px;
+  background: #4d4169;
+  color: var(--paper);
+  border-color: #9883aa;
+  box-shadow: 0 3px #1e1930;
+  font-size: clamp(.86rem, 4vw, 1rem);
 }
-.profile-intro img {
-  width: 68px;
-  height: 68px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: #eadce5;
-  image-rendering: pixelated;
+.profile-switch img { width: clamp(32px, 9vw, 42px); }
+.profile-switch button[aria-pressed=true] {
+  background: var(--accent);
+  color: var(--ink);
+  border-color: #fff2c2;
+  box-shadow: 0 3px #bd6638, inset 0 -3px #ed9a40;
 }
-.profile-bio { font-size: .88rem; }
-.profile-context { margin-top: 12px; padding-inline-start: 9px; border-left: 3px solid var(--purple); font-size: .87rem; }
-.profile-context strong { display: block; margin-bottom: 2px; }
+.profile-switch button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+.profile-intro {
+  width: 100%;
+  position: relative;
+  aspect-ratio: 2.6;
+  background: #66517a;
+  border-bottom: 3px solid var(--ink);
+  overflow: hidden;
+}
+.profile-intro img { position: absolute; image-rendering: pixelated; }
+.profile-intro [data-art] { width: 100%; height: 100%; object-fit: cover; }
+.profile-intro .profile-avatar {
+  width: 49%;
+  bottom: -20%;
+  left: -4%;
+  filter: drop-shadow(2px 0 #ffe5ba) drop-shadow(-2px 0 #ffe5ba) drop-shadow(0 -2px #ffe5ba);
+}
+.profile-info { padding: 12px 14px 0; }
+.profile-context { font-size: 1.25rem; }
+.profile-bio { margin-top: 2px; font-size: clamp(.72rem,3.35vw,.86rem); color: #65516a; }
+.profile-traits { display: grid; gap: 7px; margin: 12px 0; }
+.profile-traits div { display:flex; align-items:center; gap: 9px; }
+.profile-traits dt {
+  flex: none;
+  padding: 2px 8px;
+  font-size: .74rem;
+  font-weight: 800;
+  background: #326051;
+  color: white;
+  border-radius: 2px;
+}
+.profile-traits div + div dt { background: #923e51; }
+.profile-traits dd { font-size: clamp(.83rem,3.8vw,.96rem); font-weight: 700; line-height: 1.4; }
 .personal-finances {
   display: grid;
   grid-auto-flow: column;
@@ -226,7 +269,15 @@ button.primary {
 .personal-finances dt { font-size: .75rem; color: #665372; }
 .personal-finances dd { font-size: 1.17rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .actions { display: grid; gap: 9px; margin-top: 13px; }
-.profile-card .actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.profile-card .actions { padding: 0 14px 16px; grid-template-columns: 2fr 3fr; }
+.profile-card .actions button { padding-inline: 4px; font-size: clamp(.9rem, 4.3vw, 1rem); }
+@media (max-height: 640px) and (max-width: 480px) {
+  .profile-intro { max-height: 104px; }
+  .profile-intro .profile-avatar { max-width: 140px; }
+  .profile-info { padding-top: 8px; }
+  .profile-traits, .profile-card .actions, .profile-card .personal-finances { margin-block: 8px 0; }
+  .profile-card .personal-finances div { padding-block: 6px; }
+}
 
 .hud {
   display: grid;
