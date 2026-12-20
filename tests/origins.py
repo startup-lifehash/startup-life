@@ -44,7 +44,7 @@ def check(page, width):
               showScreen(render);
             }""")
             page.locator("[data-continue]").click()
-            expect(page.locator(".win-badge")).to_be_visible()
+            expect(page.locator(".exit-value")).to_be_visible()
             assert ('一代で築いた会社' in page.locator(".ending-title").inner_text()) == (seed == 513)
 
     page.evaluate("""() => {

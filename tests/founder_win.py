@@ -19,15 +19,15 @@ def check(page, width):
           company:{round:'ipo', raised:150000, after:s.company.cash}});
         finishLife(s,'ipo');
         const {company} = s.phase2.ending;
-        const win = (valuation, share) => founderWin(s,{reason:'ipo',company:{...company,valuation,share}});
+        const win = (valuation, share) => majorExit(s,{reason:'ipo',company:{...company,valuation,share}});
         if (win(2000000,49.99) || !win(2000000,50) || win(undefined,50)) throw Error('Threshold mismatch');
         const sale = clone(s);
         sale.phase2.ending.reason='sale';
         sale.phase2.history.at(-1).company={sale:{equityValue:5000000,proceeds:999999}};
-        if (founderWin(sale,sale.phase2.ending)) throw Error('Used total price');
+        if (majorExit(sale,sale.phase2.ending)) throw Error('Used total price');
         sale.phase2.history.at(-1).company.sale.proceeds=1000000;
-        if (founderWin(sale,sale.phase2.ending).label!=='本人の受取（税引前）') throw Error('Missed sale');
-        if (founderWin(s,{reason:'bankruptcy',company})) throw Error('Wrong ending');
+        if (majorExit(sale,sale.phase2.ending).label!=='本人の受取（税引前）') throw Error('Missed sale');
+        if (majorExit(s,{reason:'bankruptcy',company})) throw Error('Wrong ending');
         for (const [signal,word] of [['partner','二人分'],['child','主役']]) {
           const t=clone(s);
           t.phase2.history.unshift({lifeSignal:signal});
@@ -42,18 +42,18 @@ def check(page, width):
         if (JSON.stringify(s)!==before) throw Error('Rendering changed state');
         return JSON.parse(document.querySelector('[data-share-image]').dataset.shareImage);
     }""")
-    expect(page.locator(".win-badge")).to_have_text("大成功")
-    expect(page.locator(".win-value b")).to_have_text("約128億円")
+    expect(page.locator(".milestone-banner")).not_to_contain_text("大成功")
+    expect(page.locator(".exit-value b")).to_have_text("約128億円")
     expect(page.locator(".ending-line")).to_contain_text("175人")
     expect(page.locator(".ending-title")).to_contain_text("モテ期")
     expect(page.locator(".retirement-company")).to_contain_text("127億9,987.5万円")
     expect(page.locator(".retirement-personal")).to_contain_text("1,628万円")
     assert result["highlight"] == "保有株の評価額 約128億円"
-    assert result["label"] == "大成功　株式上場"
+    assert result["label"] == "株式上場"
     assert result["highlight"] in page.locator("[data-share-result]").get_attribute("data-share-result")
     assert page.evaluate("document.documentElement.scrollWidth===innerWidth")
     if width == 320:
-        assert page.locator(".win-badge").evaluate("el=>getComputedStyle(el).animationName") == "none"
+        assert page.locator(".exit-stars").evaluate("el=>getComputedStyle(el).animationName") == "none"
     page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth>0")
     if os.getenv("WIN_SHOTS"):
         out = Path(os.environ["WIN_SHOTS"])

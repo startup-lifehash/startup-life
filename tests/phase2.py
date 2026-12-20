@@ -799,7 +799,7 @@ def retirement_scorecard(browser, url, screenshots):
                 page.screenshot(path=screenshots / "320-retirement-scorecard.png", full_page=True)
             expect(page.get_by_text("人間関係", exact=True)).to_have_count(0)
         button(page, "もう一度プレイ").click()
-        expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
+        expect(page.get_by_role("region", name="主人公の選択")).to_be_visible()
         page.evaluate("""() => {
             const s = profile(42);
             s.company = { employees: 14 };
