@@ -168,7 +168,8 @@ function measure() {
       if (extra[0]?.eventId === 'FA001') assert.equal(start.company.round,'family');
       if (extra[0]?.eventId === 'TE001') assert.ok(extra[0].company.employeesBefore >= 5);
     }
-    counts.falseGuarantee = Number(endingCopy(s)[0] === '個人保証だけ現役' && !phase2GuaranteeBalance(s));
+    counts.storyTitle = endingCopy(s)[0];
+    counts.falseGuarantee = Number(counts.storyTitle === '個人保証だけ現役' && !phase2GuaranteeBalance(s));
     counts.timeline = endingTimeline(s);
     counts.path = s.phase2.history.map(e => [e.eventId, e.choiceId, e.eventOutcome]);
     assert.ok(counts.timeline.length <= 5);
@@ -567,6 +568,79 @@ function measure() {
     assert.equal(tenderFollowup(s, 'GR002'), null);
     console.log('Decision intensity, history and contract continuity OK');
   }
+  if (!reportOnly) {
+    // Hold the end state fixed and vary only the decision being recalled.
+    const family = {origin:'family-home', company:{round:'family', raised:1000}};
+    const seed = {company:{round:'seed', raised:3000}};
+    const roundA = {company:{round:'series_a', raised:30000}};
+    const trip = {choiceId:'PL007-C02', eventOutcome:'loss'};
+    const option = {eventId:'HT015', choiceId:'HT015-C01', hardThingEffect:'option'};
+    const stock = {...option, choiceId:'HT015-C02'};
+    const meet = {eventId:'PL003', eventOutcome:'win'};
+    const job = {choiceId:'CO001-C02'};
+    const contract = {choiceId:'GR002-C03'};
+    const terminal = {company:{closing:true, founderPayout:0}};
+    const sale = {eventId:'EX001', company:{sale:{proceeds:20000, equityValue:30000}}};
+    const ipo = {company:{round:'ipo'}};
+    function story(reason, history, {share=90, employees=2, valuation=10000, cash=200, debt=0, bank=100, loan=0, revenue=20}={}) {
+      const s = {history:[], stats:{cash, debt, happiness:64}, phase2:{history,
+        ending:{reason, company:{employees, share, valuation}}}, company:{cash:bank, debt:loan, monthlyRevenue:revenue, monthlyExpense:10}};
+      const before = JSON.stringify(s);
+      const [title, line] = endingCopy(s);
+      assert.equal(JSON.stringify(s), before);
+      assert.ok(line && !/成功|失敗|undefined|NaN/.test(title + line), title);
+      return title;
+    }
+    assert.equal(story('sale',[family,sale]),'父、今日からエンジェル投資家');
+    assert.notEqual(story('sale',[family,terminal,sale]),'父、今日からエンジェル投資家');
+    assert.equal(story('sale',[{choiceId:'NW003-C01',eventOutcome:'loss'},sale]),'友情の分母');
+    assert.equal(story('sale',[trip,sale]),'いちばん高いキャンセル料');
+    assert.notEqual(story('sale',[{...trip,eventOutcome:'win'},sale]),'いちばん高いキャンセル料');
+    assert.equal(story('ipo',[{...trip,choiceId:'PL004-C02'},ipo]),'最後の未決議事項');
+    assert.equal(story('age',[{...trip,choiceId:'PL009-C02'}]),'写真の外の応援団');
+    assert.equal(story('age',[contract,job]),'世界を変える予定だった');
+    assert.notEqual(story('age',[job,terminal,contract]),'世界を変える予定だった');
+    assert.equal(story('age',[job],{bank:10000}),'億万長者は法人のほう');
+    for (const change of [{cash:10000},{loan:1},{revenue:10}]) {
+      assert.notEqual(story('age',[job],{bank:10000,...change}),'億万長者は法人のほう');
+    }
+    assert.notEqual(story('age',[seed],{bank:10000}),'億万長者は法人のほう');
+    assert.equal(story('bankruptcy',[family,terminal]),'実家の臨時株主総会');
+    assert.equal(story('bankruptcy',[terminal],{share:100}),'資本政策だけは完璧だった');
+    assert.equal(story('bankruptcy',[option,terminal]),'約束のストックオプション');
+    assert.equal(story('bankruptcy',[stock,terminal]),'最後まで株主平等');
+    assert.equal(story('bankruptcy',[{...stock,hardThingEffect:'strain'},terminal]),'一番短い事業計画');
+    assert.equal(story('bankruptcy',[meet,terminal],{debt:201}),'人生で一番高い授業料');
+    assert.notEqual(story('bankruptcy',[meet,terminal],{debt:200}),'人生で一番高い授業料');
+    assert.equal(story('bankruptcy',[meet,option,{company:{closing:true,personalGuarantee:1}}],{debt:201}),'個人保証だけ現役');
+    assert.equal(story('ipo',[stock,ipo]),'現物支給の仲直り');
+    for (const valuation of [10000,4000000]) {
+      assert.equal(story('ipo',[seed,roundA,ipo],{valuation,share:34.99}),'他人の会社を大きくした人');
+      assert.notEqual(story('ipo',[seed,roundA,ipo],{valuation,share:35}),'他人の会社を大きくした人');
+      assert.notEqual(story('ipo',[seed,ipo],{valuation,share:34}),'他人の会社を大きくした人');
+    }
+    assert.equal(story('departure',[{choiceId:'TE001-C02',eventOutcome:'win'},{hardThingEffect:'rescue'}]),'創業者依存、完全に解消');
+    assert.equal(story('voluntary',[family,{company:{closing:true,founderPayout:15}}]),'父と最後の取締役会');
+    assert.equal(story('voluntary',[{...terminal,choiceId:'CO003-C03'}],{employees:0}),'見覚えのあるスカウト');
+    for (const id of ['RK001-C03','RK002-C03']) {
+      assert.equal(story('closure',[{...terminal,choiceId:id,recoveryOutcome:id+'-B'}]),'廃業初日、いきなり受注');
+      assert.notEqual(story('closure',[{...terminal,choiceId:id}]),'廃業初日、いきなり受注');
+    }
+    // Rare and fallback branches need direct checks in addition to organic runs.
+    assert.equal(story('ipo',[{lifeSignal:'child'},ipo],{valuation:4000000}),'本日の主役、交代');
+    const major = {company:{sale:{proceeds:1000000,equityValue:1500000}}};
+    assert.equal(story('sale',[major]),'支店長に会えた朝');
+    assert.equal(story('sale',[{...major,choiceId:'EX003-C02'}]),'最後に買ったもの');
+    assert.equal(story('sale',[{...sale,choiceId:'EX004-C02'}]),'鐘の代わりにサインを');
+    const zero = {company:{sale:{proceeds:0,originalProceeds:0,equityValue:500}}};
+    assert.equal(story('sale',[family,trip,zero]),'お祝いだけが届いた日');
+    assert.equal(story('sale',[{...zero,eventId:'HT006',hardThingEffect:'saleDeal'}]),'最後まで銀行が先だった');
+    assert.equal(story('sale',[family,{company:{sale:{proceeds:50,preferredPayment:800,equityValue:1000}}}]),'友人が見た額、私が見た額');
+    assert.equal(story('ipo',[ipo],{share:20}),'実家が物言う株主に');
+    assert.equal(story('age',[job],{employees:150}),'社長の昼休みは予約制');
+    assert.equal(endingCopy({phase2:{history:[]},stats:{}},{reason:'age',company:null})[0],'明日から目標は自分で決める');
+    console.log('Ending callbacks, thresholds, priority and fallback branches OK');
+  }
   const allRuns = [];
   for (const growth of [false, true]) {
     const runs = Array.from({length: 500}, (_, i) => play(Math.imul(2654435761, i + 1) >>> 0, growth));
@@ -603,6 +677,7 @@ function measure() {
       assert.ok(report.privatePressure > 0 && report.privatePressure / report.pressure <= 0.4);
     }
   }
+  console.log('Distinct ending titles', new Set(allRuns.map(r => r.storyTitle)).size);
   if (!reportOnly) {
     const medianTurns = set => {
       const n = set.map(r => r.totalTurns).sort((a,b) => a-b);
