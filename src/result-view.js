@@ -116,6 +116,9 @@ function companyResult(s, entry) {
   if (entry.formation) facts.push('設立資金 ' + phase2LargeMoney(entry.formation.cash));
   if (company?.raised) facts.push('調達 ' + phase2LargeMoney(company.raised),
     '持分 ' + company.ownershipBefore + '% → ' + company.ownershipAfter + '%');
+  if (company && !company.raised && company.ownershipAfter < company.ownershipBefore && !company.sale && !company.closing) {
+    facts.push('持分 ' + company.ownershipBefore + '% → ' + company.ownershipAfter + '%');
+  }
   if (company?.auditCost) {
     const label = ['PS024','PS026'].includes(entry.eventId) ? '調査費 ' : '監査関連費 ';
     facts.push(label + phase2Delta(-company.auditCost));
