@@ -41,17 +41,31 @@ function measure() {
     for (const [id, event] of Object.entries(REUNIONS)) {
       assert.equal(event.art, 'assets/events/' + id + '.png', id);
     }
-    const shot = company => decisionArtwork({entry:{company}, art:'question'});
-    for (const round of ['series_a','series_b','series_c']) {
-      assert.equal(shot({round,raised:10000}), 'assets/events/funded.png');
-      assert.equal(shot({round,raised:0}), 'question');
+    for (const avatar of ['man','woman']) {
+      const shot = company => decisionArtwork({entry:{company}, art:'question'}, avatar);
+      const checkComic = (file, name) => {
+        assert.equal(file, `assets/events/comic/${name}-${avatar}.png`);
+        assert.ok(assetExists(file),file);
+        assert.doesNotMatch(phase2Scene(file, {avatar}), /founder-portrait/);
+      };
+      for (const round of ['series_a','series_b','series_c']) {
+        checkComic(shot({round,raised:10000}), round === 'series_a' ? 'cash' : 'shareholders');
+        assert.equal(shot({round,raised:0}), 'question');
+      }
+      for (const id of ['HT007','RP002']) {
+        const art = phase2EventById(id).art;
+        checkComic(eventArtwork(id, art, avatar), id);
+        checkComic(decisionArtwork({entry:{eventId:id}, art}, avatar), id);
+      }
+      for (const round of ['family','down','seed']) assert.equal(shot({round,raised:1000}), 'question');
+      assert.equal(shot({round:'ipo',employees:3}), 'question');
+      assert.equal(shot({round:'ipo',employees:4}), 'assets/events/team-ipo.png');
+      assert.equal(decisionArtwork({art:'rejected'}, avatar), 'rejected');
+      for (const file of [shot({round:'ipo',employees:4}),decisionArtwork({entry:{formation:{}}}, avatar)]) {
+        assert.ok(assetExists(file),file);
+        assert.match(phase2Scene(file, {avatar}), /founder-portrait/);
+      }
     }
-    for (const round of ['family','down','seed']) assert.equal(shot({round,raised:1000}), 'question');
-    assert.equal(shot({round:'ipo',employees:3}), 'question');
-    assert.equal(shot({round:'ipo',employees:4}), 'assets/events/team-ipo.png');
-    assert.equal(decisionArtwork({art:'rejected'}), 'rejected');
-    for (const file of [shot({round:'ipo',employees:4}),shot({round:'series_b',raised:10000}),
-      decisionArtwork({entry:{formation:{}}})]) assert.ok(assetExists(file),file);
     for (const [title, name] of Object.entries({
       '上場祝いは二次会から':'reunion', '投資家の育て方':'mother', '一番高く売れた残業':'overtime',
       '元上司の人事評価':'review', '売った翌日に初課金':'first-payment', '個人保証だけ現役':'guarantee',
