@@ -307,6 +307,10 @@ function nextFounderStory(s, slot) {
   const long = slot === 'operating' || slot === 'LP001' || slot === 'LP002';
   const renewal = facts.lease && !previous.some(e => e.eventId === 'FS015');
   const used = previous.some(e => e.storySlot === slot);
+  if (long && !renewal) {
+    const reunion=nextReunion(s,slot);
+    if (reunion) return reunion;
+  }
   if (!long && used && !renewal) return null;
   if (!long && previous.length && s.months - previous.at(-1).month < 6) return null;
   const draw = key => recoveryRoll(s, s.months, 'story-' + key);

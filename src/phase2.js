@@ -95,6 +95,7 @@ function phase2EventById(id) {
   if (CAPITAL_EVENTS[id]) return CAPITAL_EVENTS[id];
   if (BUSINESS_PATHS[id]) return BUSINESS_PATHS[id];
   if (LIFE_STORIES[id]) return LIFE_STORIES[id];
+  if (REUNIONS[id]) return REUNIONS[id];
   if (FOUNDER_STORIES[id]) return FOUNDER_STORIES[id];
   if (ORIGIN_EVENTS[id]) return ORIGIN_EVENTS[id];
   if (FUND_EXIT[id]) return FUND_EXIT[id];
@@ -136,7 +137,7 @@ function laterLifeEventId(s) {
   const { firstLifeAge, secondLifeAge } = RETIREMENT_DATA.settings;
   const age = phase2AgeMonths(s) / 12;
   if (age >= firstLifeAge && age < secondLifeAge &&
-    !s.phase2.history.some(entry => entry.eventId === 'LC104')) return 'LC104';
+    !s.phase2.history.some(entry => entry.eventId === 'LC104' || entry.storySlot==='LC104')) return 'LC104';
   const later = age >= secondLifeAge;
   if (s.company) {
     if (!s.company.retentionConfirmed || ventureMonths(s) < 72) return null;
@@ -307,7 +308,7 @@ function resolvedPhase2Choice(s, event, choice) {
   }
   if (BUSINESS_PATHS[event.id]) return pathChoice(s,choice);
   if (LIFE_STORIES[event.id]) return lifeStoryOutcome(s,event,choice);
-  if (FOUNDER_STORIES[event.id]) return founderStoryOutcome(s, event, choice);
+  if (FOUNDER_STORIES[event.id] || REUNIONS[event.id]) return founderStoryOutcome(s, event, choice);
   if (ORIGIN_EVENTS[event.id]) return originOutcome(s,choice);
   if (event.id==='LF002' && !choice.weekend) {
     const take = choice.id==='LF002-C01';
@@ -445,7 +446,7 @@ function listingEventId(s) {
     }
   }
   const lifeEvent = { employee: 'LF001', founder: 'LF002' }[s.phase2.route];
-  return lifeEvent && !history.some(entry => entry.eventId === lifeEvent) ? lifeEvent : null;
+  return lifeEvent && !history.some(entry => entry.eventId === lifeEvent || entry.storySlot===lifeEvent) ? lifeEvent : null;
 }
 
 // Draw once per venture. Extra event screens cannot reroll a buyer's timetable.
@@ -565,7 +566,7 @@ function phase2Event(s) {
       return contractAftermath(s, { id: 'PF001', ...phase2EventById('PF001') });
     }
     else if (phase2CompanyHistory(s.phase2.history).findLast(entry => entry.company?.round || entry.eventId === 'CO003')?.company?.round === 'seed') {
-      return { id: 'CO003', ...phase2EventById('CO003') };
+      return companyOffer(s,{ id:'CO003', ...phase2EventById('CO003') });
     } else if (recovery) id = recovery;
     else id = nextScaleRound(s, phase2CompanyHistory(s.phase2.history)) ?? listingEventId(s) ?? outcomeEventId(s) ?? laterLifeEventId(s) ?? growthEventId(s) ??
       (s.company.seedFunded ? 'CO003' : 'CO001');
@@ -697,6 +698,11 @@ function phase2Event(s) {
   if (id === 'CO001' || id === 'CO003') {
     const followup = earlyCompanyFollowup(s,id);
     if (followup) return followup;
+  }
+  if (id==='CO003' || id==='OR002') event=companyOffer(s,{id,...event});
+  if (id==='LF002' || id==='LC104') {
+    const reunion=nextReunion(s,id);
+    if (reunion) return reunion;
   }
   if (id === 'CO001' && !phase2HasCustomer(s)) return { id, ...event,
     choices: event.choices.map(c => c.id === 'CO001-C02' ? { ...c, label:'知人の紹介で受託案件を探す' } : c) };
@@ -1152,7 +1158,7 @@ function phase2Statement(s, choice) {
     const boundary = nextAge * 12 - ageMonths;
     step = s.company && !LATER_LIFE_PLANS[choice.id.split('-')[0]] ? Math.min(step, boundary) : boundary;
     if (!LATER_LIFE_PLANS[choice.id.split('-')[0]] && !PLAN_FOLLOWUPS[choice.id.split('-')[0]]) {
-      const daily = /^(LC104|LF00[12])-/.test(choice.id);
+      const daily = /^(LC104|LF00[12])-/.test(choice.id) || ['LC104','LF002'].includes(choice.storySlot);
       step = Math.min(step, daily ? 6 : 12);
     }
   }
@@ -1162,7 +1168,7 @@ function phase2Statement(s, choice) {
   if (s.company && LATER_LIFE_PLANS[eventId]) step = Math.min(36, step);
   if (s.company && ventureMonths(s) >= 72 && s.company.retentionConfirmed) {
     if (PLAN_FOLLOWUPS[eventId] || LATER_LIFE_PLANS[eventId]) step = 36;
-    else if (['GR002','GR003','OR001','OR002','LF002','LC104'].includes(eventId)) step = 36;
+    else if (['GR002','GR003','OR001','OR002','LF002','LC104'].includes(eventId) || ['LC104','LF002'].includes(choice.storySlot)) step = 36;
   }
   if (OPERATING_DECISIONS[eventId] || ['operating','LP001','LP002'].includes(choice.storySlot)) step = 36;
   else if (FOUNDER_STORIES[eventId]) step = Math.min(step, choice.storySlot === 'early' ? 9 : 3);
@@ -1381,7 +1387,7 @@ function choosePhase2(s, id, investorChoiceId) {
     ...(event.title !== phase2EventById(event.id).title ? { eventTitle: event.title } : {}),
     choiceId: id,
     selectedLabel,
-    ...(FOUNDER_STORIES[event.id] ? {storySlot:choice.storySlot, lifeResult:choice.result} : {}),
+    ...(FOUNDER_STORIES[event.id] || REUNIONS[event.id] ? {storySlot:choice.storySlot, lifeResult:choice.result} : {}),
     ...(choice.grade ? { grade: choice.grade, lifeResult: choice.result,
       resolvedAction: choice.action } : {}),
     ...(formation ? { formation, lifeResult: choice.result, resolvedAction: choice.action } : {}),

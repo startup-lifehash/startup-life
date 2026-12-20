@@ -144,6 +144,10 @@ function paintFounder(ctx, {avatar,stage,mood}, x=0, y=0, size=36) {
 function endingArtwork(title, fallback) {
   const scenes = {
     ...Object.fromEntries(Object.values(REWARD_ENDINGS).map(([name,,art])=>[name,art])),
+    '最後まで残った約束':'SU002','あの晩の割り勘':'PL003','最後まで会計係':'PL003',
+    '同窓会は経費で':'PL003','父の講演料は別会計':'SA005','投資家の育て方':'SA005',
+    '次の社長の公約':'PL009','砂場の指定席':'PL009','元上司の人事評価':'LG003',
+    '学生時代の私に拍手':'first-person/ST004','金曜日だけの会社':'first-person/ST004',
     '上場祝いは二次会から':'PL003','残ったのは予約だけ':'PL003','最後の決裁は私だけで':'PL003',
     '負けた相手が味方になった':'PL003','買い物上手の授業料':'EX001','同窓会の肩書きは作家':'PL003',
     '元相棒から星ひとつ':'first-person/ST004','今度は印税が入る':'first-person/ST002',

@@ -231,6 +231,12 @@ function originEnding(s, ending) {
   if (!['ipo','sale'].includes(ending.reason)) return null;
   // A sale is itself the last company-history boundary.
   const history = phase2CompanyHistory(s.phase2.history.slice(0,-1));
+  if (history.some(e => e.choiceId === 'NW003-C01' && e.eventOutcome === 'loss')) {
+    return ['友情の分母','「会社の1％じゃなくて、私の持ち株の1％」。あの日から既読のつかなかった友人が、今日初めて親指の絵文字を返してきた。'];
+  }
+  if (history.some(e => e.choiceId === 'NW003-C01')) {
+    return ['あの晩の割り勘','株を渡したサークルの元会計係と、創業当時の居酒屋に行った。会計で「持株比率で払おう」と言われた。'];
+  }
   const father = history.some(e => e.origin === 'family-home' && e.company?.round === 'family');
   if (father && ending.reason === 'sale' && ending.company?.employees > 0 &&
       s.phase2.history.at(-1)?.eventId === 'EX001' && s.phase2.history.at(-1).company?.sale?.proceeds >= 10000) {
@@ -243,12 +249,6 @@ function originEnding(s, ending) {
     return ending.reason==='ipo'
       ? ['上場初日もバグ修正','上場の鐘を鳴らした直後、開発チームから連絡が来た。「社長、創業時に書いたこの部分、いつ直せますか？」']
       : ['売却後もバグ修正','買い手から最初の発注書が来た。創業時に自分で書いたプログラムを、自分で直す仕事だった。'];
-  }
-  if (history.some(e => e.choiceId === 'NW003-C01' && e.eventOutcome === 'loss')) {
-    return ['友情の分母','「会社の1％じゃなくて、私の持ち株の1％」。あの日から既読のつかなかった友人が、今日初めて親指の絵文字を返してきた。'];
-  }
-  if (history.some(e => e.choiceId === 'NW003-C01')) {
-    return ['あの晩の割り勘','株を渡したサークルの元会計係と、創業当時の居酒屋に行った。会計で「持株比率で払おう」と言われた。'];
   }
   return null;
 }

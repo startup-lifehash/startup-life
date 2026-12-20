@@ -33,13 +33,15 @@ python tests/phase1.py --url https://startup-lifehash.github.io/startup-life/
 
 勤務と安定経営では、経過年数や直近の出来事に応じて複数のイベントから抽選します。新しいイベントの判断には成功・一部成功・失敗があり、関連する経験があると成功しやすくなります。
 
+[Drive資料57「再会イベントと人生のオチ・共有画面」](https://docs.google.com/document/d/1uStrHv26fBqip8fTLBeLcgSXnAo8j4NrNr712f6ZGbo/edit?usp=drivesdk) に再会12件、採用・大手案件の別展開、後日談と共有画面の仕様をまとめています。実装用のイベントデータは `src/reunions.js` です。再会は1プレイ最大1件で、前の会社の出来事は明示的な再起の話を除いて引き継ぎません。実機試遊には[資料58の進行手順と記録欄](https://docs.google.com/document/d/1Oqga00pWdEBqt8UaSZxHWp-s3AVhULdqR6GGKa8AUqM/edit?usp=drivesdk)を使用できます。
+
 [Drive資料56「売却交渉と人生の記録・最終調整」](https://docs.google.com/document/d/1pfeIcO2ST7cEyVkq6Cs6bX5B4Ok-6dcQ6vMxK8P-xpY/edit) に売却額の計算、経営判断の重複防止、年表と後日談の選び方、幸福度、イベント本文の改訂を記録しています。株式の提示額は会社の現金に事業価値を加え、借入を引いて計算します。優先分配は売却代金の配分にだけ影響します。年表の途中には、実際に経験した危機と転機を優先して残します。
 
 結末は8種類です。出来事と本人に残ったものを短い後日談と最大4項目の数値で表示します。売却代金のうち本人が受け取った分は純資産に含まれます。IPO時の保有株評価額は個人純資産と分けて表示します。表示仕様とイベント文言はDriveの「45. 起業家人生｜結末の語りと表示項目」を参照してください。売却交渉の前後、結末と共有画像の内容は `python tests/ending_stories.py` で確認できます。
 
 創業後の継続利用の確認は、従来の契約のほか、自動販売、友人との仕事、金曜の使い方からも進みます。33歳以降には、今の会社で選んだことをもとに、通常営業の判断を一度だけ特別な機会に置き換えることがあります。資料54「起業後の分岐と人生のご褒美」に選択肢と条件を記載しています。
 
-[資料55「就職後の分岐と会社を動かす決断」](https://docs.google.com/document/d/1d-FrJiVeVd09XfFnKqXvgCTpVFHVyQBhrbajqYwJF9c/edit?usp=drivesdk)に、職場での独立のきっかけ、投資家からの出資提案、競合の事業買収、株主からの要求の条件を記載しています。出資と事業買収を含む9場面は `python tests/venture_paths.py` で確認できます。
+[資料55「就職後の分岐と会社を動かす決断」](https://docs.google.com/document/d/1d-FrJiVeVd09XfFnKqXvgCTpVFHVyQBhrbajqYwJF9c/edit?usp=drivesdk)に、職場での独立のきっかけ、投資家からの出資提案、競合の事業買収、株主からの要求の条件を記載しています。出資・事業買収と再会を含む16場面は `python tests/venture_paths.py` で確認できます。
 
 イベントと調整値の正本はプロジェクトのDriveに置き、実行時は `src/` のイベントデータを読み込みます。
 
