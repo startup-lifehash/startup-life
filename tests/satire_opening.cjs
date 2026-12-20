@@ -32,11 +32,6 @@ function measure() {
     for (const meeting of [CHARACTER_EVENTS.investor, ...SEED_MEETINGS]) {
       assert.ok(assetExists(meeting.art) && meeting.choices.every(c => c.label && c.result), meeting.id);
     }
-    for (const e of DATA.Events) {
-      const mentor = e.event_id === 'ST011';
-      assert.ok(assetExists(mentor ? CHARACTER_EVENTS.mentor.art : artwork.events[e.event_id]));
-      if (!mentor) assert.ok(assetExists('assets/events/first-person/' + e.event_id + '.png'));
-    }
     for (const e of Object.values(LIFE_ENDINGS)) assert.ok(assetExists('assets/endings/' + e.art + '.png'));
     for (const [id, event] of Object.entries(REUNIONS)) {
       assert.equal(event.art, 'assets/events/' + id + '.png', id);
@@ -58,14 +53,25 @@ function measure() {
         assert.ok(assetExists(file), title + ' ' + file);
         assert.equal(decisionArtwork({entry:{eventId:'FD003'},art:file}, avatar), file);
       }
-      for (const background of ['family-home','work-contact','savings']) {
+      for (const [background, subjects] of Object.entries({
+        'family-home':['cards','golf',`ST007-${avatar}`],
+        'work-contact':['intro','shift','alumna'],
+        savings:['festival','team','lab'],
+      })) {
         const s = profile(1088,background);
         s.avatar = avatar;
         for (const event of DATA.Events) {
-          const file = studentArtwork(s, campusScene(s, event));
+          const scene = campusScene(s, event);
+          const file = studentArtwork(s, scene);
+          const id = scene.event_id;
+          const expected = {ST002:subjects[0], ST005:subjects[1], ST011:'ST011',
+            ST007:scene.title === ALUMNI_PILOT[0] ? `ST007-${avatar}` : subjects[2]};
+          assert.equal(file, `assets/events/student/${expected[id] ?? id+'-'+avatar}.webp`);
           assert.ok(assetExists(file), file);
         }
       }
+      assert.equal(eventArtwork('LY001', null, avatar), comicArtwork('ST007', avatar));
+      assert.equal(eventArtwork('WK006', null, avatar, '退職日にアプリの相談が来た'), comicArtwork('ST007', avatar));
       for (const title of epilogueFrames.keys()) {
         const file = endingArtwork(title, 'age', avatar);
         assert.ok(assetExists(file), title + ' ' + file);
@@ -125,6 +131,10 @@ function measure() {
       const scene=campusScene(student,eventMap.get('ST007'));
       assert.equal(campusScene(student,eventMap.get('ST007')).title,scene.title);
       assert.equal(student.rng,rng);
+      const art = studentArtwork(student, scene);
+      const file = scene.title === ALUMNI_PILOT[0] ? 'ST007-' + avatarId(student) : 'alumna';
+      assert.equal(art, 'assets/events/student/' + file + '.webp');
+      assert.ok(assetExists(art), art);
       alumni.add(scene.title);
     }
     assert.deepEqual(alumni,new Set(['OB訪問が商談に','大学のOGから初注文？']));

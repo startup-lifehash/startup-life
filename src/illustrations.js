@@ -10,14 +10,13 @@ const campusPictures = {
   ST007: {savings:'lab','work-contact':'alumna'},
 };
 
+// Keep the campus set separate. Later callbacks still use the original artwork.
 function studentArtwork(s, event) {
   const id = event.event_id;
-  if (id === 'ST011') return CHARACTER_EVENTS.mentor.art;
-  const subject = campusPictures[id]?.[s.background];
-  if (subject && !(id === 'ST007' && (s.flags.mentor_customer || event.title === ALUMNI_PILOT[0]))) {
-    return `assets/events/campus/${subject}.png`;
-  }
-  return comicArtwork(id, avatarId(s));
+  const variant = campusPictures[id]?.[s.background];
+  const isPilot = id === 'ST007' && (s.flags.mentor_customer || event.title === ALUMNI_PILOT[0]);
+  const subject = id === 'ST011' ? id : (variant && !isPilot ? variant : `${id}-${avatarId(s)}`);
+  return `assets/events/student/${subject}.webp`;
 }
 
 // Reused slots (particularly FD003 and GR003) have several distinct prompts.

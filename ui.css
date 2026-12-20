@@ -135,6 +135,8 @@ button.primary {
   object-fit: cover;
   image-rendering: pixelated;
 }
+/* Downsample the high-resolution student illustrations without skipping edge pixels. */
+.scene img[data-art^="assets/events/student/"] { image-rendering: auto; }
 .hero {
   overflow: hidden;
   padding: 0 0 14px;
