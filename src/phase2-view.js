@@ -79,13 +79,17 @@ function phase2LargeMoney(amount) {
 
 function phase2Scene(artwork, founder=null) {
   const retirementArtwork = ['assets/events/LC105.png', 'assets/events/RT001.png'].includes(artwork);
-  const version = retirementArtwork ? 'retirement-results' : 'visual-satire';
+  const version = artwork === 'assets/events/HT007.png' ? 'dusk61'
+    : retirementArtwork ? 'retirement-results' : 'visual-satire';
   return scene('event', `${artwork}?v=${version}`, { fallback: pointOfViewFallback, founder });
 }
 
-function illustratedPhase2Event(event, options, { notes = '' } = {}) {
+// These backgrounds leave a seat for the selected founder on both sides of a tap.
+const seatedReunions = new Set(['RP003','RP004','RP005','RP009','RP010','RP012']);
+
+function illustratedPhase2Event(event, options, { notes = '', founder = null } = {}) {
   return `<section class="panel phase2-panel illustrated-event">
-    ${phase2Scene(event.art ?? `assets/events/${event.id}.png`)}
+    ${phase2Scene(event.art ?? `assets/events/${event.id}.png`, founder)}
     <div class="phase2-event-content">
       <h2 tabindex="-1">${esc(event.title)}</h2>
       <p>${esc(event.text)}</p>
@@ -175,7 +179,7 @@ function phase2EventView(s) {
       ? '<p class="milestone-context">これまでの取引実績が、次の商談につながっています。</p>' : ''}
     ${terms.length ? `<p class="milestone-context">${esc(terms.join(' ／ '))}</p>` : ''}
     ${[...unavailable].map(reason => `<p class="milestone-context">${esc(reason)}</p>`).join('')}`;
-  return illustratedPhase2Event(event, options, { notes });
+  return illustratedPhase2Event(event, options, { notes, founder:seatedReunions.has(event.id) ? founderLook(s) : null });
 }
 
 function investorMeetingView(s) {
@@ -205,12 +209,22 @@ function playCompanyChoice(s, id, investor) {
     title:'今回の出資は見送り', text:'「引き続き応援しています」。入金予定日の欄を消した。', grade:'loss'});
 }
 
+// Only show the celebration once the transaction has actually closed.
+function decisionArtwork({entry, art}) {
+  const c = entry?.company;
+  if (entry?.formation) return 'assets/events/incorporated.png';
+  if (c?.round === 'ipo' && c.employees >= 4) return 'assets/events/team-ipo.png';
+  if (c?.raised > 0 && ['series_a','series_b','series_c'].includes(c.round)) return 'assets/events/funded.png';
+  return art;
+}
+
 function renderCompanyResult(s, decision) {
+  const showFounder = phase2Milestone(decision.entry) || seatedReunions.has(decision.entry?.eventId);
   const content = decision.entry ? companyResult(s, decision.entry)
     : turnResult({...decision, period:date(s.months)});
   app.innerHTML = `<div class="career-header"><span>${portrait(founderLook(s))}${date(s.months)}</span><span>${phase2CareerTime(s)}</span></div>
     ${phase2Accounts(s)}
-    <section class="panel illustrated-event">${phase2Scene(decision.art, phase2Milestone(decision.entry) ? founderLook(s) : null)}${content}</section>`;
+    <section class="panel illustrated-event">${phase2Scene(decisionArtwork(decision), showFounder ? founderLook(s) : null)}${content}</section>`;
   bindContinue(() => {
     visibleDecisions.delete(s);
     if (s.screen === 'phase2-result') nextPhase2(s);

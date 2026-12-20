@@ -142,13 +142,28 @@ function paintFounder(ctx, {avatar,stage,mood}, x=0, y=0, size=36) {
 }
 
 function endingArtwork(title, fallback) {
+  // The same exit can finish very different stories. Keep the exported card
+  // on the exact shot chosen for the epilogue.
+  const epilogues = {
+    '上場祝いは二次会から':'reunion', '同窓会は経費で':'reunion',
+    '投資家の育て方':'mother', '一番高く売れた残業':'overtime',
+    '元上司の人事評価':'review', '売った翌日に初課金':'first-payment',
+    '無断転載の常連':'forwarded', '転送しても困らない資料':'forwarded',
+    '最後に名前が残った場所':'reservation', '残ったのは予約だけ':'reservation',
+    '個人保証だけ現役':'guarantee', '銀行の担当は辞めなかった':'guarantee',
+    '二人で始めて一人で完済へ':'guarantee',
+    'ひとり株主、最後の一票':'bootstrapped', 'わが家の初代営業部長':'bootstrapped',
+    '目覚ましを捨てた月曜日':'bootstrapped',
+    '最後まで残った約束':'promise', '昔の私に稟議を却下された':'rules', '市場が小さすぎたおかげ':'rival',
+  };
+  if (epilogues[title]) return 'assets/endings/'+epilogues[title]+'.png';
   const scenes = {
     ...Object.fromEntries(Object.values(REWARD_ENDINGS).map(([name,,art])=>[name,art])),
-    '最後まで残った約束':'SU002','あの晩の割り勘':'PL003','最後まで会計係':'PL003',
-    '同窓会は経費で':'PL003','父の講演料は別会計':'SA005','投資家の育て方':'SA005',
-    '次の社長の公約':'PL009','砂場の指定席':'PL009','元上司の人事評価':'LG003',
+    'あの晩の割り勘':'PL003','最後まで会計係':'RP004',
+    '父の講演料は別会計':'RP003','元相棒の査定額':'RP001',
+    '次の社長の公約':'RP010','砂場の指定席':'PL009',
     '学生時代の私に拍手':'first-person/ST004','金曜日だけの会社':'first-person/ST004',
-    '上場祝いは二次会から':'PL003','残ったのは予約だけ':'PL003','最後の決裁は私だけで':'PL003',
+    '最後の決裁は私だけで':'RP004',
     '負けた相手が味方になった':'PL003','買い物上手の授業料':'EX001','同窓会の肩書きは作家':'PL003',
     '元相棒から星ひとつ':'first-person/ST004','今度は印税が入る':'first-person/ST002',
     '電話に出たら、もう朝だった':'LF002','今度の相棒は留守電':'LF002',
@@ -163,5 +178,6 @@ function endingArtwork(title, fallback) {
     '日曜の電話は私用です':'first-person/ST006','休暇届は社員から':'PL007','仕事は週休ゼロ日':'LF002','週末も営業中':'LF002','前職の株で手に入れた休日':'SU008',
     '世界を変える予定だった':'first-person/ST009',
   };
-  return scenes[title] ? 'assets/events/'+scenes[title]+'.png' : 'assets/endings/'+fallback+'.png';
+  if (scenes[title]) return 'assets/events/'+scenes[title]+'.png';
+  return 'assets/endings/'+fallback+'.png';
 }

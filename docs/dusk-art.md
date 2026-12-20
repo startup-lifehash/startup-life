@@ -1,0 +1,43 @@
+# 起業家人生　夕暮れのドット絵
+
+タイトルの主人公と猫を基準に、人物の輪郭は濃紺、影は紫、光は夕暮れの橙で統一。スマホではまず顔と手元の小道具が見えるようにする。人物の反応と状況の食い違いで笑いを作る。
+
+以下は結末を含む背景素材の一覧。すべて原寸240×112、配信用PNGは480×224。主人公はゲーム内で選んだ人物を重ねて表示する。絵の下のリンクから各ファイルを開ける。
+
+## 一斉退職した社員のその後
+
+| 退職届を出した日 | また応募してきた日 | 上場祝いの二次会 |
+| --- | --- | --- |
+| ![荷物と鉢植えを持つ4人](../assets/events/HT007.png) | ![同じ順で履歴書を持つ4人](../assets/events/RP002.png) | ![同じ顔ぶれで乾杯](../assets/endings/reunion.png) |
+| [HT007.png](../assets/events/HT007.png) | [RP002.png](../assets/events/RP002.png) | [reunion.png](../assets/endings/reunion.png) |
+
+## 再会と結末
+
+同じ人物の髪型、眼鏡、服の色を残す。結末はプレイ内容によって変わる。
+
+| 再会したとき | その後の一例 |
+| --- | --- |
+| ![納期に追われる元相棒](../assets/events/RP001.png) [RP001.png](../assets/events/RP001.png) 元相棒から下請けの依頼 | ![長い伝票に驚く元相棒](../assets/endings/overtime.png) [overtime.png](../assets/endings/overtime.png) 一番高く売れた残業 |
+| ![父の講演に母が挙手](../assets/events/RP003.png) [RP003.png](../assets/events/RP003.png) 父が投資家として登壇 | ![母の講演に父がメモ](../assets/endings/mother.png) [mother.png](../assets/endings/mother.png) 投資家の育て方 |
+| ![古巣の新社長](../assets/events/RP005.png) [RP005.png](../assets/events/RP005.png) 私を降ろした会社から発注 | ![同じ規程が二冊](../assets/endings/rules.png) [rules.png](../assets/endings/rules.png) 昔の私に稟議を却下された |
+| ![競合の引っ越しと鳴り続ける電話](../assets/events/RP007.png) [RP007.png](../assets/events/RP007.png) 値上げした競合が撤退 | ![競合の元社長と一匹の魚](../assets/endings/rival.png) [rival.png](../assets/endings/rival.png) 市場が小さすぎたおかげ |
+| ![履歴書を渡す元上司](../assets/events/RP009.png) [RP009.png](../assets/events/RP009.png) 前職の上司が応募してきた | ![評価表を見せる元上司](../assets/endings/review.png) [review.png](../assets/endings/review.png) 元上司の人事評価 |
+| ![会場中に配られた提案書](../assets/events/RP011.png) [RP011.png](../assets/events/RP011.png) 流出した提案書で講演依頼 | ![拡散する資料](../assets/endings/forwarded.png) [forwarded.png](../assets/endings/forwarded.png) 無断転載の常連 |
+
+## ほかの再会
+
+| 友人や家族 | 学生時代や創業時の縁 |
+| --- | --- |
+| ![会食の伝票](../assets/events/RP004.png) [RP004.png](../assets/events/RP004.png) 友人が株主として初質問 | ![名刺交換](../assets/events/RP006.png) [RP006.png](../assets/events/RP006.png) 結婚式の隣の席から発注 |
+| ![園で描いた将来の夢](../assets/events/RP010.png) [RP010.png](../assets/events/RP010.png) 子どもの夢は「会社を休む人」 | ![特許の相談](../assets/events/RP008.png) [RP008.png](../assets/events/RP008.png) 学生時代のコードが特許に？ |
+| ![航空券を探す相棒](../assets/events/RP012.png) [RP012.png](../assets/events/RP012.png) 相棒が昔の約束を覚えていた | |
+
+## 節目と結末
+
+| 場面 | 場面 |
+| --- | --- |
+| ![会社印と猫の手](../assets/events/incorporated.png) [incorporated.png](../assets/events/incorporated.png) 学生起業・独立・再起業 | ![投資家の後ろに名刺の列](../assets/events/funded.png) [funded.png](../assets/events/funded.png) シリーズA〜Cの調達成立 |
+| ![みんなで鳴らす鐘](../assets/events/team-ipo.png) [team-ipo.png](../assets/events/team-ipo.png) 従業員4人以上で上場成立 | ![入金通知と猫](../assets/endings/bootstrapped.png) [bootstrapped.png](../assets/endings/bootstrapped.png) ひとり株主、最後の一票 |
+| ![額入りの約束](../assets/endings/promise.png) [promise.png](../assets/endings/promise.png) 最後まで残った約束 | ![友人の課金](../assets/endings/first-payment.png) [first-payment.png](../assets/endings/first-payment.png) 売った翌日に初課金 |
+| ![予約台帳](../assets/endings/reservation.png) [reservation.png](../assets/endings/reservation.png) 最後に名前が残った場所 | ![携帯に銀行から電話](../assets/endings/guarantee.png) [guarantee.png](../assets/endings/guarantee.png) 個人保証だけ現役 |
+| ![最後の箱に入った猫](../assets/endings/closure.png) [closure.png](../assets/endings/closure.png) 廃業・清算時の共通背景 | |

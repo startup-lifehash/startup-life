@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=scene53">
+  <link rel="stylesheet" href="ui.css?v=dusk61">
   <script src="src/starting-profiles.js?v=contacts53"></script>
   <script src="src/character-events.js?v=contacts53"></script>
   <script src="src/phase2-data.js?v=life51"></script>
@@ -25,15 +25,15 @@
   <script src="src/satire-events.js?v=contacts53"></script>
   <script src="src/decisions.js?v=people57"></script>
   <script src="src/founder-stories.js?v=people57"></script>
-  <script src="src/reunions.js?v=people57"></script>
+  <script src="src/reunions.js?v=dusk61"></script>
   <script src="src/venture.js?v=finish56"></script>
   <script src="src/origins.js?v=people57"></script>
   <script src="src/venture-paths.js?v=replay54"></script>
   <script src="src/life-paths.js?v=finish56"></script>
   <script src="src/phase2.js?v=people57"></script>
   <script src="src/result-view.js?v=company55"></script>
-  <script src="src/portraits.js?v=people57"></script>
-  <script src="src/phase2-view.js?v=people57"></script>
+  <script src="src/portraits.js?v=dusk61"></script>
+  <script src="src/phase2-view.js?v=dusk61"></script>
 </head>
 <body>
 <div class="wrap">
@@ -445,7 +445,8 @@ function renderCareerMilestone(s) {
   };
   const title = titles[artKey];
   const last = s.history.at(-1);
-  const art = last ? recruitingScene(s, eventMap.get(last.event))
+  const art = founder ? phase2Scene('assets/events/incorporated.png', founderLook(s))
+    : last ? recruitingScene(s, eventMap.get(last.event))
     : avatarId(s) === 'woman' ? scene('ending', pointOfViewFallback, {fallback:pointOfViewFallback, avatar:'woman'})
       : scene('ending', artwork.endings[artKey]);
   const description = last?.text ?? (founder ? 'ここから事業検証が始まります。' : '入社日が決まった。');
