@@ -57,6 +57,8 @@ def check(page, width):
         wrapper.innerHTML=retirementView(s);
         const card=JSON.parse(wrapper.querySelector('[data-share-image]').dataset.shareImage);
         const label=reason==='age' ? age+'歳の決算' : LIFE_ENDINGS[reason].label;
+        const text=wrapper.querySelector('[data-share-result]').dataset.shareResult;
+        if (!text.includes(card.line) || !text.includes(card.title) || !text.includes('#起業家人生')) throw Error(text);
         if (card.age!==age || card.label!==label || wrapper.querySelector('h2').textContent!==label || !card.line || /成功|失敗|undefined/.test(card.line+card.title)
           || card.values.length!==4 || wrapper.querySelectorAll('.retirement-metrics dt').length!==4)
           throw Error(reason);

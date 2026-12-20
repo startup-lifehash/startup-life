@@ -20,7 +20,7 @@ function measure() {
   if (!reportOnly) {
     const registries = [PHASE2_DATA, GROWTH_DATA, OUTCOME_DATA, LISTING_DATA, RETIREMENT_DATA,
       RECOVERY_DATA, CAREER_LIFE_DATA, HARD_THINGS_DATA, VARIETY_DATA].map(data => data.events);
-    registries.push(CAPITAL_EVENTS,BUSINESS_PATHS,LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS, FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
+    registries.push(CAPITAL_EVENTS,BUSINESS_PATHS,LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,REUNIONS,ORIGIN_EVENTS, FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
     const ids = registries.flatMap(registry => Object.keys(registry));
     assert.equal(new Set(ids).size, ids.length);
     for (const id of ids) {
@@ -136,6 +136,13 @@ function measure() {
       }
       const allowed = event.choices.filter(choice => !phase2Statement(s, resolvedPhase2Choice(s, event, choice)).reason);
       assert.ok(allowed.length, `No choices: seed ${seed}, ${event.id}`);
+      if (!reportOnly && REUNIONS[event.id]) {
+        assert.ok(event.eligible(reunionFacts(s)),event.id);
+        assert.ok(!s.phase2.history.some(e=>REUNIONS[e.eventId]));
+        assert.ok((phase2Runway(s.company)??Infinity)>=6 && !s.company.ipoPrepared);
+        assert.equal(allowed.length,2);
+        assert.equal(phase2Event(s).id,event.id);
+      }
       if (!reportOnly && event.id==='RE001') {
         assert.equal(allowed.length,3,seed);
         assert.ok(phase2AgeMonths(s)<360 && !s.company);
@@ -717,6 +724,10 @@ function measure() {
     assert.equal(story('sale',[family,sale]),'父、今日からエンジェル投資家');
     assert.notEqual(story('sale',[family,terminal,sale]),'父、今日からエンジェル投資家');
     assert.equal(story('sale',[{choiceId:'NW003-C01',eventOutcome:'loss'},sale]),'友情の分母');
+    const shares={eventId:'NW003',choiceId:'NW003-C01',eventOutcome:'win'};
+    const absorbed={...sale,eventId:'HT006',hardThingEffect:'saleBreakup'};
+    assert.equal(story('sale',[shares,absorbed]),'最後まで残った約束');
+    assert.notEqual(story('sale',[shares,terminal,absorbed]),'最後まで残った約束');
     assert.equal(story('sale',[trip,sale]),'いちばん高いキャンセル料');
     assert.notEqual(story('sale',[{...trip,eventOutcome:'win'},sale]),'いちばん高いキャンセル料');
     assert.equal(story('ipo',[{...trip,choiceId:'PL004-C02'},ipo]),'最後の未決議事項');
@@ -857,6 +868,41 @@ function measure() {
     assert.equal(outcomeEventId(seller),null);
     seller.months++;
     assert.equal(outcomeEventId(seller),'EX001');
+    const life=companyAt(35);
+    const prior=(eventId,other={},months=12)=>({eventId,month:life.months-months,...other});
+    const conditions=[
+      prior('HT001'), prior('HT007',{company:{employeesBefore:10,employees:5}}),
+      prior('FD003',{company:{round:'family'}}),prior('NW003',{choiceId:'NW003-C01'}),
+      prior('RE001'),prior('PL001',{choiceId:'PL001-C01'}),prior('GB001'),
+      prior('LY001',{choiceId:'LY001-C02'}),prior('LG003',{personal:{salary:30}}),
+      prior('PL006',{lifeSignal:'child'},36),prior('HT011'),prior('CB001'),
+    ];
+    const previous=prior('HT004',{company:{departure:{}}},24);
+    const cases=Object.values(REUNIONS);
+    assert.equal(cases.length,12);
+    for (const [i,event] of cases.entries()) {
+      life.company.cofounder=i===0?'departed':'active';
+      life.phase2.history=[];
+      assert.ok(!event.eligible(reunionFacts(life)),event.id);
+      life.phase2.history=i===4?[previous,conditions[i]]:[conditions[i]];
+      if (i===8) while (recoveryRoll(life,0,'old-boss')>=40) life.seed++;
+      assert.ok(event.eligible(reunionFacts(life)),event.id);
+      for (const ch of event.choices) for (const won of [true,false]) {
+        const response=founderStoryOutcome(life,event,ch,won);
+        assert.ok(response.headline && response.result && Number.isFinite(response.delta));
+        const ledger=phase2Statement(life,response);
+        assert.ok(!ledger.reason && Number.isFinite(ledger.company.after),ch.id);
+        const saved={eventId:event.id,choiceId:ch.id,lifeResult:response.result,eventOutcome:response.outcome};
+        assert.equal(recordedPhase2Choice(saved).result,response.result);
+        const note=reunionEnding(life,{reason:'age',company:life.company},[saved]);
+        if (note) assert.ok(note.every(line=>line && !/undefined|NaN/.test(line)));
+      }
+      if (![5,8,9].includes(i)) {
+        life.phase2.history.push(prior('CO002',{company:{closing:true}},1));
+        assert.ok(!event.eligible(reunionFacts(life)),'stale company '+event.id);
+      }
+    }
+    console.log('Reunions: 12 prerequisites, 48 outcomes and venture boundaries checked');
     const testPath=companyAt(24);
     testPath.company.employees=0;
     testPath.company.retentionConfirmed=false;

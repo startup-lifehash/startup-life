@@ -252,10 +252,16 @@ function retirementView(s) {
   const personalRows = [[assetLabel, phase2LargeMoney(personalAssets), detail], ['幸福度', s.stats.happiness + ' / 100']];
   const ageLabel = age + '歳' + (company?.ageMonths == null ? '' : '・創業' + phase2Duration(company.ageMonths));
   const highlight = major ? major.label + ' ' + major.value : '';
-  const shareText = `${label}｜${highlight ? highlight + '｜' : ''}${title}｜${ageLabel}｜${assetLabel} ${phase2LargeMoney(personalAssets)}｜幸福度 ${s.stats.happiness}/100`;
-  const shareCard = { hero, title, line, age, label, artwork, timing:ageLabel, highlight,
-    values: [...companyRows, ...personalRows].map(([key,value]) => [key,value]) };
   const timeline = endingTimeline(s);
+  const turningPoint=timeline.filter(e=>!e.student && !e.founding && !e.terminal)
+    .sort((a,b)=>Math.max(b.trouble,b.gain)-Math.max(a.trouble,a.gain))[0];
+  const memory=turningPoint ? turningPoint.age+'歳　'+turningPoint.title : '';
+  const hook=reason==='ipo' ? age+'歳で上場。幸福度は'+s.stats.happiness+'でした。'
+    : sale ? age+'歳、'+phase2LargeMoney(sale.equityValue)+'で会社を売りました。'
+    : (reason==='age' ? label : age+'歳で'+label)+'。幸福度は'+s.stats.happiness+'でした。';
+  const shareText=[hook,'「'+title+'」',line,highlight,'#起業家人生'].filter(Boolean).join('\n');
+  const shareCard = { hero, title, line, age, label, artwork, timing:ageLabel, highlight, memory,
+    values: [...companyRows, ...personalRows].map(([key,value]) => [key,value]) };
   return `<section class="panel phase2-panel illustrated-event retirement-panel${major ? ' major-exit' : ''}">
     <header class="milestone-banner">
       <span>${esc(ageLabel)}</span>
@@ -366,7 +372,7 @@ function drawShareCard(card, image, sprite) {
     return y + size + 8;
   };
   text('起業家人生', 52, 64, 38, '#ffcb69');
-  text(card.age + '歳・' + card.label, 52, 111, 26, '#f4d5b9');
+  text(card.label===card.age+'歳の決算' ? card.label : card.age+'歳・'+card.label, 52, 111, 26, '#f4d5b9');
   if (image?.naturalWidth) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(image, 52, 139, 796, 372);
@@ -375,14 +381,18 @@ function drawShareCard(card, image, sprite) {
     ctx.fillRect(52, 139, 796, 372);
   }
   if (card.hero) paintSceneFounder(ctx,card.hero,sprite,64,259,252);
-  const afterTitle = wrap(card.title, 52, 580, 42, '#ffcb69', 800);
-  wrap(card.line, 52, afterTitle + 10, 24, '#fff0dc', 500);
+  ctx.font='800 42px sans-serif';
+  const size=Math.min(42,Math.floor(42*780/Math.max(780,ctx.measureText(card.title).width)));
+  text(card.title,52,573,size,'#ffcb69',800);
+  wrap(card.line,52,620,card.line.length>115 ? 21 : 24,'#fff0dc',500);
   if (card.highlight) {
     ctx.textAlign = 'right';
     text(card.highlight, 848, 64, 26, '#ffdc80', 800);
     ctx.textAlign = 'left';
   }
-  text(card.timing, 52, 758, 20, '#f4d5b9', 500);
+  const moment=card.memory || card.timing;
+  ctx.font='700 23px sans-serif';
+  text(moment,52,755,Math.min(23,Math.floor(23*790/Math.max(790,ctx.measureText(moment).width))),'#ffcb69');
   card.values.forEach(([label, value], i) => {
     const x = 52 + (i % 2) * 404;
     const y = 780 + Math.floor(i / 2) * 88;
@@ -401,7 +411,7 @@ function bindShareCard(button, status) {
   const image = new Image();
   let file;
   image.src = card.artwork;
-  const ready = Promise.all([image.decode().catch(() => null), founderSprite(card.hero.avatar)])
+  const ready = Promise.all([image.decode().then(() => image, () => null), founderSprite(card.hero.avatar)])
     .then(([scene, sprite]) => drawShareCard(card, scene, sprite));
   ready.then(canvas => canvas.toBlob(blob => {
     if (blob) file = new File([blob], 'startup-life.png', { type: 'image/png' });

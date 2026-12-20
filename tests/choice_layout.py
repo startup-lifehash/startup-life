@@ -14,7 +14,7 @@ def check(page):
       startPhase2(s);
       const registries = [PHASE2_DATA,GROWTH_DATA,OUTCOME_DATA,LISTING_DATA,RETIREMENT_DATA,
         RECOVERY_DATA,CAREER_LIFE_DATA,HARD_THINGS_DATA,VARIETY_DATA].map(data => data.events);
-      registries.push(CAPITAL_EVENTS,BUSINESS_PATHS,LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
+      registries.push(CAPITAL_EVENTS,BUSINESS_PATHS,LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,REUNIONS,ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
         SCALE_EVENTS,BREAKS,CALLBACKS,PLAN_FOLLOWUPS,LATER_LIFE_PLANS);
       const labels = new Set();
       const titles = new Set();
@@ -49,6 +49,9 @@ def check(page):
       }
       for (const data of Object.values(ORIGIN_RENEWAL)) data.labels.forEach(v => labels.add(v));
       for (const variants of Object.values(CAMPUS)) for(const [title] of Object.values(variants)) titles.add(title);
+      for(const [title,,a,b] of Object.values(COMPANY_OFFERS).flat()) {
+        titles.add(title);labels.add(a[0]);labels.add(b[0]);
+      }
       Object.values(WEEKEND_TITLES).flat().forEach(title=>titles.add(title));
       for(const [title,,keep,,cut] of Object.values(SCALE_FOLLOWUPS)){
         titles.add(title);labels.add(keep);labels.add(cut);

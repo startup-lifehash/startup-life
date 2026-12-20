@@ -1,6 +1,7 @@
 """Check end choices, the age cap, fundraising, and the new event pool."""
 
 import argparse
+import base64
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -233,6 +234,18 @@ def check(page):
     assert raw.startswith(b"\x89PNG\r\n\x1a\n")
     assert int.from_bytes(raw[16:20], "big") == 900
     assert int.from_bytes(raw[20:24], "big") == 990
+    # Sample a region outside the founder sprite. A decoded but discarded
+    # background used to pass the size checks and leave a solid rectangle.
+    assert page.evaluate("""async data => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + data;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 120; canvas.height = 80;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 360, 150, 460, 340, 0, 0, 120, 80);
+      return new Set(new Uint32Array(ctx.getImageData(0,0,120,80).data.buffer)).size>10;
+    }""", base64.b64encode(raw).decode('ascii'))
     expect(page.get_by_role("status")).to_contain_text("結果画像をダウンロード")
     page.get_by_role("button", name="もう一度起業する").click()
     expect(page.get_by_role("region", name="主人公の選択")).to_be_visible()

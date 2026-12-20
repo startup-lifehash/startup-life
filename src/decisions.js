@@ -63,9 +63,11 @@ function accountDecision(s, choice) {
   const prepared = history.some(e => (custom
     ? ['GR001-C03','GR002-C01','CO003-C01']
     : ['GR001-C01','GR002-C02','CO003-C02']).includes(e.choiceId));
-  const grade = decisionGrade(s, choice.id, (custom ? 49 : 62) + (prepared ? 11 : 0),
+  const grade = decisionGrade(s, choice.id, (custom ? 49 : 62) + (prepared ? 11 : 0) + (choice.bonus ?? 0),
     (custom ? 19 : 9) + (prepared ? 6 : 0), custom ? 18 : 8);
-  const [headline, result, revenueMultiplier, delta] = ACCOUNT_RESULTS[custom ? 0 : 1][grade];
+  const standard = ACCOUNT_RESULTS[custom ? 0 : 1][grade];
+  const [headline,result] = choice.replies?.[grade] ?? standard;
+  const [,,revenueMultiplier,delta] = standard;
   return { ...choice, headline, result, revenueMultiplier, delta, grade: RESULT_GRADES[grade],
     outcome: grade < 2 ? 'win' : 'loss', customerRenewed: grade < 2 };
 }
@@ -176,8 +178,8 @@ function teamDecision(s, choice) {
   const risky = choice.id === (recruiting ? 'CO003-C01' : 'GR001-C02');
   const proof = recruiting ? s.company.retentionConfirmed : s.flags.paid_pilot ||
     s.phase2.history.some(e => e.eventId === 'CB005' && e.eventOutcome === 'win');
-  const grade = decisionGrade(s, choice.id, (risky ? 50 : 66) + (proof ? 9 : 0) + (choice.originBonus ?? 0), risky ? 20 : 10, risky ? 15 : 7);
-  const [headline,result] = TEAM_RESULTS[choice.id][grade];
+  const grade = decisionGrade(s, choice.id, (risky ? 50 : 66) + (proof ? 9 : 0) + (choice.originBonus ?? 0) + (choice.bonus ?? 0), risky ? 20 : 10, risky ? 15 : 7);
+  const [headline,result] = (choice.replies ?? TEAM_RESULTS[choice.id])[grade];
   return { ...choice, grade: RESULT_GRADES[grade], headline, result,
     outcome: grade < 2 ? 'win' : 'modest', revenueMultiplier: [1.72, 1, .8, .48][grade],
     delta: (choice.delta ?? 0) + [10, 1, -4, -10][grade] };
