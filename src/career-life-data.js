@@ -1377,7 +1377,7 @@ const CAREER_LIFE_DATA = {
       "title": "親の通院と定例会が重なった",
       "text": "親の付き添いで、実家に戻る日が増えた。来月の定例会は通院日と重なっている。",
       "group": "private",
-      "age": 43,
+      "age": 35,
       "condition": "",
       "choices": [
         {
@@ -1422,7 +1422,7 @@ const CAREER_LIFE_DATA = {
       "title": "友人から、仕事抜きの連絡",
       "text": "昔の友人から「ご飯でもどう？」と来た。相談の要件も、事前資料もない。候補日は水曜の夜だ。",
       "group": "private",
-      "age": 45,
+      "age": 33,
       "condition": "",
       "choices": [
         {

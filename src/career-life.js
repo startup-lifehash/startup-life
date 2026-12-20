@@ -46,7 +46,7 @@ function careerLifeEventId(s, fallback) {
       !privateHistory.some(e => e.eventId === 'PL009') ? 'PL009' : fallback;
   }
   if (privateHistory.length && !pastSignal('child')) {
-    const revisitAge = pastSignal('partner') ? 30 : 34 + Math.floor(recoveryRoll(s, 0, 'family-age') / 7);
+    const revisitAge = pastSignal('partner') ? 30 : 31 + Math.floor(recoveryRoll(s, 0, 'family-age') / 16);
     if (age < revisitAge) return fallback;
   }
   return draw('private-event') < settings.privateChance ? pickEvent('private', privateHistory) : fallback;

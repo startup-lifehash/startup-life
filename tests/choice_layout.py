@@ -107,7 +107,7 @@ def check(page):
           s.screen='ending'; s.career='FOUNDER'; startPhase2(s);
           Object.assign(s.company,{employees,cash:4000,monthlyRevenue:100,monthlyExpense:30,
             stage:'STABLE',retentionConfirmed:true});
-          s.months+=240;
+          s.months+=120;
           s.phase2.history.push({eventId:'FD003',choiceId:'FD003-C01',month:1},
             {eventId:'LC104',choiceId:'LC104-C01',month:s.months-12});
           if(laterLifeEventId(s)!=='LP001') throw Error('Expected price decision');
@@ -121,7 +121,7 @@ def check(page):
           if(recordedPhase2Choice(entry).result!==c.result || entry.selectedLabel!==c.label) throw Error(c.id);
           if(laterLifeEventId(s)==='LP001') throw Error('Repeated price decision');
           s.months+=6;
-          if(laterLifeEventId(s)!=='PF101') throw Error('Expected pricing follow-up');
+          if(laterLifeEventId(s)==='PF101' || !pricingUsed(s)) throw Error('Repeated pricing topic');
           const follow=planFollowup(s,entry);
           if(n===1 && employees<2 && follow.title!=='顧客「今回だけ値引きを」') throw Error(follow.title);
           if(n===2 && follow.title!=='顧客「次から社長の携帯に」') throw Error(follow.title);

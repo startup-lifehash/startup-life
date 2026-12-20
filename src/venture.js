@@ -108,7 +108,7 @@ function callbackEligible(s, id, facts = ventureFacts(s)) {
   switch (id) {
     case 'CB001': return c.cofounder === 'active' && ventureMonths(s) <= 36;
     case 'CB002': return !!c.investorBoardSeat && c.seedFunded && !c.listed;
-    case 'CB003': return hasEarlyStaff(s, facts.history) && c.employees <= 14 && c.retentionConfirmed;
+    case 'CB003': return !pricingUsed(s) && hasEarlyStaff(s, facts.history) && c.employees <= 14 && c.retentionConfirmed;
     case 'CB004': return !!facts.largeOrder;
     case 'CB005': return !!c.familyIntroduction && ventureMonths(s) <= 24;
     default: return false;
@@ -293,7 +293,7 @@ const OPERATING_DECISIONS = Object.fromEntries([
 
 // Mature ventures check cash, buyers and exit conditions quarterly even in quiet years.
 function operatingWindow(s) {
-  return ventureMonths(s) >= 120 && s.company.retentionConfirmed ? 48 : 12;
+  return ventureMonths(s) >= 120 && s.company.retentionConfirmed ? 18 : 12;
 }
 
 function recentOperatingMonths(s) {
@@ -314,19 +314,19 @@ function operatingDecision(s, finalPeriod = false) {
   // Keep small billing and migration chores out of the playable pool. OP006
   // belongs to a specific sale, OP001 requires an actual large contract.
   const pool = ['OP002', 'OP004', 'OP008'];
-  if (ventureFacts(s).largeOrder) pool.push('OP001');
+  if (!pricingUsed(s) && ventureFacts(s).largeOrder) pool.push('OP001');
   if (finalPeriod || phase2AgeMonths(s) >= 40 * 12) pool.push('OP009');
   const recent = history.filter(e => pool.includes(e.eventId));
   const fresh = pool.filter(id => !recent.some(e => e.eventId === id));
   // Once every regular topic is spent, make a new multi-year offer the
   // reason to discuss the price. It need not imply a previous large customer.
-  const pricing = !fresh.length && !history.some(e => e.eventId === 'OP001');
+  const pricing = !pricingUsed(s) && !fresh.length && !history.some(e => e.eventId === 'OP001');
   const available = pricing ? ['OP001'] : fresh.length ? fresh : pool.filter(id => !recent.slice(1 - pool.length).some(e => e.eventId === id));
   const id = available[Math.floor(recoveryRoll(s, s.months, 'contract') * available.length / 100)];
   const event = pricing ? { ...OPERATING_DECISIONS.OP001, title:'初回割引のまま三年契約？',
     text:'三年分の仕事をまとめてくれるという。発注額は初回の特別価格のまま。最低発注量の欄には鉛筆で「応相談」。' }
     : OPERATING_DECISIONS[id];
-  const prompt = finalPeriod ? { ...event, text: '【60歳の決算までの方針】' + event.text } : event;
+  const prompt = finalPeriod ? { ...event, text: '【' + lifeEndAge(s) + '歳までの方針】' + event.text } : event;
   return event.choices.some(c => !phase2Statement(s, resolvedPhase2Choice(s, event, c)).reason)
     ? prompt : budgetReview();
 }

@@ -200,6 +200,54 @@ const FOUNDER_STORIES = Object.fromEntries([
     ['削除依頼を専門家に頼む',76,
       ['静かな玄関','転載分の削除も終わった。初めて営業以外の用事で宅配便が来た。',7,{cash:-15}],
       ['最後は紙だった','ネットからは消えた。近所の印刷屋に見本が飾ってあった。',-4,{cash:-18}]]),
+  story('FS025','chance','wedding','PL001', f => f.staff >= 1 && f.age >= 12,
+    '社員の結婚式で初の主賓', '祝辞を頼まれた。新郎の趣味が釣りだと初めて知った。私が毎週、土曜の朝に電話していた相手だ。',
+    ['仕事で助けられた話をする',68,
+      ['一番笑ったのは新郎','「私がいなくても会社は回ります」。新郎の父に「じゃあ土曜は電話しないでやって」と返された。',8],
+      ['祝辞が人事評価','新婦の手紙より長く話した。式場の人が二度、乾杯の音頭を取りに来た。',-5]],
+    ['釣りに連れて行ってもらう',56,
+      ['初めての圏外','沖に出たら携帯がつながらない。毎週ここに来る理由がわかった。翌週も予約した。',12,{personal:2}],
+      ['船上の面談','逃げ場のない船の上で、転職の相談を受けた。港まで二時間あった。',-8,{personal:2}]]),
+  story('FS026','trouble','alumni','AD001', f => f.formerFounder && f.age >= 36,
+    '元社員の会社に売上で抜かれた', '退職の日に「応援してる」と言った。ここまでとは言ってない。本人から経営者対談のお誘いが来た。',
+    ['対談で負けた理由を聞く',56,
+      ['教わる側の席','元社員が教えてくれた営業のコツを試した。昔の私が禁止していたやり方で、契約が決まった。',8,{sales:1.12}],
+      ['記事の見出しが決まった','「なぜ前の会社を辞めたか」。私の相づちだけで記事が一本できた。',-10]],
+    ['二人だけで飲みに行く',72,
+      ['初めてのおごられ方','「今日はうちの経費で」。帰り際に、昔断った共同事業の話がもう一度出た。',9],
+      ['二次会のスカウト','「社長、うちで働きませんか」。丁重に断った。帰宅してから求人票を見た。',-5]]),
+  story('FS027','chance','bank','CO001', f => f.age >= 24 && f.cash >= 500 && f.profitable,
+    '黒字になったら銀行が来た', '創業時に融資を断った銀行が、今度は支店長も連れてきた。「あの頃から見込んでいました」',
+    ['前に断った理由を聞く',70,
+      ['銀行にも人事異動','「私なら貸しましたよ」。当時の担当者が隣でお茶を飲んでいた。取引先を一社紹介してもらった。',6,{sales:1.05}],
+      ['当時の事業計画書が出てきた','五年後の売上予想を三人で見た。最初に謝ったのは私だった。',-4]],
+    ['振込手数料の交渉をする',63,
+      ['初めて銀行を値切った','手数料が下がった。「他行とも話しています」。創業時に私が言われた台詞を使った。',7,{cost:.99}],
+      ['担当者が一人増えた','手数料は据え置き。支店対抗のゴルフ大会に招待された。平日だ。',-3]]),
+  story('FS028','trouble','reviews','PS018', f => f.staff >= 5,
+    '会社の口コミが星1.8', '内定を出す前に、候補者から口コミサイトのURLが届いた。唯一の星五つは、私が書いた採用ブログの丸写しだ。',
+    ['社員に低評価の理由を聞く',62,
+      ['会議を一つ廃止','不満の一位は月曜の朝礼。なくした翌週、全員が時間どおりに仕事を始めた。',7,{cost:.97}],
+      ['星一つの新着通知','「低評価の理由を社長が直接聞きに来る」。今回の口コミには事実誤認がなかった。',-10]],
+    ['候補者を現場の昼食に誘う',54,
+      ['社長抜きなら入ります','私が電話で席を外した十分間で入社が決まった。次の面接も電話を入れておいた。',6,{staff:1}],
+      ['昼食代は会社持ち','候補者は辞退した。昼食に出た社員が一人、候補者の会社に転職した。',-9,{staff:-1}]]),
+  story('FS029','chance','classmate','PL003', f => f.age >= 48,
+    '同級生が会社を30億円で売却', '「起業だけはやめとけ」と私が忠告した同級生だ。お祝いを送ったら「次は一緒にやらない？」と返ってきた。',
+    ['新事業を一緒に試す',52,
+      ['二人目の創業初日','試作品を見せた夜に最初の注文が入った。さっきまで羨んでいた相手とハイタッチした。',12,{sales:1.16}],
+      ['売る方が得意だった','企画会議の一枚目が買い手の候補一覧だった。まだ社内で使う名前すらない。',-6]],
+    ['売却後の暮らしを聞く',75,
+      ['三十億円の使い道','「子どもの送迎を毎日してる」。私も来週、一日だけ昼で仕事を切り上げることにした。',9],
+      ['同じ店、違う感覚','昔よく行った店を貸し切ってくれた。二人しかいない。料理の写真も撮れなかった。',-4]]),
+  story('FS030','trouble','founder-pay','PS011', f => f.staff >= 2 && f.lowestPay,
+    '社長の給料が社内最下位', '給与一覧を安い順に並べた。先頭に自分の名前がある。経理ソフトが「入力ミスの可能性があります」と教えてくれた。',
+    ['社員に自分の給与を明かす',59,
+      ['昼食会の店が変わった','みんなで安くてうまい店を探すようになった。初めてランチの誘いが毎日来た。',8],
+      ['求人票から一行消えた','「頑張れば社長になれる」。採用担当が、今日からこの一文を使わなくなった。',-6]],
+    ['同業の社長に相談する',72,
+      ['社長だけの給料日','四人中三人が同じ悩みだった。四人目が夕飯をおごってくれた。来月も集まる。',10],
+      ['転職サイトからの返信','相談相手が自社の採用ページを送ってきた。未経験者の初任給が私より高かった。',-7]]),
 ]);
 
 // Outcome and opening are separate draws. Eligibility checks both outcomes so a
@@ -223,10 +271,12 @@ function founderStoryFacts(s, history) {
   const lease = history.find(e => e.choiceId === 'FS003-C01');
   return {
     age:ventureMonths(s), staff:phase2Employees(c), cash:c.cash, funded:c.seedFunded,
-    burn:phase2Burn(c), board:c.investorBoardSeat,
+    profitable:phase2OperatingBalance(c) > 0, burn:phase2Burn(c), board:c.investorBoardSeat,
+    lowestPay:Number.isFinite(c.lastFounderPay) && c.lastFounderPay < (c.growthScale ? 60 : organicWages(1)),
     family:history.some(e => e.company?.round === 'family'),
     lease:lease && s.months - lease.month >= 12,
     employed:s.phase2.history.some(e => e.personal?.salary > 0),
+    formerFounder:history.some(e => e.company?.employeesBefore > e.company?.employees && s.months - e.month >= 12),
     departure:history.some(e => e.company?.employeesBefore > e.company?.employees),
   };
 }
@@ -254,7 +304,7 @@ function nextFounderStory(s, slot) {
   const previous = history.filter(e => FOUNDER_STORIES[e.eventId]);
   const facts = founderStoryFacts(s, history);
   const band = founderStoryBand(facts.staff);
-  const long = slot === 'operating';
+  const long = slot === 'operating' || slot === 'LP001' || slot === 'LP002';
   const renewal = facts.lease && !previous.some(e => e.eventId === 'FS015');
   const used = previous.some(e => e.storySlot === slot);
   if (!long && used && !renewal) return null;
@@ -271,7 +321,8 @@ function nextFounderStory(s, slot) {
   const priority = event => {
     const specific = band === 'scale' ? ['FS007','FS010','FS019','FS020','FS022']
       : ['FS002','FS003','FS006','FS008','FS009','FS010','FS011','FS017','FS018','FS021','FS022'];
-    return (event.id === 'FS015' ? 400 : 0) + (event.tone === tone ? 180 : 0) +
+    const personal = ['FS025','FS026','FS027','FS028','FS030'].includes(event.id);
+    return (personal ? (long ? 50 : 30) : 0) + (event.id === 'FS015' ? 400 : 0) + (event.tone === tone ? 180 : 0) +
       (specific.includes(event.id) ? 58 : 0) + (['FS010','FS022'].includes(event.id) ? 35 : 0) + draw(event.id);
   };
   const order = candidates.map(e => [e,priority(e)]).sort((a,b) => b[1]-a[1]);
