@@ -48,17 +48,51 @@ function measure() {
         assert.ok(assetExists(file),file);
         assert.doesNotMatch(phase2Scene(file, {avatar}), /founder-portrait/);
       };
-      for (const round of ['series_a','series_b','series_c']) {
-        checkComic(shot({round,raised:10000}), round === 'series_a' ? 'cash' : 'shareholders');
+      for (const id of ids) {
+        const event = phase2EventById(id);
+        const file = eventArtwork(id, event.art, avatar, event.title);
+        assert.ok(assetExists(file), id + ' ' + file);
+      }
+      for (const title of Object.keys(promptPictures)) {
+        const file = eventArtwork('FD003', null, avatar, title);
+        assert.ok(assetExists(file), title + ' ' + file);
+        assert.equal(decisionArtwork({entry:{eventId:'FD003'},art:file}, avatar), file);
+      }
+      for (const background of ['family-home','work-contact','savings']) {
+        const s = profile(1088,background);
+        s.avatar = avatar;
+        for (const event of DATA.Events) {
+          const file = studentArtwork(s, campusScene(s, event));
+          assert.ok(assetExists(file), file);
+        }
+      }
+      for (const title of epilogueFrames.keys()) {
+        const file = endingArtwork(title, 'age', avatar);
+        assert.ok(assetExists(file), title + ' ' + file);
+      }
+      for (const reason of Object.keys(LIFE_ENDINGS)) {
+        const file = endingArtwork('', reason, avatar);
+        assert.equal(file, `assets/endings/comic/${reason}-${avatar}.png`);
+        assert.ok(assetExists(file),file);
+      }
+      for (const proceeds of [0, 80, 1000]) {
+        const sale = {proceeds, equityValue:1000};
+        const file = shot({sale});
+        assert.equal(file, `assets/endings/comic/${proceeds < 100 ? 'short-sale' : 'sale'}-${avatar}.png`);
+        assert.equal(endingArtwork('', 'sale', avatar, sale), file);
+        assert.ok(assetExists(file),file);
+      }
+      for (const [round,name] of Object.entries({seed:'seed',down:'down',series_a:'cash',series_b:'shareholders',series_c:'crowd'})) {
+        checkComic(shot({round,raised:10000}), name);
         assert.equal(shot({round,raised:0}), 'question');
       }
       for (const id of ['HT007','RP002']) {
         const art = phase2EventById(id).art;
         checkComic(eventArtwork(id, art, avatar), id);
-        checkComic(decisionArtwork({entry:{eventId:id}, art}, avatar), id);
+        checkComic(decisionArtwork({entry:{eventId:id}, art:eventArtwork(id, art, avatar)}, avatar), id);
       }
-      for (const round of ['family','down','seed']) assert.equal(shot({round,raised:1000}), 'question');
-      assert.equal(shot({round:'ipo',employees:3}), 'question');
+      assert.equal(shot({round:'family',raised:1000}), 'question');
+      assert.equal(shot({round:'ipo',employees:3}), `assets/endings/comic/ipo-${avatar}.png`);
       checkComic(shot({round:'ipo',employees:4}), 'team-ipo');
       checkComic(decisionArtwork({entry:{formation:{}}}, avatar), 'incorporated');
       assert.equal(decisionArtwork({art:'rejected'}, avatar), 'rejected');
@@ -75,8 +109,9 @@ function measure() {
       '無断転載の常連':'forwarded', '残ったのは予約だけ':'reservation', 'ひとり株主、最後の一票':'bootstrapped',
       '最後まで残った約束':'promise', '昔の私に稟議を却下された':'rules', '市場が小さすぎたおかげ':'rival',
     })) {
-      const file = endingArtwork(title, 'age');
-      assert.equal(file, 'assets/endings/' + name + '.png', title);
+      const file = endingArtwork(title, 'age', 'woman');
+      const paired = ['first-payment','guarantee','forwarded','bootstrapped'].includes(name);
+      assert.equal(file, 'assets/endings/' + (paired ? 'comic/' + name + '-woman' : name) + '.png', title);
       assert.ok(assetExists(file),file);
     }
     const contacts = profile(1088,'work-contact');
@@ -965,7 +1000,7 @@ function measure() {
       const won={eventId:event.id,choiceId:ch.id,eventOutcome:'win'};
       assert.equal(rewardEnding(reward,[won])[0],REWARD_ENDINGS[ch.id][0]);
       assert.equal(rewardEnding(reward,[{...won,eventOutcome:'loss'}]),null);
-      assert.ok(assetExists(endingArtwork(REWARD_ENDINGS[ch.id][0],'age')));
+      assert.ok(assetExists(endingArtwork(REWARD_ENDINGS[ch.id][0],'age','man')));
     }
     reward.company.employees=0;
     reward.phase2.history=[{eventId:'BR001',choiceId:'BR001-C02'}];

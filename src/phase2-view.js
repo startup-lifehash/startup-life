@@ -79,22 +79,17 @@ function phase2LargeMoney(amount) {
 
 function phase2Scene(artwork, founder=null) {
   const retirementArtwork = ['assets/events/LC105.png', 'assets/events/RT001.png'].includes(artwork);
-  const comic = artwork.includes('/comic/');
-  const version = comic ? 'bell63' : retirementArtwork ? 'retirement-results' : 'visual-satire';
+  const comic = artwork.includes('/comic/') || artwork.includes('/stories/');
+  const version = comic ? 'cast64' : retirementArtwork ? 'retirement-results' : 'visual-satire';
   return scene('event', `${artwork}?v=${version}`, { fallback: pointOfViewFallback, founder:comic ? null : founder });
 }
 
 // These backgrounds leave a seat for the selected founder on both sides of a tap.
 const seatedReunions = new Set(['RP003','RP004','RP005','RP009','RP010','RP012']);
 
-function eventArtwork(id, art, avatar) {
-  if (id === 'HT007' || id === 'RP002') return comicArtwork(id, avatar);
-  return art ?? `assets/events/${id}.png`;
-}
-
 function illustratedPhase2Event(event, options, { notes = '', founder = null, avatar } = {}) {
   return `<section class="panel phase2-panel illustrated-event">
-    ${phase2Scene(eventArtwork(event.id, event.art, avatar), founder)}
+    ${phase2Scene(eventArtwork(event.id, event.art, avatar, event.title), founder)}
     <div class="phase2-event-content">
       <h2 tabindex="-1">${esc(event.title)}</h2>
       <p>${esc(event.text)}</p>
@@ -190,7 +185,7 @@ function phase2EventView(s) {
 function investorMeetingView(s) {
   const event = investorEventById(s.phase2.investorMeeting.eventId);
   const options = investorMeetingChoices(s).map(choice => `<button type="button" class="phase2-choice" data-investor-choice="${esc(choice.id)}">${esc(choice.label)}</button>`).join('');
-  return illustratedPhase2Event(event, options);
+  return illustratedPhase2Event(event, options, {avatar:avatarId(s)});
 }
 
 // A result belongs to the choice that was tapped. Preserve its actual art,
@@ -199,6 +194,7 @@ const visibleDecisions = new WeakMap();
 
 function playCompanyChoice(s, id, investor) {
   const event = investor ? investorEventById(s.phase2.investorMeeting.eventId) : phase2Event(s);
+  const art = eventArtwork(event.id, event.art, avatarId(s), event.title);
   const before = s.phase2.history.length;
   if (investor) finishInvestorMeeting(s, id);
   else resolvePhase2Choice(s, id);
@@ -206,7 +202,6 @@ function playCompanyChoice(s, id, investor) {
   if (pendingInvestorMeeting(s)) return;
   const entry = s.phase2.history[before];
   const reply = investor && investorChoiceById(id);
-  const art = event.art ?? `assets/events/${event.id}.png`;
   if (entry) visibleDecisions.set(s, {art, entry});
   else if (reply?.decision === 'redirect') visibleDecisions.set(s, {art,
     title:'交渉を切り上げた', text:reply.result});
@@ -218,12 +213,16 @@ function playCompanyChoice(s, id, investor) {
 function decisionArtwork({entry, art}, avatar) {
   const c = entry?.company;
   if (entry?.formation) return comicArtwork('incorporated', avatar);
-  if (c?.round === 'ipo' && c.employees >= 4) return comicArtwork('team-ipo', avatar);
-  if (c?.raised > 0) {
-    if (c.round === 'series_a') return comicArtwork('cash', avatar);
-    if (c.round === 'series_b' || c.round === 'series_c') return comicArtwork('shareholders', avatar);
+  if (c?.round === 'ipo') {
+    return c.employees >= 4 ? comicArtwork('team-ipo', avatar) : comicArtwork('ipo', avatar, 'endings');
   }
-  return eventArtwork(entry?.eventId, art, avatar);
+  if (c?.sale) return comicArtwork(salePicture(c.sale), avatar, 'endings');
+  if (c?.closing || c?.departure) return comicArtwork(companyEndingReason(entry), avatar, 'endings');
+  if (c?.raised > 0) {
+    const picture = { seed:'seed', down:'down', series_a:'cash', series_b:'shareholders', series_c:'crowd' }[c.round];
+    if (picture) return comicArtwork(picture, avatar);
+  }
+  return art;
 }
 
 function renderCompanyResult(s, decision) {
@@ -249,13 +248,13 @@ function retirementView(s) {
   const { reason, age, company } = ending;
   const major = majorExit(s, ending);
   const [title, line] = endingCopy(s, ending, major);
-  const { label: endingLabel, art } = LIFE_ENDINGS[reason] ?? LIFE_ENDINGS.age;
+  const { label: endingLabel } = LIFE_ENDINGS[reason] ?? LIFE_ENDINGS.age;
   const label = reason === 'age' ? age + '歳の決算' : endingLabel;
   const entry = s.phase2.history.at(-1);
   const sale = reason === 'sale' ? entry?.company?.sale : null;
   const personalAssets = phase2Round(s.stats.cash - (s.stats.debt ?? 0));
-  const artwork = endingArtwork(title, art, avatarId(s));
-  const hero = artwork.includes('/comic/') ? null : founderLook(s);
+  const artwork = endingArtwork(title, reason, avatarId(s), sale);
+  const hero = artwork.includes('/comic/') || artwork.includes('/stories/') ? null : founderLook(s);
   // One company outcome and the team size. Personal net worth already includes the sale.
   const companyRows = [];
   if (sale) companyRows.push(['株式売却額', phase2LargeMoney(sale.equityValue)]);
@@ -321,7 +320,8 @@ function renderPhase2(s) {
   if (s.screen === 'phase2-result') {
     const entry = s.phase2.history.at(-1);
     const source = entry.investorChoiceId ? investorEventById(entry.investorChoiceId.slice(0,5)) : phase2EventById(entry.eventId);
-    return renderCompanyResult(s, {entry, art:source.art ?? `assets/events/${entry.eventId}.png`});
+    const art = eventArtwork(source.id ?? entry.eventId, source.art, avatarId(s), entry.eventTitle ?? source.title);
+    return renderCompanyResult(s, {entry, art});
   }
   const investorMeeting = eventScreen && pendingInvestorMeeting(s);
   const finalScreen = s.screen === 'phase2-complete' && phase2Finished(s);
