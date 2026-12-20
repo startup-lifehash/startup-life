@@ -5,29 +5,30 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=turn43">
-  <script src="src/starting-profiles.js?v=turn43"></script>
-  <script src="src/character-events.js?v=turn43"></script>
-  <script src="src/phase2-data.js?v=turn43"></script>
-  <script src="src/growth-data.js?v=turn43"></script>
-  <script src="src/outcome-data.js?v=turn43"></script>
-  <script src="src/listing-data.js?v=turn43"></script>
-  <script src="src/retirement-data.js?v=turn43"></script>
-  <script src="src/recovery-data.js?v=turn43"></script>
-  <script src="src/variety-data.js?v=turn43"></script>
-  <script src="src/hard-things-data.js?v=turn43"></script>
-  <script src="src/hard-things.js?v=turn43"></script>
-  <script src="src/career-life-data.js?v=turn43"></script>
-  <script src="src/career-life.js?v=turn43"></script>
-  <script src="src/pressure-data.js?v=turn43"></script>
-  <script src="src/scale-events.js?v=turn43"></script>
-  <script src="src/life-ending.js?v=turn43"></script>
-  <script src="src/satire-events.js?v=turn43"></script>
-  <script src="src/decisions.js?v=turn43"></script>
-  <script src="src/venture.js?v=turn43"></script>
-  <script src="src/phase2.js?v=turn43"></script>
-  <script src="src/result-view.js?v=turn43"></script>
-  <script src="src/phase2-view.js?v=turn43"></script>
+  <link rel="stylesheet" href="ui.css?v=turn44">
+  <script src="src/starting-profiles.js?v=turn44"></script>
+  <script src="src/character-events.js?v=turn44"></script>
+  <script src="src/phase2-data.js?v=turn44"></script>
+  <script src="src/growth-data.js?v=turn44"></script>
+  <script src="src/outcome-data.js?v=turn44"></script>
+  <script src="src/listing-data.js?v=turn44"></script>
+  <script src="src/retirement-data.js?v=turn44"></script>
+  <script src="src/recovery-data.js?v=turn44"></script>
+  <script src="src/variety-data.js?v=turn44"></script>
+  <script src="src/hard-things-data.js?v=turn44"></script>
+  <script src="src/hard-things.js?v=turn44"></script>
+  <script src="src/career-life-data.js?v=turn44"></script>
+  <script src="src/career-life.js?v=turn44"></script>
+  <script src="src/pressure-data.js?v=turn44"></script>
+  <script src="src/scale-events.js?v=turn44"></script>
+  <script src="src/life-ending.js?v=turn44"></script>
+  <script src="src/satire-events.js?v=turn44"></script>
+  <script src="src/decisions.js?v=turn44"></script>
+  <script src="src/venture.js?v=turn44"></script>
+  <script src="src/origins.js?v=turn44"></script>
+  <script src="src/phase2.js?v=turn44"></script>
+  <script src="src/result-view.js?v=turn44"></script>
+  <script src="src/phase2-view.js?v=turn44"></script>
 </head>
 <body>
 <div class="wrap">
@@ -90,6 +91,17 @@ function profile(seed) {
   s.home = pick(s, ['首都圏', '地方都市']);
   s.stats.cash = int(s, cashMin, cashMax);
   s.stats.debt = s.family === '経済的な余裕がある' ? 0 : pick(s, [0, 120, 240, 360]);
+  // Apply constraints after the draws so the student event stream stays independent.
+  if (s.background === 'savings') {
+    s.major = '情報・工学系';
+    s.family = '一般的な家庭';
+  } else if (s.background === 'family-home') {
+    s.family = '経済的な余裕がある';
+    s.stats.debt = 0;
+  } else {
+    s.family = '家計に余裕が少ない';
+    s.stats.debt = Math.max(120,s.stats.debt);
+  }
   // Keep the original seeded event sequence, including the eight retired profile draws.
   for (let i = 0; i < 6; i++) random(s);
   s.stats.happiness = Math.round((int(s, 55, 85) + int(s, 55, 85)) / 2);

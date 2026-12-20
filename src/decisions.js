@@ -176,7 +176,7 @@ function teamDecision(s, choice) {
   const risky = choice.id === (recruiting ? 'CO003-C01' : 'GR001-C02');
   const proof = recruiting ? s.company.retentionConfirmed : s.flags.paid_pilot ||
     s.phase2.history.some(e => e.eventId === 'CB005' && e.eventOutcome === 'win');
-  const grade = decisionGrade(s, choice.id, (risky ? 50 : 66) + (proof ? 9 : 0), risky ? 20 : 10, risky ? 15 : 7);
+  const grade = decisionGrade(s, choice.id, (risky ? 50 : 66) + (proof ? 9 : 0) + (choice.originBonus ?? 0), risky ? 20 : 10, risky ? 15 : 7);
   const [headline,result] = TEAM_RESULTS[choice.id][grade];
   return { ...choice, grade: RESULT_GRADES[grade], headline, result,
     outcome: grade < 2 ? 'win' : 'modest', revenueMultiplier: [1.72, 1, .8, .48][grade],
@@ -227,6 +227,7 @@ function contractAftermath(s, event) {
     if (history.some(e => e.eventId === 'CB005' && e.eventOutcome === 'win')) return { ...event,
       text:'親の紹介先から更新の電話。「ご家族にはもう伝えてあります」。先に契約条件を聞きたい。' };
     const first = history.find(e => e.eventId === 'FD003');
+    if (first?.origin && !history.some(e => e.eventId === 'GR001')) return originRenewal(event, first);
     if (first?.selectedLabel?.includes('受託')) return { ...event,
       text:'運転資金のために引き受けた集計業務に「毎月お願いできますか」と返信が来た。自社製品の予定表はまだ白い。' };
   }

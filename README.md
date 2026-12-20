@@ -42,8 +42,8 @@ python tests/phase1.py --url https://startup-lifehash.github.io/startup-life/
 - 勤務と安定経営のイベント、分岐、挿絵は「19. イベントの分岐と挿絵」と `src/variety-data.js`
 - 卒業後に改稿したイベントの表示文言と挿絵は「20. 卒業後の台詞と挿絵」
 
-主人公と生活背景は最初のプロフィールで抽選します。生活背景によって手元資金、勤務・事業検証を始めてからの生活費、在学中の顧客候補との接点が変わります。プロフィールの正本はDriveの「13. 初期プロフィールと生活費のバランス」、先輩創業者と投資面談の正本は「12. 主人公選択・先輩創業者と投資家のイベント」です。`src/starting-profiles.js` と `src/character-events.js` はそれぞれの実行用スナップショットです。
+主人公と生活背景は最初のプロフィールで抽選します。生活背景によって手元資金、勤務・事業検証を始めてからの生活費、在学中の顧客候補との接点が変わります。初回の法人設立と契約更新にも背景が反映されます。初期予算の正本はDriveの「13. 初期プロフィールと生活費のバランス」、背景別の設定とイベントは「44. 起業家人生｜創業者の背景と選択の回収」、先輩創業者と投資面談の正本は「12. 主人公選択・先輩創業者と投資家のイベント」です。`src/starting-profiles.js`、`src/origins.js`、 `src/character-events.js` はそれぞれの実行用スナップショットです。
 
-`node tests/satire_opening.cjs` で1,000プレイの進行と終了条件を検証します。監査・ファンド満期のブラウザ検証は `python tests/fund_exit.py`、会社の規模と決算は `python tests/milestones_scale.py` を使用します。旧仕様用の `tests/phase2.py` は現行版の判定には使用しません。
+`node tests/satire_opening.cjs` で1,000プレイの進行と終了条件を検証します。背景別の創業と持分の検証は `python tests/origins.py`、監査・ファンド満期のブラウザ検証は `python tests/fund_exit.py`、会社の規模と決算は `python tests/milestones_scale.py` を使用します。旧仕様用の `tests/phase2.py` は現行版の判定には使用しません。
 
 UI の画面幅、画像欠落、全選択肢を確認するには `python tests/visual_ui.py` を実行してください。個別イラストの制作・登録手順は [素材リスト](docs/artwork.md) にあります。

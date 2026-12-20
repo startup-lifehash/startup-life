@@ -20,7 +20,7 @@ function measure() {
   if (!reportOnly) {
     const registries = [PHASE2_DATA, GROWTH_DATA, OUTCOME_DATA, LISTING_DATA, RETIREMENT_DATA,
       RECOVERY_DATA, CAREER_LIFE_DATA, HARD_THINGS_DATA, VARIETY_DATA].map(data => data.events);
-    registries.push(FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
+    registries.push(ORIGIN_EVENTS, FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
     const ids = registries.flatMap(registry => Object.keys(registry));
     assert.equal(new Set(ids).size, ids.length);
     for (const id of ids) {
@@ -154,6 +154,20 @@ function measure() {
       assert.notEqual(ending.reason, 'age', seed);
     }
     counts.endingReason = ending.reason;
+    counts.background = s.background;
+    counts.originTurns = s.phase2.history.filter(e => e.origin).length;
+    if (!reportOnly) {
+      const extra = s.phase2.history.filter(e => ORIGIN_EVENTS[e.eventId]);
+      assert.ok(extra.length <= 1 && counts.originTurns <= 3);
+      assert.ok(s.phase2.history.every(e => !e.origin || e.origin === s.background));
+      const start = s.phase2.history.find(e => e.eventId === 'FD003');
+      if (extra[0]?.eventId === 'NW003') {
+        assert.equal(start.choiceId,'FD003-C01');
+        assert.ok(counts.seriesB);
+      }
+      if (extra[0]?.eventId === 'FA001') assert.equal(start.company.round,'family');
+      if (extra[0]?.eventId === 'TE001') assert.ok(extra[0].company.employeesBefore >= 5);
+    }
     counts.falseGuarantee = Number(endingCopy(s)[0] === '個人保証だけ現役' && !phase2GuaranteeBalance(s));
     counts.timeline = endingTimeline(s);
     counts.path = s.phase2.history.map(e => [e.eventId, e.choiceId, e.eventOutcome]);
@@ -591,6 +605,16 @@ function measure() {
       const n = set.map(r => r.totalTurns).sort((a,b) => a-b);
       return (n[Math.floor((n.length-1)/2)] + n[Math.floor(n.length/2)]) / 2;
     };
+    for (const background of Object.keys(STARTING_PROFILES.backgrounds)) {
+      const runs = allRuns.filter(r => r.background === background);
+      const exits = Object.fromEntries(['sale','ipo','bankruptcy'].map(key =>
+        [key,runs.filter(r => r.endingReason === key).length]));
+      assert.ok(Object.values(exits).every(n => n > 0),background);
+      console.log(background,runs.length,exits,'origin turns', [0,1,2,3].map(n => runs.filter(r => r.originTurns === n).length),
+        'median',medianTurns(runs));
+    }
+    console.log('Incidents',Object.fromEntries(Object.keys(ORIGIN_EVENTS).map(id =>
+      [id,allRuns.filter(r => r.path.some(([e]) => id === e)).length])));
     const overall = medianTurns(allRuns);
     const toSixty = medianTurns(allRuns.filter(run => run.endingReason === 'age'));
     console.log('Decisions including student years', {overall, toSixty});

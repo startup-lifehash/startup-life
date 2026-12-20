@@ -96,6 +96,11 @@ function founderWinCopy(s, ending) {
 }
 
 function endingCopy(s, ending = s.phase2.ending, win = founderWin(s, ending)) {
+  const callback = originEnding(s,ending);
+  if (callback) {
+    if (win) callback[1] = (ending.reason === 'ipo' ? '上場を果たした。' : '会社を売却した。') + callback[1];
+    return callback;
+  }
   if (win) return founderWinCopy(s, ending);
   const { reason, company } = ending;
   const history = s.phase2.history;
@@ -187,13 +192,13 @@ function endingTimeline(s) {
     const id = entry.eventId;
     const founding = entry === founder;
     const terminal = entry === last;
-    const important = founding || terminal || entry.company?.raised || /^CB\d/.test(id) ||
+    const important = founding || ORIGIN_EVENTS[id] || terminal || entry.company?.raised || /^CB\d/.test(id) ||
       /^(FD003|GR001|RK001|HT001|HT007|HT014|PS021|LP001|LP002|PF001|PF101|PF102)$/.test(id);
     if (!important) return null;
     const choice = recordedPhase2Choice(entry);
     const month = entry.month - (founding && !entry.formation ? entry.elapsedMonths ?? 0 : 0);
     return {
-      index, id, priority: terminal ? 6 : founding ? 5 : /^CB\d/.test(id) ? 4 : entry.company?.raised ? 3 : 2,
+      index, id, priority: terminal ? 6 : founding ? 5 : (ORIGIN_EVENTS[id] || /^CB\d/.test(id)) ? 4 : entry.company?.raised ? 3 : 2,
       age: Math.floor((phase2AgeMonths(s) - s.months + month) / 12),
       title: founding ? '法人を設立した' : entry.eventTitle ?? phase2EventById(id).title,
       choice: entry.selectedLabel ?? choice.label,

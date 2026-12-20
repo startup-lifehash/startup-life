@@ -108,7 +108,7 @@ function phase2EventView(s) {
     if (s.company && reason === '個人資金が足りません') needsPersonalFunds = true;
     const riskyFunding = !reason && riskySeedApplication(s, choice);
     if (riskyFunding) pendingOffer = true;
-    if (company?.raised && !reason) deal = company;
+    if (company?.raised && company.round !== 'family' && !reason) deal = company;
     if (company?.sale && !reason && !FUND_EXIT[event.id]) offer = company;
     const payout = FUND_EXIT[event.id] && company?.sale
       ? `<small>本人の受取 ${phase2Balance(company.sale.proceeds)}（税引前）</small>` : '';
