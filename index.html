@@ -32,8 +32,9 @@
   <script src="src/life-paths.js?v=finish56"></script>
   <script src="src/phase2.js?v=people57"></script>
   <script src="src/result-view.js?v=company55"></script>
-  <script src="src/portraits.js?v=bell63"></script>
-  <script src="src/phase2-view.js?v=bell63"></script>
+  <script src="src/illustrations.js?v=cast64"></script>
+  <script src="src/portraits.js?v=cast64"></script>
+  <script src="src/phase2-view.js?v=cast64"></script>
 </head>
 <body>
 <div class="wrap">
@@ -203,13 +204,7 @@ function scene(kind, path, { fallback = defaultArt[kind], avatar = '', founder =
 }
 
 function recruitingScene(s, event) {
-  if (event.event_id === CHARACTER_EVENTS.mentor.event.event_id) {
-    return scene('event', CHARACTER_EVENTS.mentor.art, { fallback: pointOfViewFallback });
-  }
-  if (avatarId(s) === 'woman') {
-    return scene('event', `assets/events/first-person/${event.event_id}.png`, { fallback: pointOfViewFallback });
-  }
-  return scene('event', artwork.events[event.event_id]);
+  return scene('event', studentArtwork(s, event));
 }
 
 function setArtwork() {
@@ -437,18 +432,15 @@ function renderEvent(s, employmentOnly = false) {
 function renderCareerMilestone(s) {
   const founder = s.career === 'FOUNDER';
   const artKey = founder ? (s.flags.student_leave ? 'leave' : 'founder')
-    : s.employer === 'スタートアップ' ? 'startup' : 'employment';
+    : s.employer === 'スタートアップ' ? 'startup' : 'large';
   const titles = {
     leave: '休学して起業へ', founder: '起業家への第一歩',
     startup: 'スタートアップに入社',
-    employment: '就職という選択',
+    large: '就職という選択',
   };
   const title = titles[artKey];
   const last = s.history.at(-1);
-  const art = founder ? phase2Scene(comicArtwork('incorporated', avatarId(s)))
-    : last ? recruitingScene(s, eventMap.get(last.event))
-    : avatarId(s) === 'woman' ? scene('ending', pointOfViewFallback, {fallback:pointOfViewFallback, avatar:'woman'})
-      : scene('ending', artwork.endings[artKey]);
+  const art = phase2Scene(comicArtwork(founder ? 'incorporated' : artKey, avatarId(s)));
   const description = last?.text ?? (founder ? 'ここから事業検証が始まります。' : '入社日が決まった。');
   app.innerHTML = `${hud(s)}<section class="panel event">
     ${art}

@@ -216,7 +216,9 @@ def check(page):
         }""")
         expect(page.locator(".retirement-panel")).to_be_visible()
         expect(page.get_by_role("button", name="結果をシェア")).to_be_visible()
-        expect(page.locator(".retirement-panel img")).to_have_attribute("src", f"assets/endings/{reason}.png")
+        artwork = page.evaluate("JSON.parse(document.querySelector('[data-share-image]').dataset.shareImage).artwork")
+        expect(page.locator(".retirement-panel img")).to_have_attribute("src", artwork)
+        page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth === 480")
         assert page.evaluate("state.phase2.ending.reason") == reason
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
 

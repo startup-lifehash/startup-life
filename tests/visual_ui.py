@@ -62,7 +62,7 @@ def check_screens(browser, url, width, directory):
             "buttons => buttons.map(button => getComputedStyle(button).backgroundColor)"
         ))) == 1
         event_image = page.locator(".event-scene img")
-        expect(event_image).to_have_attribute("src", "assets/events/ST001.png")
+        expect(event_image).to_have_attribute("src", f"assets/events/comic/ST001-{game_state(page)['avatar']}.png")
         page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
         check_layout(page)
         screenshot(page, directory, width, "event")
@@ -72,7 +72,7 @@ def check_screens(browser, url, width, directory):
         expect(button(page, "次へ")).to_have_count(1)
         check_layout(page)
         screenshot(page, directory, width, "turn-result")
-        expect(event_image).to_have_attribute("src", "assets/events/ST001.png")
+        expect(event_image).to_have_attribute("src", f"assets/events/comic/ST001-{game_state(page)['avatar']}.png")
         button(page, "次へ").click()
         for _ in range(9):
             options.first.click()
@@ -234,7 +234,7 @@ def check_avatar_art(browser, url, directory):
 
         button(page, "この人物で始める").click()
         image = page.locator(".event-scene img")
-        expect(image).to_have_attribute("src", "assets/events/first-person/ST001.png")
+        expect(image).to_have_attribute("src", "assets/events/comic/ST001-woman.png")
         page.locator('[data-choice="ST001-C03"]').click()
         button(page, "次へ").click()
         expect(image).to_have_attribute("src", "assets/events/ST011.png")
@@ -243,12 +243,13 @@ def check_avatar_art(browser, url, directory):
         page.locator('[data-choice="ST011-C01"]').click()
         button(page, "次へ").click()
         assert game_state(page)["pending"] == "ST007"
-        expect(image).to_have_attribute("src", "assets/events/first-person/ST007.png")
+        expect(image).to_have_attribute("src", "assets/events/comic/ST007-woman.png")
         expect(page.locator(".milestone-context")).to_contain_text("先輩創業者が紹介")
         for index in range(1, 11):
             event = f"ST{index:03}"
             page.evaluate("""event => { state.screen = 'event'; state.pending = event; render(); }""", event)
-            expect(image).to_have_attribute("src", f"assets/events/first-person/{event}.png")
+            subject = {"ST002": "campus/cards", "ST005": "campus/golf"}.get(event, f"comic/{event}-woman")
+            expect(image).to_have_attribute("src", f"assets/events/{subject}.png")
             page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
         print("OK 男女と生活背景の6通りの組み合わせ、人物ごとの引き直し、女性主人公の絵と先輩の紹介")
     finally:
@@ -270,8 +271,7 @@ def check_event_artwork(browser, url, directory):
             for _ in range(10):
                 current = game_state(page)
                 event_id = current["pending"]
-                perspective = "first-person/" if current["avatar"] == "woman" and event_id != "ST011" else ""
-                source = f"assets/events/{perspective}{event_id}.png"
+                source = page.evaluate("studentArtwork(state, campusScene(state, eventMap.get(state.pending)))")
                 expect(image).to_have_attribute("src", source)
                 page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
                 check_layout(page)
@@ -307,8 +307,11 @@ def check_event_artwork(browser, url, directory):
                     assert game_state(page) == after
                     expect(brief).to_be_visible()
                     screenshot(page, directory, 390, "brief-result")
-                if after["career"] == "FOUNDER":
-                    expect(image).to_have_attribute("src", f"assets/events/comic/incorporated-{after['avatar']}.png?v=bell63")
+                if after["career"] != "STUDENT":
+                    name = "startup" if after.get("employer") == "スタートアップ" else "large"
+                    if after["career"] == "FOUNDER":
+                        name = "incorporated"
+                    expect(image).to_have_attribute("src", f"assets/events/comic/{name}-{after['avatar']}.png?v=cast64")
                     expect(page.locator(".event-scene .founder-portrait")).to_have_count(0)
                 else:
                     expect(image).to_have_attribute("src", source)
@@ -393,7 +396,7 @@ def check_missing_art(browser, url):
         page = browser.new_page()
         try:
             page.add_init_script("crypto.getRandomValues = x => { x[0] = 2; return x; };")
-            page.route("**/assets/events/ST001.png", lambda route: route.abort())
+            page.route("**/assets/events/comic/ST001-*.png", lambda route: route.abort())
             if missing_fallback:
                 page.route("**/assets/placeholders/career-desk.png", lambda route: route.abort())
             page.goto(url)

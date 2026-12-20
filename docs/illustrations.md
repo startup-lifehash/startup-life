@@ -1,0 +1,202 @@
+# 起業家人生　学生時代から人生の決算まで
+
+配信用はすべて480×224のPNG。主な表示箇所を掲載。ファイル名から画像を開ける。設立やシリーズA・B、上場の鐘などの連作は[夕暮れのドット絵](dusk-art.md)を参照。
+
+- 背景によって出来事が変わる場面は、同じIDでも本文に合わせて絵を変える。通常の選択ではタップ後も同じ絵を使う。
+- 資金調達、売却、廃業などの成立後に結果の絵を出す。売却は本人の取り分がゼロか売値の1割未満なら、買い手に会社が渡る場面を使う。
+- 結末は見出しに対応する絵を優先し、専用の場面がない場合は8種類の終了理由に合わせる。共有画像にも同じ絵を使う。
+- 猫の出番は設立時の肉球印や退職から再会までの連作、社長の椅子を引き継ぐオチなど。深刻な場面で笑いを足すためには使わない。
+
+対応関係は [illustrations.js](../src/illustrations.js) と [phase2-view.js](../src/phase2-view.js) に集約。見出しや選択前のタイトルを変えるときは対応する項目も確認する。
+
+## 学生時代の生活背景
+
+| 主な場面 | 画像 |
+| --- | --- |
+| ST007　大学のOGから初注文？ | [alumna.png](../assets/events/campus/alumna.png) |
+| ST002　父が勝手に名刺を配った | [cards.png](../assets/events/campus/cards.png) |
+| ST002　学祭のアプリに投資家が来た | [festival.png](../assets/events/campus/festival.png) |
+| ST005　父の知人の会社でインターン？ | [golf.png](../assets/events/campus/golf.png) |
+| ST002　就活仲間が投資家を紹介 | [intro.png](../assets/events/campus/intro.png) |
+| ST007　研究室で試作品が大流行 | [lab.png](../assets/events/campus/lab.png) |
+| ST005　バイト先の社長からスカウト | [shift.png](../assets/events/campus/shift.png) |
+| ST005　初日から開発責任者？ | [team.png](../assets/events/campus/team.png) |
+
+## 主人公が登場する場面
+
+| 主な場面 | 画像 |
+| --- | --- |
+| BR001　寝ている間に売れていた | [BR001-man.png](../assets/events/comic/BR001-man.png) ・ [BR001-woman.png](../assets/events/comic/BR001-woman.png) |
+| BR003　金曜を休みにしてみる？ | [BR003-man.png](../assets/events/comic/BR003-man.png) ・ [BR003-woman.png](../assets/events/comic/BR003-woman.png) |
+| CO001　次は、どこにお金を使う？ | [CO001-man.png](../assets/events/comic/CO001-man.png) ・ [CO001-woman.png](../assets/events/comic/CO001-woman.png) |
+| EX001　同業から買収提案が来た | [EX001-man.png](../assets/events/comic/EX001-man.png) ・ [EX001-woman.png](../assets/events/comic/EX001-woman.png) |
+| FS014　法人カード、限度額です | [FS014-man.png](../assets/events/comic/FS014-man.png) ・ [FS014-woman.png](../assets/events/comic/FS014-woman.png) |
+| GR004　大口客が専用機能を求めてきた | [GR004-man.png](../assets/events/comic/GR004-man.png) ・ [GR004-woman.png](../assets/events/comic/GR004-woman.png) |
+| LC104　飲み会の日程、私だけ全滅 | [LC104-man.png](../assets/events/comic/LC104-man.png) ・ [LC104-woman.png](../assets/events/comic/LC104-woman.png) |
+| LF002　休日も電話が鳴る | [LF002-man.png](../assets/events/comic/LF002-man.png) ・ [LF002-woman.png](../assets/events/comic/LF002-woman.png) |
+| LG003　締切10分前、データがない | [LG003-man.png](../assets/events/comic/LG003-man.png) ・ [LG003-woman.png](../assets/events/comic/LG003-woman.png) |
+| LG004　上司「退勤を押して残って」 | [LG004-man.png](../assets/events/comic/LG004-man.png) ・ [LG004-woman.png](../assets/events/comic/LG004-woman.png) |
+| OP001　今年も「今回限り」の値引き？ | [OP001-man.png](../assets/events/comic/OP001-man.png) ・ [OP001-woman.png](../assets/events/comic/OP001-woman.png) |
+| OP002　契約書に勝手に24時間対応 | [OP002-man.png](../assets/events/comic/OP002-man.png) ・ [OP002-woman.png](../assets/events/comic/OP002-woman.png) |
+| OP006　新機能の要望は「元に戻して」 | [OP006-man.png](../assets/events/comic/OP006-man.png) ・ [OP006-woman.png](../assets/events/comic/OP006-woman.png) |
+| OP007　納品前に無料で使いたい | [OP007-man.png](../assets/events/comic/OP007-man.png) ・ [OP007-woman.png](../assets/events/comic/OP007-woman.png) |
+| PF001　保守の仕事で生活費を補う？ | [PF001-man.png](../assets/events/comic/PF001-man.png) ・ [PF001-woman.png](../assets/events/comic/PF001-woman.png) |
+| PL002　「一緒に住まない？」 | [PL002-man.png](../assets/events/comic/PL002-man.png) ・ [PL002-woman.png](../assets/events/comic/PL002-woman.png) |
+| ST001　就活解禁 | [ST001-man.png](../assets/events/comic/ST001-man.png) ・ [ST001-woman.png](../assets/events/comic/ST001-woman.png) |
+| ST003　友人「株は半分ずつで」 | [ST003-man.png](../assets/events/comic/ST003-man.png) ・ [ST003-woman.png](../assets/events/comic/ST003-woman.png) |
+| ST004　決勝と商談が同じ時刻に | [ST004-man.png](../assets/events/comic/ST004-man.png) ・ [ST004-woman.png](../assets/events/comic/ST004-woman.png) |
+| ST006　親との進路相談 | [ST006-man.png](../assets/events/comic/ST006-man.png) ・ [ST006-woman.png](../assets/events/comic/ST006-woman.png) |
+| ST007　試作品に値段をつける日 | [ST007-man.png](../assets/events/comic/ST007-man.png) ・ [ST007-woman.png](../assets/events/comic/ST007-woman.png) |
+| ST008　相棒に大手の内定が出た | [ST008-man.png](../assets/events/comic/ST008-man.png) ・ [ST008-woman.png](../assets/events/comic/ST008-woman.png) |
+| ST009　卒業後の進路 | [ST009-man.png](../assets/events/comic/ST009-man.png) ・ [ST009-woman.png](../assets/events/comic/ST009-woman.png) |
+| ST010　就職する？ 契約を続ける？ | [ST010-man.png](../assets/events/comic/ST010-man.png) ・ [ST010-woman.png](../assets/events/comic/ST010-woman.png) |
+| VC001　投資家「株を2割ください」 | [VC001-man.png](../assets/events/comic/VC001-man.png) ・ [VC001-woman.png](../assets/events/comic/VC001-woman.png) |
+| WK003　給料日の夜、独立を考える | [WK003-man.png](../assets/events/comic/WK003-man.png) ・ [WK003-woman.png](../assets/events/comic/WK003-woman.png) |
+| WK006　次は、自分の事業を始める | [WK006-man.png](../assets/events/comic/WK006-man.png) ・ [WK006-woman.png](../assets/events/comic/WK006-woman.png) |
+| WV001　私の提案書が課長名義に | [WV001-man.png](../assets/events/comic/WV001-man.png) ・ [WV001-woman.png](../assets/events/comic/WV001-woman.png) |
+| シリーズC | [crowd-man.png](../assets/events/comic/crowd-man.png) ・ [crowd-woman.png](../assets/events/comic/crowd-woman.png) |
+| 前回より低い評価額での調達 | [down-man.png](../assets/events/comic/down-man.png) ・ [down-woman.png](../assets/events/comic/down-woman.png) |
+| FD003　父から出資の申し出 | [family-man.png](../assets/events/comic/family-man.png) ・ [family-woman.png](../assets/events/comic/family-woman.png) |
+| 大手・外資への就職 | [large-man.png](../assets/events/comic/large-man.png) ・ [large-woman.png](../assets/events/comic/large-woman.png) |
+| LY006　前職の株を売却できる | [paid-man.png](../assets/events/comic/paid-man.png) ・ [paid-woman.png](../assets/events/comic/paid-woman.png) |
+| FD003　二人で創業、営業はどっち？ | [partners-start-man.png](../assets/events/comic/partners-start-man.png) ・ [partners-start-woman.png](../assets/events/comic/partners-start-woman.png) |
+| シード調達 | [seed-man.png](../assets/events/comic/seed-man.png) ・ [seed-woman.png](../assets/events/comic/seed-woman.png) |
+| FD003　開発も営業も私一人 | [solo-man.png](../assets/events/comic/solo-man.png) ・ [solo-woman.png](../assets/events/comic/solo-woman.png) |
+| スタートアップに入社 | [startup-man.png](../assets/events/comic/startup-man.png) ・ [startup-woman.png](../assets/events/comic/startup-woman.png) |
+
+## 会社や周囲の人たち
+
+| 主な場面 | 画像 |
+| --- | --- |
+| BR002　友人が履歴書を持ってきた | [BR002.png](../assets/events/stories/BR002.png) |
+| CB001　共同創業者と営業の主導権争い | [CB001.png](../assets/events/stories/CB001.png) |
+| CB003　社員が無料修正に値段をつけた | [CB003.png](../assets/events/stories/CB003.png) |
+| CO004　投資面談の帰り際 | [CO004.png](../assets/events/stories/CO004.png) |
+| CO005　満額出します。半分は来年 | [CO005.png](../assets/events/stories/CO005.png) |
+| CO006　投資家三社とも他社待ち | [CO006.png](../assets/events/stories/CO006.png) |
+| CO007　出資条件は独占販売権 | [CO007.png](../assets/events/stories/CO007.png) |
+| CO008　契約書、昨日の版と違います | [CO008.png](../assets/events/stories/CO008.png) |
+| FS001　母校から起業の講義を頼まれた | [FS001.png](../assets/events/stories/FS001.png) |
+| FS006　調達を知った父が寿司を予約 | [FS006.png](../assets/events/stories/FS006.png) |
+| FS007　社長が休むと仕事が早い | [FS007.png](../assets/events/stories/FS007.png) |
+| FS008　社員の口コミで応募が来た | [FS008.png](../assets/events/stories/FS008.png) |
+| FS015　大家から家賃四割増しの通知 | [FS015.png](../assets/events/stories/FS015.png) |
+| FS016　会社のサイトが消えそう | [FS016.png](../assets/events/stories/FS016.png) |
+| FS017　増資直前に株主が音信不通 | [FS017.png](../assets/events/stories/FS017.png) |
+| FS019　三人の退職理由は営業トップ | [FS019.png](../assets/events/stories/FS019.png) |
+| FS022　私抜きで私の報酬を相談中 | [FS022.png](../assets/events/stories/FS022.png) |
+| FS027　黒字になったら銀行が来た | [FS027.png](../assets/events/stories/FS027.png) |
+| FS028　会社の口コミが星1.8 | [FS028.png](../assets/events/stories/FS028.png) |
+| FS030　社長の給料が社内最下位 | [FS030.png](../assets/events/stories/FS030.png) |
+| GB001　競合が値上げ、うちに客が殺到 | [GB001.png](../assets/events/stories/GB001.png) |
+| GB003　業界誌がうちの製品を紹介 | [GB003.png](../assets/events/stories/GB003.png) |
+| GR001　追加の要望は三つ。予算は一つ | [GR001.png](../assets/events/stories/GR001.png) |
+| GX001　全国展開で何人雇う？ | [GX001.png](../assets/events/stories/GX001.png) |
+| GX002　シリーズCの条件は海外売上 | [GX002.png](../assets/events/stories/GX002.png) |
+| HT001　送別会の翌朝、最大顧客が解約 | [HT001.png](../assets/events/stories/HT001.png) |
+| HT002　創業時のCTOが一億円を請求 | [HT002.png](../assets/events/stories/HT002.png) |
+| HT003　共同創業者が買い手と密約 | [HT003.png](../assets/events/stories/HT003.png) |
+| HT004　救済出資の条件は社長退任 | [HT004.png](../assets/events/stories/HT004.png) |
+| HT005　振込日に発覚、投資担当が退職 | [HT005.png](../assets/events/stories/HT005.png) |
+| HT006　会社を売ったら、私にいくら？ | [HT006.png](../assets/events/stories/HT006.png) |
+| HT008　受注前の案件がもう売上に | [HT008.png](../assets/events/stories/HT008.png) |
+| HT009　人事がハラスメント相談を放置 | [HT009.png](../assets/events/stories/HT009.png) |
+| HT010　大口客が技術者を引き抜きに | [HT010.png](../assets/events/stories/HT010.png) |
+| HT011　うちの提案書で競合も入札 | [HT011.png](../assets/events/stories/HT011.png) |
+| HT012　損害賠償請求額、3億円 | [HT012.png](../assets/events/stories/HT012.png) |
+| HT013　うちの大株主が競合にも出資 | [HT013.png](../assets/events/stories/HT013.png) |
+| HT014　銀行が社長の個人保証を要求 | [HT014.png](../assets/events/stories/HT014.png) |
+| HT015　社員「約束の株はまだ？」 | [HT015.png](../assets/events/stories/HT015.png) |
+| HT016　記者の電話で知る情報漏えい | [HT016.png](../assets/events/stories/HT016.png) |
+| HT017　自動化の裏で毎朝三人が手作業 | [HT017.png](../assets/events/stories/HT017.png) |
+| LG002　朝礼でミスを一人ずつ報告 | [LG002.png](../assets/events/stories/LG002.png) |
+| LG007　社長賞は出た。予算はゼロ | [LG007.png](../assets/events/stories/LG007.png) |
+| LY013　社員が作った新作が大ヒット | [LY013.png](../assets/events/stories/LY013.png) |
+| MA001　競合の事業、買いませんか？ | [MA001.png](../assets/events/stories/MA001.png) |
+| OP003　無料の移行作業 | [OP003.png](../assets/events/stories/OP003.png) |
+| OP008　導入事例の社名は非公開 | [OP008.png](../assets/events/stories/OP008.png) |
+| OR001　会議で会議を減らす | [OR001.png](../assets/events/stories/OR001.png) |
+| PL004　将来の話、また延期する？ | [PL004.png](../assets/events/stories/PL004.png) |
+| PL008　再検査の封筒が二通 | [PL008.png](../assets/events/stories/PL008.png) |
+| PL009　運動会と大事な商談が重なった | [PL009.png](../assets/events/stories/PL009.png) |
+| PL010　今週三度目の夕食の予定変更 | [PL010.png](../assets/events/stories/PL010.png) |
+| PL011　親の通院と定例会が重なった | [PL011.png](../assets/events/stories/PL011.png) |
+| PS001　試作コードが別案件に使われた | [PS001.png](../assets/events/stories/PS001.png) |
+| PS002　担当者の異動で入金が止まった | [PS002.png](../assets/events/stories/PS002.png) |
+| PS004　前払いしたら外注先が音信不通 | [PS004.png](../assets/events/stories/PS004.png) |
+| PS005　紹介メールの宛先に競合三社 | [PS005.png](../assets/events/stories/PS005.png) |
+| PS006　利用者が増えるほど赤字に？ | [PS006.png](../assets/events/stories/PS006.png) |
+| PS007　休日対応なのに土曜は無人 | [PS007.png](../assets/events/stories/PS007.png) |
+| PS008　初の人事評価に全員が異議 | [PS008.png](../assets/events/stories/PS008.png) |
+| PS010　採用手数料の返金は今日まで | [PS010.png](../assets/events/stories/PS010.png) |
+| PS011　新入社員の給与が全員に届いた | [PS011.png](../assets/events/stories/PS011.png) |
+| PS012　今週の締切、全部が最優先 | [PS012.png](../assets/events/stories/PS012.png) |
+| PS013　たらい回しも「解決」に集計 | [PS013.png](../assets/events/stories/PS013.png) |
+| PS014　社員がパワハラを労基署に相談 | [PS014.png](../assets/events/stories/PS014.png) |
+| PS015　営業トップの案件で返品が続く | [PS015.png](../assets/events/stories/PS015.png) |
+| PS016　部下が連名で上司の交代を要求 | [PS016.png](../assets/events/stories/PS016.png) |
+| PS017　新人研修の時間がない | [PS017.png](../assets/events/stories/PS017.png) |
+| PS018　匿名なのに部署名が丸見え | [PS018.png](../assets/events/stories/PS018.png) |
+| PS019　承認依頼が前任者に届き続ける | [PS019.png](../assets/events/stories/PS019.png) |
+| PS020　同じ契約で予算を二重に計上 | [PS020.png](../assets/events/stories/PS020.png) |
+| PS021　幹部が部下ごと転職 | [PS021.png](../assets/events/stories/PS021.png) |
+| PS022　社内資料を持つ記者から質問状 | [PS022.png](../assets/events/stories/PS022.png) |
+| PS023　閉鎖候補の拠点に内定者 | [PS023.png](../assets/events/stories/PS023.png) |
+| PS024　帳簿にない支払いが発覚 | [PS024.png](../assets/events/stories/PS024.png) |
+| PS025　取締役会で私がクビに？ | [PS025.png](../assets/events/stories/PS025.png) |
+| PS028　担当の監査法人が辞任 | [PS028.png](../assets/events/stories/PS028.png) |
+| PS032　食卓が会社の机になった | [PS032.png](../assets/events/stories/PS032.png) |
+| SA017　子どもの作文で私はずっと仕事 | [SA017.png](../assets/events/stories/SA017.png) |
+| SU005　月曜の全社会議で製品が終了 | [SU005.png](../assets/events/stories/SU005.png) |
+| SU011　給料日に社長が消えた | [SU011.png](../assets/events/stories/SU011.png) |
+| WV003　売れてないのに売上計上 | [WV003.png](../assets/events/stories/WV003.png) |
+| FS004　失敗談に出版のオファー | [book.png](../assets/events/stories/book.png) |
+| GR003　支店同士で値下げ合戦 | [branches.png](../assets/events/stories/branches.png) |
+| 留守番の引き継ぎ | [chair.png](../assets/events/stories/chair.png) |
+| 元相棒、現ライバル | [competitor.png](../assets/events/stories/competitor.png) |
+| 最後まで離れなかった一社 | [copier.png](../assets/events/stories/copier.png) |
+| 最後の自動引き落とし | [debit.png](../assets/events/stories/debit.png) |
+| GR003　大手の条件は専任担当 | [dedicated.png](../assets/events/stories/dedicated.png) |
+| 給料日が楽しみな社長 | [dinner.png](../assets/events/stories/dinner.png) |
+| CO003　投資家から幹部候補が来た | [executive.png](../assets/events/stories/executive.png) |
+| GR003　3億円で採用を増やす？ | [expansion.png](../assets/events/stories/expansion.png) |
+| 退職届の続き | [flowers.png](../assets/events/stories/flowers.png) |
+| 古巣の支払日 | [framed.png](../assets/events/stories/framed.png) |
+| GR002　自動販売の裏で電話が鳴る | [hotline.png](../assets/events/stories/hotline.png) |
+| FD003　友人「客を三社紹介するよ」 | [introductions.png](../assets/events/stories/introductions.png) |
+| CO003　競合のチームが転職希望 | [lateral.png](../assets/events/stories/lateral.png) |
+| 卒業してから必修科目 | [lecture.png](../assets/events/stories/lecture.png) |
+| FA003　母が私の役員報酬をチェック | [ledger.png](../assets/events/stories/ledger.png) |
+| RE001　もう一度、会社を作る？ | [notary.png](../assets/events/stories/notary.png) |
+| LY010　父が取締役を辞めたい | [parents.png](../assets/events/stories/parents.png) |
+| LY011　共同創業者が半年休めと言う | [partners.png](../assets/events/stories/partners.png) |
+| OR002　取引先がうちの製品を改名 | [rebrand.png](../assets/events/stories/rebrand.png) |
+| PL003　同窓会の会費、社長は倍？ | [receipt.png](../assets/events/stories/receipt.png) |
+| GR003　新入社員が全員「一人目」 | [rookies.png](../assets/events/stories/rookies.png) |
+| GR003　海外拠点の朝礼は深夜2時 | [timezone.png](../assets/events/stories/timezone.png) |
+| LY014　ついに一カ月休める | [trip.png](../assets/events/stories/trip.png) |
+| ご祝儀の回収率 | [wedding.png](../assets/events/stories/wedding.png) |
+
+## 結末とその後
+
+| 主な場面 | 画像 |
+| --- | --- |
+| 経営継続 | [age-man.png](../assets/endings/comic/age-man.png) ・ [age-woman.png](../assets/endings/comic/age-woman.png) |
+| 法人倒産 | [bankruptcy-man.png](../assets/endings/comic/bankruptcy-man.png) ・ [bankruptcy-woman.png](../assets/endings/comic/bankruptcy-woman.png) |
+| ひとり株主、最後の一票 | [bootstrapped-man.png](../assets/endings/comic/bootstrapped-man.png) ・ [bootstrapped-woman.png](../assets/endings/comic/bootstrapped-woman.png) |
+| 事業清算 | [closure-man.png](../assets/endings/comic/closure-man.png) ・ [closure-woman.png](../assets/endings/comic/closure-woman.png) |
+| 退職届の裏に入社日 | [confess-man.png](../assets/endings/comic/confess-man.png) ・ [confess-woman.png](../assets/endings/comic/confess-woman.png) |
+| LF002　朝六時の父と「一代で築いた会社」 | [dad-call-man.png](../assets/endings/comic/dad-call-man.png) ・ [dad-call-woman.png](../assets/endings/comic/dad-call-woman.png) |
+| 代表退任 | [departure-man.png](../assets/endings/comic/departure-man.png) ・ [departure-woman.png](../assets/endings/comic/departure-woman.png) |
+| 売った翌日に初課金 | [first-payment-man.png](../assets/endings/comic/first-payment-man.png) ・ [first-payment-woman.png](../assets/endings/comic/first-payment-woman.png) |
+| 無断転載の常連 | [forwarded-man.png](../assets/endings/comic/forwarded-man.png) ・ [forwarded-woman.png](../assets/endings/comic/forwarded-woman.png) |
+| 個人保証だけ現役 | [guarantee-man.png](../assets/endings/comic/guarantee-man.png) ・ [guarantee-woman.png](../assets/endings/comic/guarantee-woman.png) |
+| 株式上場 | [ipo-man.png](../assets/endings/comic/ipo-man.png) ・ [ipo-woman.png](../assets/endings/comic/ipo-woman.png) |
+| 元社長のパスワード | [locked-man.png](../assets/endings/comic/locked-man.png) ・ [locked-woman.png](../assets/endings/comic/locked-woman.png) |
+| 経営権喪失 | [oust-man.png](../assets/endings/comic/oust-man.png) ・ [oust-woman.png](../assets/endings/comic/oust-woman.png) |
+| 二人で頼んだ一番高いコース | [receipt-man.png](../assets/endings/comic/receipt-man.png) ・ [receipt-woman.png](../assets/endings/comic/receipt-woman.png) |
+| 会社売却 | [sale-man.png](../assets/endings/comic/sale-man.png) ・ [sale-woman.png](../assets/endings/comic/sale-woman.png) |
+| 会社売却で取り分がわずか、またはゼロ | [short-sale-man.png](../assets/endings/comic/short-sale-man.png) ・ [short-sale-woman.png](../assets/endings/comic/short-sale-woman.png) |
+| 最後まで会計係 | [split-man.png](../assets/endings/comic/split-man.png) ・ [split-woman.png](../assets/endings/comic/split-woman.png) |
+| 旅の合間に社長業 | [vacation-man.png](../assets/endings/comic/vacation-man.png) ・ [vacation-woman.png](../assets/endings/comic/vacation-woman.png) |
+| 自主廃業 | [voluntary-man.png](../assets/endings/comic/voluntary-man.png) ・ [voluntary-woman.png](../assets/endings/comic/voluntary-woman.png) |

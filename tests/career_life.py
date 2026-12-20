@@ -116,7 +116,7 @@ def check(page):
           render();
           const event = phase2Event(s);
           if (event.group !== group) throw Error('Workplace event missing');
-          return [event.id, event.art ?? `assets/events/${event.id}.png`];
+          return [event.id, eventArtwork(event.id, event.art, avatarId(state), event.title)];
         }""", [group, employer])
         expect(page.get_by_text("個人の純資産", exact=True)).to_be_visible()
         expect(page.get_by_text("幸福度", exact=True)).to_be_visible()

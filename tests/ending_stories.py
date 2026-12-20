@@ -114,16 +114,22 @@ def check(page, width):
         expect(page.locator(".ending-scene img")).to_have_attribute("src", card["artwork"])
         assert len(card['values']) == 4 and card['label'] == '会社売却'
         portrait = page.locator('.retirement-panel .founder-portrait')
-        assert json.loads(portrait.get_attribute('data-founder')) == card['hero']
-        page.wait_for_function('''() => {
-          const canvas = document.querySelector('.retirement-panel .founder-portrait');
-          return canvas.width >= canvas.clientWidth && canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some(v=>v);
-        }''')
+        if card['hero']:
+            assert json.loads(portrait.get_attribute('data-founder')) == card['hero']
+            page.wait_for_function('''() => {
+              const canvas = document.querySelector('.retirement-panel .founder-portrait');
+              return canvas.width >= canvas.clientWidth && canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some(v=>v);
+            }''')
+        else:
+            expect(portrait).to_have_count(0)
+            assert '/comic/' in card['artwork'] or '/stories/' in card['artwork']
+            page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth === 480")
         shared = page.locator('[data-share-result]').get_attribute('data-share-result')
         summary = page.locator('.ending-title').inner_text() + page.locator('.ending-line').inner_text()
         assert all(word not in summary + shared + card['label'] for word in ['成功', '失敗', '調達総額'])
         if event == 'EX001':
-            assert card['artwork'] == 'assets/endings/bootstrapped.png'
+            avatar = page.evaluate("avatarId(state)")
+            assert card['artwork'] == f'assets/endings/comic/bootstrapped-{avatar}.png'
             expect(page.locator('.ending-title')).to_have_text('ひとり株主、最後の一票')
             assert card['title'] == 'ひとり株主、最後の一票' and card['title'] in shared
             assert '満場一致' in card['line'] and '3億円' in card['line']
