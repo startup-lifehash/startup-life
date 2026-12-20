@@ -124,7 +124,11 @@ function companyResult(s, entry) {
     facts.push(label + phase2Delta(-company.auditCost));
   }
   if (company?.loan) facts.push('借入 ' + phase2Delta(company.loan));
-  if (company?.sale) facts.push('本人の受取 ' + phase2LargeMoney(company.sale.proceeds) + '（税引前）');
+  if (company?.sale) {
+    const {originalProceeds, proceeds} = company.sale;
+    const before = originalProceeds == null ? '' : phase2LargeMoney(originalProceeds) + ' → ';
+    facts.push('本人の受取 ' + before + phase2LargeMoney(proceeds) + '（税引前）');
+  }
   if (company?.closing) facts.push('本人への分配 ' + phase2LargeMoney(company.founderPayout ?? 0));
   if (!company && entry.personal?.salary) facts.push('手元資金 ' + phase2Delta(phase2Round(entry.personal.after - entry.personal.before)));
   if (entry.eventId === 'PF001') facts.push('生活費を精算');
@@ -145,7 +149,14 @@ function companyResult(s, entry) {
   const period = entry.elapsedMonths === 0 && !skipped ? '同日' : phase2Duration((entry.elapsedMonths ?? 1) + skipped) + '経過' +
     (skipped ? '（通常営業' + phase2Duration(skipped) + 'を含む）' : '');
   const milestone = phase2Milestone(entry);
-  let title = entry.headline ?? (milestone || decisionHeadline(entry, choice));
+  const negotiation = {
+    saleDeal: '売却成立、投資家が譲歩',
+    saleBreakup: '売れたけど、サービスは吸収',
+    sale: '売却成立、サービスは存続',
+    loseOffer: '交渉決裂、売却は白紙',
+  };
+  const dealTitle = entry.eventId === 'HT006' && negotiation[entry.hardThingEffect];
+  let title = entry.headline ?? (dealTitle || milestone || decisionHeadline(entry, choice));
   let text = choice.result;
   if (!title) {
     // Surface the outcome rather than repeating the previous question.
@@ -153,9 +164,9 @@ function companyResult(s, entry) {
     if (sentence) [, title, text] = sentence;
     else title = entry.eventTitle ?? phase2EventById(entry.eventId).title;
   }
-  const reason = companyEndingReason(entry);
-  const grade = entry.grade ?? (['bankruptcy','oust'].includes(reason) ? 'crisis'
-    : ['sale','ipo'].includes(reason) ? 'breakthrough' : entry.eventOutcome);
-  return turnResult({ title, text, detail:resultFacts(facts), period, grade, milestone,
-    action:phase2Finished(s) ? '結末を見る' : '先へ進む' });
+  // End the story with the transaction and its consequences, without grading the life.
+  const finished = phase2Finished(s);
+  const grade = finished ? null : entry.grade ?? entry.eventOutcome;
+  return turnResult({ title, text, detail:resultFacts(facts), period, grade, milestone:milestone || finished,
+    action:finished ? '結末を見る' : '先へ進む' });
 }

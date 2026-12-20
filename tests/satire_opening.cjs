@@ -185,7 +185,9 @@ function measure() {
         assert.equal(last.company.founderPayout, 0);
         assert.equal(last.personal.distribution, 0);
       }
-      if (ending.company.employees === 0) assert.ok(!endingCopy(s)[1].includes('全員のカレンダー'));
+      const copy = endingCopy(s);
+      assert.ok(copy.every(line => line && !/成功|失敗|undefined|NaN/.test(line)), copy.join(' '));
+      if (ending.company.employees === 0) assert.ok(!copy[1].includes('全員のカレンダー'));
       let automatic = 0;
       for (const e of s.phase2.history) {
         if (e.grade) {

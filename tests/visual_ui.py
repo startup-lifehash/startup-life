@@ -45,8 +45,10 @@ def check_screens(browser, url, width, directory):
         assert page.locator(".wrap").bounding_box()["width"] <= 540
         screenshot(page, directory, width, "title")
         button(page, "はじめる").click()
-        expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
+        expect(page.get_by_role("region", name="主人公の選択")).to_be_visible()
         check_layout(page)
+        expect(page.locator(".profile-card")).to_be_focused()
+        expect(page.get_by_text("あなたのプロフィール")).to_have_count(0)
         screenshot(page, directory, width, "character-profile")
         button(page, "この人物で始める").click()
         options = page.locator("[data-choice]")

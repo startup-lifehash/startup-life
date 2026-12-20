@@ -222,7 +222,7 @@ def check(page):
     page.evaluate("Object.defineProperty(navigator, 'share', { value: undefined })")
     page.get_by_role("button", name="結果をシェア").click()
     expect(page.get_by_role("status")).to_contain_text("結果をコピーしました")
-    assert "議事録で知った退任" in page.evaluate("navigator.clipboard.readText()")
+    assert "事業計画は承認、社長は解任" in page.evaluate("navigator.clipboard.readText()")
     card = page.locator("[data-share-image]")
     expect(card).to_be_visible()
     with page.expect_download() as result_image:
@@ -234,7 +234,7 @@ def check(page):
     assert int.from_bytes(raw[20:24], "big") == 990
     expect(page.get_by_role("status")).to_contain_text("結果画像をダウンロード")
     page.get_by_role("button", name="もう一度起業する").click()
-    expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
+    expect(page.get_by_role("region", name="主人公の選択")).to_be_visible()
 
     assert page.evaluate("""() => {
         const s = founderFixture();

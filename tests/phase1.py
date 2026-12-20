@@ -86,7 +86,7 @@ def play(browser, url, seed, plan, ending, *, mobile=False):
             page.keyboard.press("Tab")
             expect(start).to_be_focused()
             page.keyboard.press("Enter")
-        expect(page.get_by_role("heading", name="あなたのプロフィール")).to_be_visible()
+        expect(page.get_by_role("region", name="主人公の選択")).to_be_visible()
         page.get_by_role("button", name="引き直す").click()
         assert game_state(page)["seed"] == seed
         render_and_check(page, "profile")
