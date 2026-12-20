@@ -65,7 +65,7 @@ function organicAccounts(s, choice, employees, currentLedger) {
   };
   const offer = deals[choice.id];
   const cuts = ['GR003-C03', 'OR001-C03', 'LP002-C01', 'CO002-C01', 'RK001-C01'];
-  let orders = contracts;
+  let orders = contracts + (choice.acquiredOrders ?? 0);
   if (choice.id === 'GR001-C02' && choice.outcome !== 'modest') orders += 30;
   if (choice.id === 'GB005-C01') orders += choice.outcome === 'win' ? 95 : 35;
   if (offer) {

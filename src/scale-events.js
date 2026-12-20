@@ -161,3 +161,77 @@ function pressureOutcome(s, event, choice) {
     ...(downRound ? { raise: Math.round(company.valuation / 10), preMoney: Math.round(company.valuation / 2) } : {}),
   };
 }
+
+// Once per company, after repeat business. The investor is making an offer,
+// not a deposit. Negotiation, rejection and dilution use the normal seed rules.
+const SEED_PROPOSAL = {
+  id:'VC001', art:'assets/events/CO001.png',
+  title:'投資家「株を2割ください」',
+  text:'継続売上を見た投資家から出資の提案。「経営はお任せします」。添付は月次報告のひな形、全18枚。',
+  choices:[
+    {id:'VC001-C01', label:'出資条件を詰める', action:'fund',
+      result:'出資金が入った。株主が増えた。月次報告の締切は昨日だった。'},
+    {id:'VC001-C02', label:'断って自分たちで続ける', action:'keep',
+      result:'持分はそのまま。採用予算は通帳と相談することにした。通帳は渋かった。'},
+  ],
+};
+
+const CAPITAL_EVENTS = {
+  VC001:SEED_PROPOSAL,
+  MA001:{
+    id:'MA001', art:'assets/events/EX001.png', title:'競合の事業、買いませんか？',
+    text:'撤退する競合から、保守契約と担当者3人をまとめて引き取ってほしいと電話。希望価格は150万円。',
+    choices:[
+      {id:'MA001-C01', label:'事業ごと買い取る', action:'expand'},
+      {id:'MA001-C02', label:'買わずに紹介だけ頼む', action:'keep'},
+    ],
+  },
+};
+
+function capitalChoice(s,choice) {
+  const c = s.company;
+  const base = {...choice,personIncome:0,personExpense:0,capital:0,customerBonus:0,usesCurrentAccounts:true,
+    companyRevenue:c.monthlyRevenue,companyExpense:Math.max(0,c.monthlyExpense-(c.lastFounderPay??0))};
+  if (choice.id.startsWith('VC001')) return base;
+  const buy = choice.id === 'MA001-C01';
+  const win = recoveryRoll(s,s.months,choice.id) < (buy ? 64 : 48);
+  const [headline,result] = buy
+    ? win ? ['3人まとめて入社','保守契約をすべて引き継いだ。初日に3人が持ってきたのは、うちの弱点をまとめた営業資料。']
+      : ['3人入社、契約は半分','大口の契約は先月で終了。「直近の売上」に先月を選んだ理由がわかった。']
+    : win ? ['紹介先から正式発注','元の担当者が引き継ぎまでしてくれた。競合だった頃よりよく電話する。']
+      : ['紹介先はもう契約済み','別の会社が事業ごと買った。ご挨拶の電話で新しい競合の名前を覚えた。'];
+  return {...base, headline, result, grade:win?'win':'loss',outcome:win?'win':'loss',delta:win?6:-5,
+    ...(buy ? {storyCash:-150, referrals:3, acquiredOrders:win?195:95}
+      : {companyRevenue:c.monthlyRevenue + (win?15:0)})};
+}
+
+function capitalProposal(s, fallback) {
+  const c = s.company;
+  if (!['GR002','GR003','GR004','OR001','OR002','LP001'].includes(fallback) ||
+      !c.retentionConfirmed || c.seedFunded || c.listed || c.hasSuccessor || c.monthlyRevenue <= 0 ||
+      ventureMonths(s) < 12 || phase2AgeMonths(s) >= (lifeEndAge(s)-3)*12 ||
+      (phase2Runway(c) ?? Infinity) < 3) return null;
+  const history = phase2CompanyHistory(s.phase2.history);
+  if (history.some(e => CAPITAL_EVENTS[e.eventId] || e.eventId === 'RK002')) return null;
+  const chance = startupPromises(s).backer ? 100 : c.stage === 'GROWTH' ? 68 : c.stage === 'STABLE' ? 20 : 36;
+  const seed = recoveryRoll(s,c.foundedAt,'capital-proposal') < chance;
+  // A self-financed acquisition must be affordable before any new orders are counted.
+  const buy = ventureMonths(s)>=24 && c.cash>=300 && phase2OperatingBalance(c)>0 &&
+    phase2Employees(c)<=12 && recoveryRoll(s,c.foundedAt,'buy-business')<68;
+  const event = seed ? CAPITAL_EVENTS.VC001 : buy ? CAPITAL_EVENTS.MA001 : null;
+  if (!event) return null;
+  const choices = event.choices.map(choice => capitalChoice(s,choice));
+  return choices.some(choice => phase2Statement(s,choice).reason) ? null : {...event,choices};
+}
+
+// A shareholder gets a say even if early personal stories filled the incidental slots.
+function shareholderAgenda(s,id) {
+  if (!s.company?.seedFunded || !['GR002','GR003','GR004','LP001','LP002','OR001','OR002'].includes(id) ||
+      (phase2Runway(s.company)??Infinity)<5) return null;
+  const history = phase2CompanyHistory(s.phase2.history);
+  const seed = history.find(e => e.company?.round === 'seed');
+  if (!seed || s.months-seed.month<12 || history.some(e=>['HT013','SA007','SA008','PS025'].includes(e.eventId)) ||
+      recoveryRoll(s,seed.month,'shareholder')>=62) return null;
+  if (satireEligible(s,SATIRE_EVENTS.SA008)) return 'SA008';
+  return s.months-seed.month>=36 ? 'SA007' : null;
+}

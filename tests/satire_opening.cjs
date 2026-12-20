@@ -20,7 +20,7 @@ function measure() {
   if (!reportOnly) {
     const registries = [PHASE2_DATA, GROWTH_DATA, OUTCOME_DATA, LISTING_DATA, RETIREMENT_DATA,
       RECOVERY_DATA, CAREER_LIFE_DATA, HARD_THINGS_DATA, VARIETY_DATA].map(data => data.events);
-    registries.push(BUSINESS_PATHS,LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS, FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
+    registries.push(CAPITAL_EVENTS,BUSINESS_PATHS,LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS, FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
     const ids = registries.flatMap(registry => Object.keys(registry));
     assert.equal(new Set(ids).size, ids.length);
     for (const id of ids) {
@@ -168,6 +168,19 @@ function measure() {
       check('ghostPartner', event.id === 'FD003' && current.cofounder === 'active' && s.flags.cofounder_unaligned && !s.flags.cofounder_agreed);
       if (event.id.startsWith('CB')) counts.callback = 1;
       if (event.id === 'FD003' && s.phase2.history.some(e => e.company?.sale || e.company?.closing || e.company?.departure)) counts.restart = 1;
+      if (!reportOnly && CAPITAL_EVENTS[event.id]) {
+        assert.ok(current.retentionConfirmed && !current.seedFunded && current.monthlyRevenue > 0);
+        assert.ok(!venture.some(e => CAPITAL_EVENTS[e.eventId] || e.eventId === 'RK002'));
+        assert.ok(ventureMonths(s) >= 12 && (runway ?? Infinity) >= 3);
+        assert.equal(allowed.length, 2);
+        if (event.id === 'MA001') {
+          assert.ok(current.cash >= 300 && phase2OperatingBalance(current)>0 && team<=12);
+          assert.ok(ventureMonths(s)>=24);
+        }
+      }
+      if (!reportOnly && ['SA007','SA008'].includes(event.id)) {
+        assert.ok(current.seedFunded && satireEligible(s,event));
+      }
       const expectedLabel = !reportOnly && phase2ChoiceLabel(s, choice);
       const before = s.phase2.history.length;
       resolvePhase2Choice(s, choice.id);
@@ -181,6 +194,20 @@ function measure() {
         priorForced = forced;
         if (event.id.startsWith('GB')) counts.breaks++;
         const latest = s.phase2.history[before];
+        if (!reportOnly && CAPITAL_EVENTS[latest.eventId]) {
+          const ledger = latest.company;
+          assert.equal(latest.elapsedMonths, 1);
+          assert.equal(ledger.after, phase2Round(ledger.before + ledger.raised + ledger.revenue -
+            ledger.expense - ledger.founderPay - ledger.debtPaid + (ledger.storyCash ?? 0)));
+          if (latest.eventId === 'MA001') {
+            const buy = latest.choiceId === 'MA001-C01';
+            assert.equal(ledger.storyCash ?? 0, buy ? -150 : 0);
+            assert.equal(ledger.employees, team + (buy ? 3 : 0));
+            assert.ok(ledger.expense >= organicWages(ledger.employees));
+          }
+          if (ledger.raised) assert.ok(ledger.round === 'seed' && ledger.ownershipAfter < ledger.ownershipBefore);
+          else assert.equal(ledger.ownershipAfter, ledger.ownershipBefore);
+        }
         if (!reportOnly && latest.eventId==='RE001') {
           assert.equal(s.company.ownershipPct,choice.id==='RE001-C02'?50:100);
           assert.equal(s.company.employees,0);
@@ -946,10 +973,18 @@ function measure() {
     }
     console.log('Incidents',Object.fromEntries(Object.keys(ORIGIN_EVENTS).map(id =>
       [id,allRuns.filter(r => r.path.some(([e]) => id === e)).length])));
+    const randomRuns = allRuns.slice(0,500);
+    const reach = ids => randomRuns.filter(run=>run.path.some(([id])=>ids.includes(id))).length;
+    const pitches = reach(['VC001']);
+    const acquisitions = reach(['MA001']);
+    const shareholders = reach(['SA007','SA008','HT013','PS025']);
+    console.log('Corporate events in 500 random runs',{pitches,acquisitions,shareholders});
+    assert.ok(pitches>=100 && pitches<250 && acquisitions>=25 && shareholders>=25);
+    assert.ok(!reach(['WK005']) && reach(['WK004'])>0);
     const overall = medianTurns(allRuns);
     const toForty = medianTurns(allRuns.filter(run => run.endingReason === 'age'));
     console.log('Decisions including student years', {overall, toForty});
-    assert.ok(overall >= 18 && overall <= 22);
+    assert.ok(overall >= 18 && overall <= 23);
     assert.ok(toForty >= 20 && toForty <= 27);
   }
 }

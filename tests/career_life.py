@@ -38,7 +38,13 @@ def check(page):
               break;
             }
             const staying = event.choices.filter(c => c.action !== 'independent');
-            const selection = event.id === 'WK005' ? event.choices[2] : staying[(i + seed) % Math.min(2, staying.length)];
+            if (event.id === 'WK005') throw Error('Automatic department head');
+            if (event.id === 'WK004' && !s.phase2.history.some(e=>e.lifeSignal==='lead' && e.eventOutcome==='win'))
+              throw Error('Lead without a successful project');
+            if (event.id.startsWith('WV') && group !== 'large') throw Error('Wrong manager');
+            if (event.id === 'SU001' && i !== 0) throw Error('Late first day');
+            if (s.phase2.history.some(e=>e.eventId===event.id)) throw Error('Repeated workplace event ' + event.id);
+            const selection = staying[(i + seed) % Math.min(2, staying.length)];
             play(s, selection);
           }
           if (s.phase2.route !== 'founder') throw Error('Employment never reached entrepreneurship');
