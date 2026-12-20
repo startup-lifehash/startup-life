@@ -1,6 +1,6 @@
 # 起業家人生　学生時代から人生の決算まで
 
-配信用はすべて480×224のPNG。主な表示箇所を掲載。ファイル名から画像を開ける。設立やシリーズA・B、上場の鐘などの連作は[夕暮れのドット絵](dusk-art.md)を参照。
+学生編のイベントは横幅975〜1050px、縦横比15:7のWebP。就職・起業が決まった節目からは従来の480×224のPNGを使用。主な表示箇所を掲載。ファイル名から画像を開ける。設立やシリーズA・B、上場の鐘などの連作は[夕暮れのドット絵](dusk-art.md)を参照。
 
 - 背景によって出来事が変わる場面は、同じIDでも本文に合わせて絵を変える。通常の選択ではタップ後も同じ絵を使う。
 - 資金調達、売却、廃業などの成立後に結果の絵を出す。売却は本人の取り分がゼロか売値の1割未満なら、買い手に会社が渡る場面を使う。
@@ -9,18 +9,29 @@
 
 対応関係は [illustrations.js](../src/illustrations.js) と [phase2-view.js](../src/phase2-view.js) に集約。見出しや選択前のタイトルを変えるときは対応する項目も確認する。
 
-## 学生時代の生活背景
+## 学生編のイベント
+
+B案の25枚。ST007は研究室とOG訪問でそれぞれ別の絵を使う。OB訪問、父からの紹介、先輩創業者からの紹介では、主人公に合わせて商談の絵を切り替える。就職後に試作品が再登場する場合は従来の絵を使う。
 
 | 主な場面 | 画像 |
 | --- | --- |
-| ST007　大学のOGから初注文？ | [alumna.png](../assets/events/campus/alumna.png) |
-| ST002　父が勝手に名刺を配った | [cards.png](../assets/events/campus/cards.png) |
-| ST002　学祭のアプリに投資家が来た | [festival.png](../assets/events/campus/festival.png) |
-| ST005　父の知人の会社でインターン？ | [golf.png](../assets/events/campus/golf.png) |
-| ST002　就活仲間が投資家を紹介 | [intro.png](../assets/events/campus/intro.png) |
-| ST007　研究室で試作品が大流行 | [lab.png](../assets/events/campus/lab.png) |
-| ST005　バイト先の社長からスカウト | [shift.png](../assets/events/campus/shift.png) |
-| ST005　初日から開発責任者？ | [team.png](../assets/events/campus/team.png) |
+| ST001　就活解禁 | [ST001-man.webp](../assets/events/student/ST001-man.webp) ・ [ST001-woman.webp](../assets/events/student/ST001-woman.webp) |
+| ST002　学祭のアプリに投資家が来た | [festival.webp](../assets/events/student/festival.webp) |
+| ST002　就活仲間が投資家を紹介 | [intro.webp](../assets/events/student/intro.webp) |
+| ST002　父が勝手に名刺を配った | [cards.webp](../assets/events/student/cards.webp) |
+| ST003　友人「株は半分ずつで」 | [ST003-man.webp](../assets/events/student/ST003-man.webp) ・ [ST003-woman.webp](../assets/events/student/ST003-woman.webp) |
+| ST004　決勝と商談が同じ時刻に | [ST004-man.webp](../assets/events/student/ST004-man.webp) ・ [ST004-woman.webp](../assets/events/student/ST004-woman.webp) |
+| ST005　バイト先の社長からスカウト | [shift.webp](../assets/events/student/shift.webp) |
+| ST005　初日から開発責任者？ | [team.webp](../assets/events/student/team.webp) |
+| ST005　父の知人の会社でインターン？ | [golf.webp](../assets/events/student/golf.webp) |
+| ST006　親との進路相談 | [ST006-man.webp](../assets/events/student/ST006-man.webp) ・ [ST006-woman.webp](../assets/events/student/ST006-woman.webp) |
+| ST007　大学のOGから初注文？ | [alumna.webp](../assets/events/student/alumna.webp) |
+| ST007　研究室で試作品が大流行 | [lab.webp](../assets/events/student/lab.webp) |
+| ST007　試作品に値段をつける日 | [ST007-man.webp](../assets/events/student/ST007-man.webp) ・ [ST007-woman.webp](../assets/events/student/ST007-woman.webp) |
+| ST008　相棒に大手の内定が出た | [ST008-man.webp](../assets/events/student/ST008-man.webp) ・ [ST008-woman.webp](../assets/events/student/ST008-woman.webp) |
+| ST009　卒業後の進路 | [ST009-man.webp](../assets/events/student/ST009-man.webp) ・ [ST009-woman.webp](../assets/events/student/ST009-woman.webp) |
+| ST010　就職する？ 契約を続ける？ | [ST010-man.webp](../assets/events/student/ST010-man.webp) ・ [ST010-woman.webp](../assets/events/student/ST010-woman.webp) |
+| ST011　先輩が顧客か投資家を紹介 | [ST011.webp](../assets/events/student/ST011.webp) |
 
 ## 主人公が登場する場面
 
@@ -42,14 +53,6 @@
 | OP007　納品前に無料で使いたい | [OP007-man.png](../assets/events/comic/OP007-man.png) ・ [OP007-woman.png](../assets/events/comic/OP007-woman.png) |
 | PF001　保守の仕事で生活費を補う？ | [PF001-man.png](../assets/events/comic/PF001-man.png) ・ [PF001-woman.png](../assets/events/comic/PF001-woman.png) |
 | PL002　「一緒に住まない？」 | [PL002-man.png](../assets/events/comic/PL002-man.png) ・ [PL002-woman.png](../assets/events/comic/PL002-woman.png) |
-| ST001　就活解禁 | [ST001-man.png](../assets/events/comic/ST001-man.png) ・ [ST001-woman.png](../assets/events/comic/ST001-woman.png) |
-| ST003　友人「株は半分ずつで」 | [ST003-man.png](../assets/events/comic/ST003-man.png) ・ [ST003-woman.png](../assets/events/comic/ST003-woman.png) |
-| ST004　決勝と商談が同じ時刻に | [ST004-man.png](../assets/events/comic/ST004-man.png) ・ [ST004-woman.png](../assets/events/comic/ST004-woman.png) |
-| ST006　親との進路相談 | [ST006-man.png](../assets/events/comic/ST006-man.png) ・ [ST006-woman.png](../assets/events/comic/ST006-woman.png) |
-| ST007　試作品に値段をつける日 | [ST007-man.png](../assets/events/comic/ST007-man.png) ・ [ST007-woman.png](../assets/events/comic/ST007-woman.png) |
-| ST008　相棒に大手の内定が出た | [ST008-man.png](../assets/events/comic/ST008-man.png) ・ [ST008-woman.png](../assets/events/comic/ST008-woman.png) |
-| ST009　卒業後の進路 | [ST009-man.png](../assets/events/comic/ST009-man.png) ・ [ST009-woman.png](../assets/events/comic/ST009-woman.png) |
-| ST010　就職する？ 契約を続ける？ | [ST010-man.png](../assets/events/comic/ST010-man.png) ・ [ST010-woman.png](../assets/events/comic/ST010-woman.png) |
 | VC001　投資家「株を2割ください」 | [VC001-man.png](../assets/events/comic/VC001-man.png) ・ [VC001-woman.png](../assets/events/comic/VC001-woman.png) |
 | WK003　給料日の夜、独立を考える | [WK003-man.png](../assets/events/comic/WK003-man.png) ・ [WK003-woman.png](../assets/events/comic/WK003-woman.png) |
 | WK006　次は、自分の事業を始める | [WK006-man.png](../assets/events/comic/WK006-man.png) ・ [WK006-woman.png](../assets/events/comic/WK006-woman.png) |
