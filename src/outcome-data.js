@@ -3,8 +3,6 @@ const OUTCOME_DATA = {
   "settings": {
     "horizonMonths": 72,
     "outcomesStepMonths": 12,
-    "stableEquityValue": 30000,
-    "seriesAEquityValue": 80000,
     "promotionPay": 4,
     "advisorMonthlyPay": 12,
     "hiredCeoSalary": 75,

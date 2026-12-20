@@ -49,6 +49,18 @@ def check(page):
       }
       for (const data of Object.values(ORIGIN_RENEWAL)) data.labels.forEach(v => labels.add(v));
       for (const variants of Object.values(CAMPUS)) for(const [title] of Object.values(variants)) titles.add(title);
+      Object.values(WEEKEND_TITLES).flat().forEach(title=>titles.add(title));
+      for(const [title,,keep,,cut] of Object.values(SCALE_FOLLOWUPS)){
+        titles.add(title);labels.add(keep);labels.add(cut);
+      }
+      ['再建後、また資金難','追加資金も底をつく','投資委員会、また来月'].forEach(t=>titles.add(t));
+      ['採算の合う案件だけ残す','出資を待たず受託を取る','使われない機能を切る'].forEach(l=>labels.add(l));
+      const ad=earlyCompanyFollowup({phase2:{history:[{eventId:'CO001',choiceId:'CO001-C01'}]}},'CO001');
+      titles.add(ad.title);collect(ad.choices);
+      for (const employees of [0,15]) {
+        const repeat=cashFollowup({company:{employees}},phase2EventById('CO002'),[{choiceId:'CO002-C01'}]);
+        titles.add(repeat.title);collect(repeat.choices);
+      }
       Object.values(WEEKEND_CALL).flat().forEach(([,label])=>labels.add(label));
       for (const choiceId of Object.keys(PATH_FOLLOWUPS)) {
         const next = pathFollowup([{eventId:choiceId.split('-')[0],choiceId}], GROWTH_DATA.events.GR002.choices);

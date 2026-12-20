@@ -201,10 +201,59 @@ function planFollowup(s, prior) {
     ? { ...context, text: '前回は「' + decision + '」。' + context.text } : budgetReview();
 }
 
+// Revisit what the founder paid for, without restarting the initial spending menu.
+function earlyCompanyFollowup(s, id) {
+  const history = phase2CompanyHistory(s.phase2.history);
+  const prior = history.filter(e => e.eventId === id);
+  if (!prior.length) return null;
+  if (id === 'CO001' && prior.length === 1 && prior[0].choiceId === 'CO001-C01') {
+    const event = phase2EventById(id);
+    return {...event, id, contextualChoices:true, title:'広告を止めたら客も止まった',
+      text:'先月の広告で来た人に、どこで知ったか聞いた。「毎日出てくるから、根負けして」。',
+      choices:event.choices.map(c => {
+        if (c.id === 'CO001-C01') return {...c,label:'一度来た人に絞って出す', retryAd:true};
+        if (c.id === 'CO001-C02') return {...c,label:'広告を止めて受託で稼ぐ',
+          result:'広告費を止め、受託の入金でつないだ。一番早く連絡をくれたのは広告の営業だった。'};
+        return c;
+      })};
+  }
+  // A quiet quarter is still subject to payroll, cash and household checks.
+  if (s.company.monthlyRevenue > 0 && ventureMonths(s) < GROWTH_DATA.settings.growthUnlockMonths) {
+    const op = {id:'GR005', ...GROWTH_DATA.events.GR005};
+    if (!phase2Statement(s,resolvedPhase2Choice(s,op,op.choices[0])).reason) return op;
+  }
+  return null;
+}
+
+const SCALE_FOLLOWUPS = {
+  'series-a':['新入社員が全員「一人目」','新入社員の自己紹介が三人続けて「一人目の営業です」。採用面接の録画が残っている。',
+    '担当を分けて全員残す','三人で得意先を分けた。一人目の営業部長の席だけが、まだ一つ空いている。',
+    '営業組織を縮小する','採用計画を縮めた。転職サイトの口コミに、三人分の面接の議事録が載った。'],
+  'series-b':['支店同士で値下げ合戦','大口の客が相見積もりを送ってきた。最安値はうちの別の支店だった。',
+    '窓口を一本にまとめる','全支店の価格を統一した。客から「あと一社だけ」と言われた。うちの本社だった。',
+    '重複する拠点を統合する','拠点と人員を絞った。一番近い競合が地図から消えた。'],
+  'series-c':['海外拠点の朝礼は深夜2時','海外の責任者から「時差は気にしなくていいです」。私だけが時差を気にする会議が毎日入った。',
+    '現地の判断に任せる','現地で商談がまとまった。寝ている間に私の承認欄がなくなっていた。',
+    '海外の体制を縮小する','拠点を減らした。最後の引き継ぎ会議だけは、全員が起きている時間にできた。'],
+};
+
+function scaleFollowup(s,choices) {
+  const c=s.company;
+  const scene=SCALE_FOLLOWUPS[c.growthScale];
+  if (!scene || phase2Employees(c)<15 || !choices.every(ch=>['GR003-C02','GR003-C03'].includes(ch.id))) return null;
+  const [title,text,keep,kept,cut,reduced]=scene;
+  return {title,text,contextualChoices:true,choices:choices.map(ch=>ch.id==='GR003-C02'
+    ? {...ch,label:keep,result:kept} : {...ch,label:cut,result:reduced})};
+}
+
 function growthDecisionContext(s, id, event, choices) {
   if (!s.company) return {};
   const history = phase2CompanyHistory(s.phase2.history);
   const previous = history.findLast(e => e.eventId === id);
+  if (id==='GR003') {
+    const scaled = scaleFollowup(s,choices);
+    if (scaled) return scaled;
+  }
   if (id==='GR002' && !previous) {
     const followup = pathFollowup(history,choices);
     if (followup) return followup;
@@ -278,9 +327,9 @@ const OPERATING_DECISIONS = Object.fromEntries([
   ['OP006', '新機能の要望は「元に戻して」', '新しい仕様を案内した。最初の要望は「前の仕様に戻せる機能がほしい」。', 'PS006',
     ['期限を切って移行してもらう', '契約数は少し減った。仕様書の最新版はようやく一つになった。', .97, .93, 6],
     ['旧仕様の保守を追加で売る', '保守料が入った。古い仕様にも新機能の要望が来た。', 1.12, 1.08, -6]],
-  ['OP007', '検収の予行演習', '納品前に仮の検収を、という依頼。仮の検収が通るまで、本番の納期は動かない。', 'PS019',
-    ['検収条件を一枚にまとめる', '追加作業は削れた。発注書も一枚減った。', .98, .95, 5],
-    ['事前検証を商品にする', '検証費を請求できた。検証の検収日も決まった。', 1.07, 1.04, -4]],
+  ['OP007', '納品前に無料で使いたい', 'お試し利用の申込書が届いた。利用人数は全社員。期間は一年。', 'PS019',
+    ['お試しは一週間に限る', '一社が辞退した。担当者から個人名で一週間のお試しが届いた。', .98, .95, 5],
+    ['有料のお試しを提案する', '一年分の代金が振り込まれた。請求書の品名だけ「お試し版」にした。', 1.07, 1.04, -4]],
   ['OP008', '導入事例の社名は非公開', '取材依頼に先方が快諾。社名、業種、効果の数字は伏せてほしいそうだ。', 'SA004',
     ['掲載を見送り、既存客に集中する', '原稿はお蔵入り。空いた時間で更新作業が片付いた。', 1, .98, 5],
     ['匿名相談会に見込み客を招く', '商談が増えた。参加者全員、社名を隠してほしいそうだ。', 1.09, 1.05, -4]],

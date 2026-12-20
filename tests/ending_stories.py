@@ -25,9 +25,9 @@ def check(page, width):
           s.months += 120;
           s.phase2.history.push({eventId:'FD003',choiceId:'FD003-C01',month:s.months-119,elapsedMonths:1});
           Object.assign(s.company, {stage:'STABLE',retentionConfirmed:true,monthlyExpense:0,
-            monthlyRevenue:20,cash:234,employees:2,ownershipPct:100});
+            monthlyRevenue:620,cash:240,employees:2,ownershipPct:100});
           if (id==='HT006') Object.assign(s.company,{liquidationPreference:3000,ownershipPct:62.44,
-            cash:208061.92,employees:8});
+            cash:520,monthlyRevenue:60,monthlyExpense:30,employees:1});
         }
         if (outcome) {
           for(s.seed=1;s.seed<1000;s.seed++) if(resolvedPhase2Choice(s,e,c).outcome===outcome) break;
@@ -64,16 +64,21 @@ def check(page, width):
     }""")
     for event, option, outcome in [
         (e, c, result) for e in ('LG003', 'HT006') for c in (1, 2) for result in ('win', 'loss')
-    ] + [('EX001', 1, None)]:
+    ] + [('HT006', 3, 'win'), ('HT006', 3, 'loss'), ('EX001', 1, None)]:
         page.evaluate("args => openScene(...args)", [event, option, outcome])
         if event == 'LG003':
             expect(page.locator("main")).to_contain_text("売上集計")
             expect(page.locator("main")).to_contain_text("前任者")
         if event == 'HT006':
-            expect(page.locator("main")).not_to_contain_text("249.76万円")
+            expect(page.locator("main")).to_contain_text("本人受取見込 249.76万円")
+            expect(page.locator("main")).to_contain_text("全株式 3,400万円")
         page.locator(f'[data-phase2-choice="{event}-C0{option}"]').tap()
         expect(page.locator(".turn-result")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth===innerWidth")
+        if option == 3:
+            assert page.evaluate('''!!state.company && !state.phase2.ending &&
+                state.phase2.history.at(-1).deferredSale && !state.phase2.history.at(-1).company.sale''')
+            continue
         if event == 'LG003' or (option == 2 and outcome == 'loss'):
             expect(page.locator(".turn-result")).to_have_attribute('data-tone', outcome)
             if event == 'HT006':

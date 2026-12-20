@@ -298,16 +298,30 @@ function seedDeclineChance(s, choice) {
 }
 
 function resolvedPhase2Choice(s, event, choice) {
+  if (choice.retryAd) {
+    const win = recoveryRoll(s,s.months,'advertising') < 52;
+    return {...choice,grade:win?'win':'loss',outcome:win?'win':'loss',companyRevenue:win?18:2,
+      delta:win?6:-3, headline:win?'初めて広告費を回収':'訪問者の正体',
+      result:win?'広告経由で注文が入った。購入後も同じ人に広告を出し続けていた。'
+        :'何度も見に来る人が一人いた。広告の表示を確認していた私だった。'};
+  }
   if (BUSINESS_PATHS[event.id]) return pathChoice(s,choice);
   if (LIFE_STORIES[event.id]) return lifeStoryOutcome(s,event,choice);
   if (FOUNDER_STORIES[event.id]) return founderStoryOutcome(s, event, choice);
   if (ORIGIN_EVENTS[event.id]) return originOutcome(s,choice);
+  if (event.id==='LF002' && !choice.weekend) {
+    const take = choice.id==='LF002-C01';
+    choice = {...choice,weekend:take ? {
+      win:'電話で解決した。先方の担当が「今度こそ休んで」と、うちの製品の使い方を動画にしてくれた。',
+      loss:choice.result, cost:1, take:true,
+    } : {win:choice.result,loss:'日曜の朝から「緊急」の着信が三件。月曜の会議の出欠確認だった。',cost:1}};
+  }
   if (choice.weekend) {
-    const won = recoveryRoll(s,s.months,choice.id) < 72;
-    const {win,loss,cost} = choice.weekend;
+    const {win,loss,cost,take} = choice.weekend;
+    const won = recoveryRoll(s,s.months,choice.id) < (take ? 42 : 72);
     return {...choice, usesCurrentAccounts:true, personIncome:0,
-      outcome:won?'win':'loss', grade:won?'win':'loss', result:won?win:loss, delta:won?12:-5,
-      headline:won?'日曜の朝が戻ってきた':'転送先は私の携帯',
+      outcome:won?'win':'loss', grade:won?'win':'loss', result:won?win:loss, delta:take ? (won?5:-7) : (won?12:-5),
+      headline:take ? (won?'お客さんが作った説明動画':'休日も平日と同じ') : (won?'日曜の朝が戻ってきた':'休日対応、継続中'),
       companyRevenue:s.company.monthlyRevenue,
       companyExpense:Math.max(0,s.company.monthlyExpense-(s.company.lastFounderPay??0))*(won?cost:Math.max(1,cost))};
   }
@@ -371,6 +385,18 @@ function fundDeadline(s) {
   return Math.min(maturity, s.months + (EXIT_LIMIT_AGE - 1) * 12 - phase2AgeMonths(s));
 }
 
+// Price the operating business first. Cash and debt belong to shareholders
+// at face value, even when a buyer offers less to keep the product alive.
+function saleTerms(c, discount = 1, preferenceRatio = 100) {
+  const multiple = (phase2Runway(c) ?? Infinity) <= 1 ? 0.25 : phase2OperatingBalance(c) > 0 ? 4 : 1;
+  const cap = c.valuation > 0 ? c.valuation * 1.5 : Infinity;
+  const business = Math.min(cap, c.monthlyRevenue * 12 * multiple) * discount;
+  const equityValue = phase2Round(Math.max(0, c.cash + business - (c.debt ?? 0)));
+  const preferredPayment = Math.min(equityValue, phase2Round((c.liquidationPreference ?? 0) * preferenceRatio / 100));
+  const proceeds = phase2Round((equityValue - preferredPayment) * (c.ownershipPct ?? 100) / 100);
+  return { equityValue, proceeds, ...(preferredPayment ? {preferredPayment} : {}) };
+}
+
 function fundExitEvent(s) {
   const c = s.company;
   const cashShort = (phase2Runway(c) ?? Infinity) <= 1;
@@ -386,9 +412,6 @@ function fundExitEvent(s) {
     if (risk === 'HT008' || risk === 'PS028') return {id:risk, ...phase2EventById(risk)};
   }
   const event = FUND_EXIT[id];
-  const profitable = phase2OperatingBalance(c) > 0;
-  const value = Math.round(c.cash + Math.min((c.valuation ?? 0) * 1.5,
-    c.monthlyRevenue * 12 * (cashShort ? 0.25 : profitable ? 4 : 1)));
   const choices = event.choices.filter(choice => {
     if (choice.action === 'prepare_ipo') return canPrepare;
     if (choice.action === 'close') return cashShort;
@@ -397,7 +420,7 @@ function fundExitEvent(s) {
     ...choice, capital:0, personExpense:0, personIncome:0, customerBonus:0, usesCurrentAccounts:true,
     companyRevenue:choice.action === 'list_ipo' || choice.action === 'prepare_ipo' ? c.monthlyRevenue : 0,
     companyExpense:choice.action === 'list_ipo' || choice.action === 'prepare_ipo' ? Math.max(0, c.monthlyExpense - (c.lastFounderPay ?? 0)) : 0,
-    ...(choice.action === 'sell' ? {distressedOffer:Math.round(value * (choice.id === 'EX003-C02' ? .8 : 1))} : {}),
+    ...(choice.action === 'sell' ? {businessDiscount:choice.id === 'EX003-C02' ? .8 : 1} : {}),
   }));
   if (id === 'EX004') return { id, ...event, choices };
   const revised = attempted || (cancelled && s.months - cancelled.month < 12);
@@ -462,6 +485,28 @@ function growthEventId(s) {
   if (s.company.stage === 'GROWTH' && previous !== 'GR003') return 'GR003';
   if (s.company.stage === 'STABLE' && previous !== 'GR004' && previous !== 'GR005') return 'GR004';
   return 'GR002';
+}
+
+// A second cut needs to address the payroll left after the first one.
+function cashFollowup(s,event,prior) {
+  const n=phase2Employees(s.company);
+  const cut=prior.some(e=>e.choiceId==='CO002-C01');
+  const relapsed=prior.filter(e=>e.choiceId==='CO002-C01').length>=2;
+  const title=relapsed ? '再建後、また資金難' : cut ? (n ? '受託だけでは給料が払えない' : '受託だけでも赤字') : '追加資金も底をつく';
+  return {id:'CO002',...event,title,contextualChoices:true,
+    text:relapsed ? '以前の再建計画を開いた。最終ページの「再発防止策」を書いたのは私だ。' :
+      cut ? '支払いの予定表を開いた。受託の入金日より、引き落としのほうが早い。' :
+      '前回はお金を入れた。毎月出ていく金額は変わらなかった。今月も支払いが迫る。',
+    choices:event.choices.map(c=>{
+      if (c.id==='CO002-C02') return {...c,label:'もう一度自腹で補う',
+        result:'会社の引き落としに間に合った。今度は自分の通帳とにらめっこだ。'};
+      if (c.id!=='CO002-C01' || !cut) return c;
+      if (relapsed && n) return {...c,label:'採算の合う案件だけ残す',payrollReset:true,
+        result:'受託に絞って人員を整理した。再建計画のファイル名に、また「最終版」が増えた。'};
+      return {...c,label:n?'受託で養える人数に絞る':'固定費を最低限まで削る',
+        payrollReset:true,result:n?'仕事を残せる人数まで減らした。最後まで使ったのは、解約予定の勤怠ソフトだった。':
+          '毎月の契約を片っ端から解約した。解約理由の一番下に「廃業予定」があった。'};
+    })};
 }
 
 function budgetReview() {
@@ -633,7 +678,7 @@ function phase2Event(s) {
     const source = phase2CompanyHistory(s.phase2.history).find(entry => entry.eventId === 'LP002');
     return planFollowup(s, source);
   }
-  const event = phase2CompanyEvent(phase2EventById(id), s.company, s.phase2.history);
+  let event = phase2CompanyEvent(phase2EventById(id), s.company, s.phase2.history);
   if (LATER_LIFE_PLANS[id]) {
     const plan = { id, ...event };
     return event.choices.some(choice => !phase2Statement(s, resolvedPhase2Choice(s, plan, choice)).reason)
@@ -649,8 +694,21 @@ function phase2Event(s) {
       win:'仕事を減らし、家族が増えた。初めて休業日をサイトに載せた。',loss:'家族が増えた。寝かしつけの後が、もう一度始業時間になった。'})};
   }
   if (HARD_THINGS_DATA.events[id] || SCALE_EVENTS[id]) return { id, ...event };
+  if (id === 'CO001' || id === 'CO003') {
+    const followup = earlyCompanyFollowup(s,id);
+    if (followup) return followup;
+  }
   if (id === 'CO001' && !phase2HasCustomer(s)) return { id, ...event,
     choices: event.choices.map(c => c.id === 'CO001-C02' ? { ...c, label:'知人の紹介で受託案件を探す' } : c) };
+  if (id==='CO002' || id==='RK002') {
+    const prior=phase2CompanyHistory(s.phase2.history).filter(e=>e.eventId===id);
+    if (prior.length && id==='CO002') return cashFollowup(s,event,prior);
+    if (prior.length && id==='RK002') event = {...event,contextualChoices:true,
+      title:'投資委員会、また来月',text:'投資家から「前回よりずっと良いです」。次の面談の招待状だけが届いた。',
+      choices:event.choices.map((c,i)=>i===0 ? {...c,label:'出資を待たず受託を取る',
+        result:'受託の入金が先に来た。投資家から「資金繰りに余裕があるなら、もう少し様子を」。'} :
+        i===1 ? {...c,label:'使われない機能を切る',result:'機能を削り、利用記録を送った。投資家のアカウントは一度も使われていなかった。'} : c)};
+  }
   if (id === 'EX002') return { id, ...event, choices: event.choices.filter(choice => choice.id !== 'EX002-C01') };
   if (!s.company || PHASE2_DATA.events[id]) return { id, ...event };
   const seeded = Boolean(s.company.seedFunded);
@@ -678,14 +736,18 @@ function phase2Event(s) {
   const contractDue = !lastContract || s.months - lastContract.month >= 12;
   const finalMonth = phase2AgeMonths(s) >= lifeEndAge(s) * 12 - 1;
   if (routine && finalPeriod && (contractDue || finalMonth)) return operatingDecision(s, true);
-  if (routine && (finalPeriod || decided || repeatedGrowthDecision(s, id))) {
+  const seriesA = id === 'GR003' && seeded && !s.company.seriesAFunded && phase2Employees(s.company) >= 2;
+  const context = seriesA ? {title:'3億円で採用を増やす？'} : growthDecisionContext(s, id, event, availableChoices);
+  const seenPrompt = routine && phase2CompanyHistory(s.phase2.history).some(e =>
+    e.eventId === id && (e.eventTitle ?? phase2EventById(id).title) === (context.title ?? event.title));
+  if (routine && (finalPeriod || decided || seenPrompt || repeatedGrowthDecision(s, id))) {
     if (recentOperatingMonths(s) >= operatingWindow(s)) return operatingDecision(s, finalPeriod);
     const operation = { id: 'GR005', ...GROWTH_DATA.events.GR005 };
     return phase2Statement(s, resolvedPhase2Choice(s, operation, operation.choices[0])).reason
       ? budgetReview() : operation;
   }
-  if (id === 'GR003' && seeded && !s.company.seriesAFunded && phase2Employees(s.company) >= 2) {
-    return { id, ...event, title:'3億円で採用を増やす？',
+  if (seriesA) {
+    return { id, ...event, ...context,
       text:'投資家から増資の提案。採用計画に書いた人数を見て、先にオフィスの解約条件を調べた。',
       contextualChoices:true, choices:availableChoices.map(c => {
         if (c.id === 'GR003-C02') return {...c,label:'増資せず今の客を優先する',
@@ -699,7 +761,6 @@ function phase2Event(s) {
     const path = firstBusinessPath(s);
     if (path) return path;
   }
-  const context = growthDecisionContext(s, id, event, availableChoices);
   const prompt = contractAftermath(s, { id, ...event, choices: availableChoices, ...context });
   return id==='LF002' ? weekendCall(s,prompt) : prompt;
 }
@@ -729,6 +790,10 @@ function phase2ChoiceLabel(s, choice) {
 function recordedPhase2Choice(entry) {
   const original = phase2EventById(entry.eventId).choices.find(item => item.id === entry.choiceId);
   const choice = { ...original, ...entry.teamChoice, ...(entry.selectedLabel ? { label: entry.selectedLabel } : {}) };
+  if (entry.company?.sale?.proceeds===0 && entry.eventId==='EX001') {
+    const reason = entry.company.sale.equityValue===0 ? '借入を差し引くと株式の値段はゼロ。' : '優先分配で売却代金は残らなかった。';
+    return {...choice,result:reason+'買い手に会社を引き渡し、自分の管理者権限を外した。'};
+  }
   if (entry.company?.closing && entry.company.insolvent !== undefined && !entry.hardThingEffect) {
     const result = entry.company.insolvent
       ? '営業を止め、未払い分の精算に残金を充てた。株主への分配はゼロだった。'
@@ -830,6 +895,14 @@ function phase2GrowthScale(company, choice) {
   return company?.growthScale;
 }
 
+function scaleRevenueFactor(scale) {
+  return ({ seed: 2.5, 'series-a': 10, 'series-b': 22, 'series-c': 45 }[scale] ?? 1);
+}
+
+function scaleCostFactor(scale) {
+  return ({ 'series-a': 2, 'series-b': 4, 'series-c': 7 }[scale] ?? 1);
+}
+
 function phase2StaffAfter(s, event, choice) {
   const employees = phase2Employees(s.company);
   const scale = phase2GrowthScale(s.company, choice);
@@ -840,7 +913,13 @@ function phase2StaffAfter(s, event, choice) {
       ['GR003-C03', 'OR001-C03'].includes(choice.id)) {
     return Math.floor(employees * 0.7);
   }
-  if (choice.id === 'CO002-C01') return Math.floor(employees / 2);
+  if (choice.id === 'CO002-C01') {
+    const half = Math.floor(employees / 2);
+    if (!choice.payrollReset) return half;
+    const budget = choice.companyRevenue * scaleRevenueFactor(scale) - choice.companyExpense * scaleCostFactor(scale);
+    const affordable = Math.floor(Math.max(0, budget - PHASE2_DATA.settings.founderSalary) / 60);
+    return Math.min(half,affordable);
+  }
   if (choice.id === 'RK001-C01') return Math.floor(employees * 0.75);
   if (!scale) {
     if (choice.id === 'LP002-C01') return Math.floor(employees * 0.75);
@@ -900,9 +979,9 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const payroll = scale ? employees * 60 : 0;
   const alreadyAtScale = choice.usesCurrentAccounts || isHardThingChoice(choice) || Boolean(CAREER_LIFE_DATA.events[choice.id.split('-')[0]]);
   const revenueFactor = alreadyAtScale || choice.action === 'fund' ? 1
-    : ({ seed: 2.5, 'series-a': 10, 'series-b': 22, 'series-c': 45 }[scale] ?? 1);
+    : scaleRevenueFactor(scale);
   const costFactor = alreadyAtScale ? 1
-    : ({ 'series-a': 2, 'series-b': 4, 'series-c': 7 }[scale] ?? 1);
+    : scaleCostFactor(scale);
   const previousStaff = phase2Employees(s.company);
   const organic = !scale && !closingCostsOnly ? organicAccounts(s, choice, employees, alreadyAtScale) : null;
   const revenue = Math.max(0, (choice.companyRevenue + customerBonus + retainedRevenue) * revenueFactor +
@@ -942,18 +1021,8 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
   const payout = closing && !insolvent ? phase2Round(Math.max(0, cash - debtPaid)) : 0;
   const priorityPayout = Math.min(payout, s.company?.liquidationPreference ?? 0);
   const founderPayout = phase2Round((payout - priorityPayout) * ownershipBefore / 100);
-  const { seriesAEquityValue, stableEquityValue } = OUTCOME_DATA.settings;
-  const offer = s.company?.stage === 'GROWTH' && s.company.seriesAFunded
-    ? ({ 'series-a': GROWTH_DATA.settings.scaledSaleValue, 'series-b': 1250000, 'series-c': 3600000 }[s.company.growthScale] ?? seriesAEquityValue)
-    : stableEquityValue;
-  const equityValue = Math.max(0, (choice.distressedOffer ?? offer) - debtAfter);
-  const preferredClaim = (s.company?.liquidationPreference ?? 0) * (choice.preferenceRatio ?? 100) / 100;
-  const preferredPayment = phase2Round(Math.min(equityValue, preferredClaim));
-  const proceeds = phase2Round((equityValue - preferredPayment) * ownershipBefore / 100);
-  // Preserve the original offer for the result screen. Only proceeds enter the ledger.
-  const originalOffer = choice.effect === 'saleDeal' ? {
-    originalProceeds: phase2Round(Math.max(0, equityValue - (s.company.liquidationPreference ?? 0)) * ownershipBefore / 100),
-  } : {};
+  const sale = selling ? saleTerms(s.company, choice.businessDiscount, choice.preferenceRatio) : null;
+  if (sale && choice.effect === 'saleDeal') sale.originalProceeds = saleTerms(s.company).proceeds;
   const ownershipAfter = round ? phase2Round(ownershipBefore * round.preMoney / (round.preMoney + raised))
     : phase2Round(ownershipBefore * (1 - (choice.equityTransfer ?? 0) / 100));
   return {
@@ -968,7 +1037,7 @@ function phase2CompanyStatement(s, choice, customerBonus, months) {
     ...(organic ? { orders: organic.orders } : {}),
     employeesBefore: previousStaff,
     ...(scale ? { growthScale: scale } : {}),
-    ...(selling ? { sale: { equityValue, proceeds, ...originalOffer, ...(preferredPayment ? { preferredPayment } : {}) } } : {}),
+    ...(sale ? {sale} : {}),
     after: phase2Round(cash - debtPaid - payout), ownershipBefore,
     ownershipAfter: selling ? 0 : ownershipAfter,
   };
@@ -1237,11 +1306,9 @@ function choosePhase2(s, id, investorChoiceId) {
     if (id==='RE001-C02') s.flags.cofounder_agreed=true;
   }
   const previous = s.stats.happiness;
-  const workload = ['CO001-C01', 'CO003-C01', 'GR002-C01', 'GR003-C01', 'GR004-C01'].includes(choice.id);
-  const sustainably = ['GR002-C02', 'LP001-C01'].includes(choice.id);
   const weekends = personal.maintenanceIncome && s.phase2.coverPlan === 'PF001-C01';
   const strain = weekends ? Math.min(6, Math.ceil(elapsedMonths / 6)) : 0;
-  const next = happinessValue(previous + (choice.delta ?? 0) + (workload ? -6 : sustainably ? 4 : 0) - strain);
+  const next = decisionHappiness(previous, choice, strain);
   s.stats.happiness = next;
   s.stats.cash = personal.after;
   if (event.id === 'PF001') s.phase2.coverPlan = id;

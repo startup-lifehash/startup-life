@@ -212,11 +212,16 @@ const WEEKEND_CALL = {
       '電話が鳴らない朝。友人から二通目の紹介料の請求書が届いた。','外注先の緊急連絡先に私の番号が登録された。',1.05],
   ],
 };
+const WEEKEND_TITLES = {
+  savings:['休日もサポートは私一人','代理店が勝手に年中無休に'],
+  'family-home':['日曜の朝六時に父から催促','取引先が実家に電話'],
+  'work-contact':['日曜に急かすのは紹介者','友人から二度目の紹介料？'],
+};
 function weekendCall(s,event) {
   const first=phase2CompanyHistory(s.phase2.history).find(e=>e.eventId==='FD003' && e.origin);
   const index=['FD003-C01','FD003-C02'].indexOf(first?.choiceId);
   if (index<0 || phase2AgeMonths(s)<27*12 || !s.company?.monthlyRevenue ||
     s.phase2.history.some(e=>e.eventId==='LY010' || e.eventId==='NW003')) return event;
   const [text,label,win,loss,cost]=WEEKEND_CALL[first.origin][index];
-  return {...event,text,choices:[event.choices[0],{...event.choices[1],label,weekend:{win,loss,cost}}]};
+  return {...event,title:WEEKEND_TITLES[first.origin][index],text,choices:[event.choices[0],{...event.choices[1],label,weekend:{win,loss,cost}}]};
 }
