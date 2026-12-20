@@ -92,11 +92,25 @@ def check(page, width):
         summary = page.locator('.ending-title').inner_text() + page.locator('.ending-line').inner_text()
         assert all(word not in summary + shared + card['label'] for word in ['成功', '失敗', '調達総額'])
         if event == 'EX001':
-            assert '満場一致' in summary and '持分100％' in summary and '3億円' in summary
+            expect(page.locator('.ending-title')).to_have_text('ひとり株主、最後の一票')
+            assert card['title'] == 'ひとり株主、最後の一票' and card['title'] in shared
+            assert '満場一致' in card['line'] and '3億円' in card['line']
+            variants = page.evaluate('''() => {
+                const sample = (happiness, staff, parent) => {
+                    const s = clone(state);
+                    s.stats.happiness = happiness;
+                    s.phase2.ending.company.employees = staff;
+                    if (parent) s.phase2.history.splice(-1,0,{eventId:'CB005', eventOutcome:'win'});
+                    return endingCopy(s);
+                };
+                return [sample(94,2,false), sample(25,2,false), sample(94,0,false), sample(94,2,true)];
+            }''')
+            assert len({title for title, _ in variants}) == 4
+            assert all('3億円' in body and '億円' not in title for title, body in variants)
             assert card['values'][2][1] == '3億2,882.85万円'
             expect(page.locator('.retirement-personal small')).to_contain_text('3億円')
         elif option == 2:
-            assert '5.5倍' in summary and '営業' in summary
+            assert '5.5倍' in card['line'] and '営業' in card['title'] and '倍' not in card['title']
             assert card['values'][2][1] == '2,734.48万円'
             expect(page.locator('.retirement-personal small')).to_contain_text('1,373.68万円')
         else:
