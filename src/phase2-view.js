@@ -329,7 +329,7 @@ ${location.origin}${location.pathname}`;
   }
 }
 
-function drawShareCard(card, image) {
+function drawShareCard(card, image, sprite) {
   const canvas = document.createElement('canvas');
   canvas.width = 900;
   canvas.height = 990;
@@ -364,7 +364,7 @@ function drawShareCard(card, image) {
     ctx.fillStyle = '#494264';
     ctx.fillRect(52, 139, 796, 372);
   }
-  if (card.hero) paintFounder(ctx,card.hero,64,259,252);
+  if (card.hero) paintSceneFounder(ctx,card.hero,sprite,64,259,252);
   const afterTitle = wrap(card.title, 52, 580, 42, '#ffcb69', 800);
   wrap(card.line, 52, afterTitle + 10, 24, '#fff0dc', 500);
   if (card.highlight) {
@@ -390,14 +390,12 @@ function bindShareCard(button, status) {
   const card = JSON.parse(button.dataset.shareImage);
   const image = new Image();
   let file;
-  const prepare = () => {
-    drawShareCard(card, image).toBlob(blob => {
-      if (blob) file = new File([blob], 'startup-life.png', { type: 'image/png' });
-    }, 'image/png');
-  };
-  image.onload = prepare;
-  image.onerror = prepare;
   image.src = card.artwork;
+  const ready = Promise.all([image.decode().catch(() => null), founderSprite(card.hero.avatar)])
+    .then(([scene, sprite]) => drawShareCard(card, scene, sprite));
+  ready.then(canvas => canvas.toBlob(blob => {
+    if (blob) file = new File([blob], 'startup-life.png', { type: 'image/png' });
+  }, 'image/png'));
   button.onclick = async () => {
     try {
       if (file && navigator.canShare?.({ files: [file] })) {
@@ -406,7 +404,7 @@ function bindShareCard(button, status) {
       }
       const anchor = document.createElement('a');
       anchor.download = 'startup-life.png';
-      anchor.href = drawShareCard(card, image).toDataURL('image/png');
+      anchor.href = (await ready).toDataURL('image/png');
       anchor.click();
       status.textContent = '結果画像をダウンロードしました。';
     } catch (error) {

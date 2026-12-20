@@ -89,6 +89,12 @@ def check(page, width):
         expect(page.locator('.retirement-panel h2')).to_have_text('会社売却')
         card = json.loads(page.locator('[data-share-image]').get_attribute('data-share-image'))
         assert len(card['values']) == 4 and card['label'] == '会社売却'
+        portrait = page.locator('.retirement-panel .founder-portrait')
+        assert json.loads(portrait.get_attribute('data-founder')) == card['hero']
+        page.wait_for_function('''() => {
+          const canvas = document.querySelector('.retirement-panel .founder-portrait');
+          return canvas.width >= canvas.clientWidth && canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some(v=>v);
+        }''')
         shared = page.locator('[data-share-result]').get_attribute('data-share-result')
         summary = page.locator('.ending-title').inner_text() + page.locator('.ending-line').inner_text()
         assert all(word not in summary + shared + card['label'] for word in ['成功', '失敗', '調達総額'])

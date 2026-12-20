@@ -34,7 +34,10 @@ def check(page):
           collect(phase2CompanyEvent(event,{employees}).choices);
         }
       }
-      for (const event of [CHARACTER_EVENTS.investor,...SEED_MEETINGS]) collect(event.choices);
+      for (const event of [CHARACTER_EVENTS.investor,...SEED_MEETINGS]) {
+        titles.add(event.title);
+        collect(event.choices);
+      }
       for (const data of Object.values(ORIGIN_LAUNCH)) {
         titles.add(data.title);
         collect(data.options);
@@ -47,6 +50,17 @@ def check(page):
       for (const data of Object.values(ORIGIN_RENEWAL)) data.labels.forEach(v => labels.add(v));
       for (const variants of Object.values(CAMPUS)) for(const [title] of Object.values(variants)) titles.add(title);
       Object.values(WEEKEND_CALL).flat().forEach(([,label])=>labels.add(label));
+      titles.add(ALUMNI_PILOT[0]);
+      for(const event of DATA.Events) titles.add(event.title);
+      for (const choiceId of ['LG001-C01','LG007-C01','SU009-C01','SU005-C01',null]) {
+        const job = profile(2);
+        Object.assign(job,{career:'EMPLOYEE',screen:'ending',employer:choiceId?.startsWith('SU') ? 'スタートアップ' : '大手・外資系企業'});
+        startPhase2(job);
+        if (choiceId) job.phase2.history.push({choiceId,eventId:choiceId.slice(0,5),eventOutcome:'win'});
+        const launch = employmentLaunchEvent(job);
+        titles.add(launch.title);
+        collect(launch.choices);
+      }
       titles.add('二人で創業、営業はどっち？');
       collect(employmentLaunchEvent(s).choices);
       const student = DATA.Events.map(e => eventOptions(s,e,false,false)).join('') +

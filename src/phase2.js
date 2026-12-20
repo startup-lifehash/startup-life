@@ -42,19 +42,21 @@ function incorporate(s, launch = {}) {
 function employmentLaunchEvent(s) {
   const event = phase2EventById('WK006');
   const promises = startupPromises(s);
-  const workplaceIdea = s.employer === '大手・外資系企業' &&
-    s.phase2.history.some(entry => ['LG001-C01', 'LG007-C01'].includes(entry.choiceId));
+  const proposal = s.employer === '大手・外資系企業' && s.phase2.history.findLast(entry =>
+    entry.choiceId === 'LG007-C01' || (entry.choiceId === 'LG001-C01' && entry.eventOutcome === 'win'));
   const [title, text] = promises.spinout
     ? ['前職から最初の発注書', '撤退した製品の保守を引き継ぐ契約が届いた。発注元は、今日まで給与を振り込んでくれた会社だ。']
     : promises.partner
-      ? ['備品返却より先に、登記の書類', '最終出社日。共同創業を約束した同僚から、備品返却リストより先に登記の必要書類が届いた。']
-      : workplaceIdea
-        ? ['その事業、うちではやりません', '社内の提案は通らなかった。翌朝、取引先から「御社がやらないなら、誰に頼めばいいですか」と来た。']
-        : ['最後の給与明細', '給与明細の次に届くのは、法人口座の案内だ。会社を作ってから最初に何をする？'];
+      ? ['退職日に同僚と会社を作る', '最終出社日。共同創業を約束した同僚から、備品返却リストより先に登記の必要書類が届いた。']
+      : proposal?.choiceId === 'LG001-C01'
+        ? ['退職日にアプリの相談が来た', '注文アプリはまだ本社の決裁待ち。退職の挨拶をした得意先から「独立するなら直接頼めますか？」とFAXが届いた。']
+        : proposal
+          ? ['ボツ企画に取引先が興味', '社内の提案は通らなかった。翌朝、取引先から「御社がやらないなら、誰に頼めばいいですか」と来た。']
+          : ['退職、いよいよ起業へ', '最後の給料が振り込まれた。会社を作ったら、何から始める？'];
   return { ...event, id: 'WK006', title, text, choices: event.choices.map((choice, i) => ({
     ...choice, personIncome: 0, personExpense: 0,
     label: i ? '固定費を抑えて起業する'
-      : workplaceIdea ? '起業し取引先に試験導入を提案' : '起業し試験導入を提案する',
+      : proposal ? '起業し取引先に試験導入を提案' : '起業し試験導入を提案する',
     result: i ? '固定費を削った。最初の会議室は、退職の挨拶で使った喫茶店になった。'
       : '試験導入の条件を持って、最初の商談に向かった。',
   })) };

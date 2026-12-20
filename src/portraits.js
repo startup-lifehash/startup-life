@@ -1,4 +1,4 @@
-// The same 36px portrait is used on the HUD, milestone scene and exported card.
+// Mood and age are shared by the HUD, milestone scene and exported card.
 function founderLook(s) {
   const age = Math.floor(phase2AgeMonths(s)/12);
   const happiness = s.stats.happiness;
@@ -8,10 +8,78 @@ function founderLook(s) {
 }
 
 function portrait(look, large=false) {
-  return `<canvas width="36" height="36" aria-hidden="true" class="${large?'founder-portrait':'founder-icon'}"
+  const size = large ? 200 : 36;
+  return `<canvas width="${size}" height="${size}" aria-hidden="true" class="${large?'founder-portrait':'founder-icon'}"
     data-founder="${esc(JSON.stringify(look))}"></canvas>`;
 }
 
+// Milestones and shared cards use the original character selection sprites.
+// Share the decode across scenes. A missing sprite falls back to the HUD art.
+const founderSprites = new Map();
+function founderSprite(avatar) {
+  if (!founderSprites.has(avatar)) {
+    const image = new Image();
+    image.src = avatarPortrait(avatar);
+    founderSprites.set(avatar, image.decode().then(() => image, () => null));
+  }
+  return founderSprites.get(avatar);
+}
+
+function drawPortrait(canvas) {
+  const look = JSON.parse(canvas.dataset.founder);
+  const ctx = canvas.getContext('2d');
+  if (canvas.width===36) return paintFounder(ctx,look);
+  founderSprite(look.avatar).then(sprite => paintSceneFounder(ctx,look,sprite,0,0,canvas.width));
+}
+
+function paintSceneFounder(ctx, look, sprite, x, y, size) {
+  if (!sprite) return paintFounder(ctx,look,x,y,size);
+  const {avatar,stage,mood}=look;
+  const woman=avatar==='woman';
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(size/100,size/100);
+  // The two 144px sprites have different transparent margins. Align the shoulders.
+  ctx.translate(woman?-24:-19,woman?-20:-24);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(sprite,0,0);
+  const box=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+  const ink='#282037', mouth='#96364a';
+  const eyeY=woman?71:76, right=woman?94:92, lipX=woman?85:84, lipY=woman?83:87;
+  if (mood==='happy') {
+    for (const cx of [76,right]) {
+      box('#ffc78e',cx-2,eyeY-5,5,10);
+      box(ink,cx-2,eyeY-2,5,2);
+      box(ink,cx-4,eyeY,3,2);
+      box(ink,cx+2,eyeY,3,2);
+      box('#f28a72',cx-3,eyeY+5,6,3);
+    }
+    box(mouth,lipX-5,lipY-1,10,3);
+    box(mouth,lipX-3,lipY+2,6,2);
+    box('#f57768',lipX-2,lipY+2,4,2);
+  } else if (mood==='sad') {
+    box(mouth,lipX-5,lipY+1,2,2);
+    box(mouth,lipX+4,lipY+1,2,2);
+    box('#78bce6',74,eyeY+4,4,7);
+    box('#cdf6ff',75,eyeY+4,2,5);
+  } else if (mood==='tired') {
+    box('#9b595b',73,eyeY+6,6,1);
+    box('#9b595b',right-2,eyeY+6,5,1);
+    box('#7ac6e8',53,55,3,9);
+    box('#7ac6e8',51,60,7,5);
+    box('#e6ffff',52,61,2,3);
+  }
+  if (stage===2) {
+    ctx.lineWidth=2;
+    ctx.strokeStyle='#40314c';
+    for (const cx of [76,right]) ctx.strokeRect(cx-7,eyeY-6,14,12);
+    box('#40314c',83,eyeY-2,right-89,2);
+    box('#40314c',61,eyeY-3,8,2);
+  }
+  ctx.restore();
+}
+
+// Small HUD icon.
 function paintFounder(ctx, {avatar,stage,mood}, x=0, y=0, size=36) {
   ctx.save();
   ctx.translate(x,y);
@@ -78,7 +146,7 @@ function endingArtwork(title, fallback) {
     '親へのプレゼン、最終回':'first-person/ST006','二人分の鍵、その後':'PL010','写真の外の応援団':'PL009','いちばん高いキャンセル料':'PL007','最後の未決議事項':'PL004',
     '運動会の常連':'PL009','社長の帰宅時間':'PL006','自宅から会社を追い出した':'PL010',
     '長期休暇も仕事のうち':'PL007','旅の合間に社長業':'PL007','相棒の休みは私の出番':'PL007',
-    '友人と初めての共同作業':'PL003','最初の人脈はバイト先':'PL003','二人だけの株主総会':'PL003',
+    '友人と初めての共同作業':'PL003','元主将との朝練、再開':'PL009','二人だけの株主総会':'PL003',
     '父からの電話は旅行の相談':'PL007','上場初日もバグ修正':'first-person/ST004',
     '学生時代の作品が現役':'first-person/ST004','教授に送った英語版':'first-person/ST002',
     '紹介料なしの飲み会':'PL003','休日当番からの戦力外通告':'LF002',
