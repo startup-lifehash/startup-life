@@ -18,13 +18,12 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
           state.employer = 'スタートアップ';
           state.screen = 'ending';
           startPhase2(state);
-          atTitle = false;
           render();
         }""")
-        for key in ('WK001-C01', 'WK002-C02'):
-            page.locator(f'[data-phase2-choice="{key}"]').click()
-            if key == 'WK001-C01':
-                page.locator('[data-continue]').click()
+        assert page.evaluate("phase2Event(state).group") == "startup"
+        page.locator('[data-phase2-choice]').first.click()
+        page.locator('[data-continue]').click()
+        page.locator('[data-phase2-choice="WK003-C03"]').click()
         s = game_state(page)
         assert s['phase2']['route'] == 'founder' and s['company']['employees'] == 0
         assert not s['phase2']['history'][-1]['personal']['salary']

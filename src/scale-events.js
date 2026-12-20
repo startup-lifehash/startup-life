@@ -40,6 +40,7 @@ function nextScaleRound(s, history) {
   const round = history.findLast(entry => ['series_a', 'series_b'].includes(entry.company?.round));
   if (!round) return null;
   const next = company.growthScale === 'series-b' ? 'GX002' : company.growthScale === 'series-a' ? 'GX001' : null;
+  if (phase2AgeMonths(s) >= (LIFE_END_AGE - 3) * 12) return null;
   if (!next || history.some(entry => entry.eventId === next)) return null;
   const delay = next === 'GX001' ? 12 : 18;
   return s.months - round.month >= delay && company.monthlyRevenue >= (next === 'GX001' ? 2500 : 6500)

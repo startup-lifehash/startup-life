@@ -462,10 +462,6 @@ button.primary {
 .chip.positive { color: var(--green); background: #e7ead9; }
 .chip.negative { color: var(--red); background: #f5d9d7; }
 
-.experience-panel { margin-top: 12px; }
-.experience-panel h3 { font-size: .93rem; }
-.experience-panel ul { margin: 5px 0 0; padding-inline-start: 1.25em; font-size: .86rem; }
-.experience-panel li + li { margin-top: 3px; }
 .ending { overflow: hidden; }
 .ending-scene { aspect-ratio: 240 / 110; border-bottom: 2px solid var(--ink); }
 .ending-scene::before { background: linear-gradient(transparent 80%, #d9bdba 80%), #eadac8; }
@@ -477,9 +473,7 @@ button.primary {
   filter: drop-shadow(2px 2px 0 var(--ink));
 }
 .ending .milestone-banner { min-height: 110px; }
-.ending-body { padding: 11px 13px 15px; }
-.ending-body .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.ending-body .primary { grid-column: 1 / -1; }
+
 .ending-description { margin-top: 8px; font-size: .9rem; text-align: center; }
 .ending .meta { margin-top: 8px; text-align: center; }
 .warn {

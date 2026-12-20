@@ -5,40 +5,39 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=turn41">
-  <script src="src/starting-profiles.js?v=turn41"></script>
-  <script src="src/character-events.js?v=turn41"></script>
-  <script src="src/phase2-data.js?v=turn41"></script>
-  <script src="src/growth-data.js?v=turn41"></script>
-  <script src="src/outcome-data.js?v=turn41"></script>
-  <script src="src/listing-data.js?v=turn41"></script>
-  <script src="src/retirement-data.js?v=turn41"></script>
-  <script src="src/recovery-data.js?v=turn41"></script>
-  <script src="src/variety-data.js?v=turn41"></script>
-  <script src="src/hard-things-data.js?v=turn41"></script>
-  <script src="src/hard-things.js?v=turn41"></script>
-  <script src="src/career-life-data.js?v=turn41"></script>
-  <script src="src/career-life.js?v=turn41"></script>
-  <script src="src/pressure-data.js?v=turn41"></script>
-  <script src="src/scale-events.js?v=turn41"></script>
-  <script src="src/life-ending.js?v=turn41"></script>
-  <script src="src/satire-events.js?v=turn41"></script>
-  <script src="src/decisions.js?v=turn41"></script>
-  <script src="src/venture.js?v=turn41"></script>
-  <script src="src/phase2.js?v=turn41"></script>
-  <script src="src/result-view.js?v=turn41"></script>
-  <script src="src/phase2-view.js?v=turn41"></script>
+  <link rel="stylesheet" href="ui.css?v=turn42">
+  <script src="src/starting-profiles.js?v=turn42"></script>
+  <script src="src/character-events.js?v=turn42"></script>
+  <script src="src/phase2-data.js?v=turn42"></script>
+  <script src="src/growth-data.js?v=turn42"></script>
+  <script src="src/outcome-data.js?v=turn42"></script>
+  <script src="src/listing-data.js?v=turn42"></script>
+  <script src="src/retirement-data.js?v=turn42"></script>
+  <script src="src/recovery-data.js?v=turn42"></script>
+  <script src="src/variety-data.js?v=turn42"></script>
+  <script src="src/hard-things-data.js?v=turn42"></script>
+  <script src="src/hard-things.js?v=turn42"></script>
+  <script src="src/career-life-data.js?v=turn42"></script>
+  <script src="src/career-life.js?v=turn42"></script>
+  <script src="src/pressure-data.js?v=turn42"></script>
+  <script src="src/scale-events.js?v=turn42"></script>
+  <script src="src/life-ending.js?v=turn42"></script>
+  <script src="src/satire-events.js?v=turn42"></script>
+  <script src="src/decisions.js?v=turn42"></script>
+  <script src="src/venture.js?v=turn42"></script>
+  <script src="src/phase2.js?v=turn42"></script>
+  <script src="src/result-view.js?v=turn42"></script>
+  <script src="src/phase2-view.js?v=turn42"></script>
 </head>
 <body>
 <div class="wrap">
   <header class="toolbar" hidden>
     <div class="brand">起業家人生</div>
     <button type="button" class="sub sound" id="sound" aria-label="効果音" aria-pressed="false">音 OFF</button>
-    <button type="button" class="sub" id="show-title">タイトル</button>
     <button type="button" class="sub" id="reset">最初から</button>
   </header>
   <main id="app"></main>
-  <p id="notice" class="warn hidden" role="status"></p>
+
   <footer class="foot">登場する企業・人物・確率は創作上の設定です。</footer>
 </div>
 <script id="game-data" type="application/json">{"Events":[{"event_id":"ST001","title":"就活解禁","description":"就活サイトから締切の通知が来た。同じゼミの学生は「資金調達しました」と投稿している。卒業予定日は同じだ。","category":"就活","career_conditions":"STUDENT","company_conditions":null,"other_conditions":null,"weight":100,"priority":100,"max_occurrences":1,"cooldown_months":0,"status":"draft","source_id":null},{"event_id":"ST002","title":"意識の高い就活イベント","description":"壇上では「20代のうちに圧倒的成長」。出口には社員募集のQRコード。懇親会には、登壇者に出資した投資家が来ている。","category":"就活","career_conditions":"STUDENT","company_conditions":null,"other_conditions":null,"weight":20,"priority":0,"max_occurrences":1,"cooldown_months":0,"status":"draft","source_id":null},{"event_id":"ST003","title":"共同創業者候補","description":"友人が試作品のスケッチを送ってきた。共有フォルダには、製品の案より先に「株式50：50」の表が入っていた。","category":"就活","career_conditions":"STUDENT","company_conditions":null,"other_conditions":"flag.startup_interest=true","weight":30,"priority":0,"max_occurrences":1,"cooldown_months":0,"status":"draft","source_id":null},{"event_id":"ST004","title":"路線変更、ビジコン前夜","description":"決勝の開始時刻に、協賛企業の商談会と運営バイトも始まる。賞金は採点次第。商談は発注次第。日当だけは確定している。","category":"就活","career_conditions":"STUDENT","company_conditions":null,"other_conditions":"flag.startup_interest=true","weight":25,"priority":0,"max_occurrences":1,"cooldown_months":0,"status":"draft","source_id":null},{"event_id":"ST005","title":"長期インターン","description":"社員10名の会社から誘いが来た。募集要項の配属先は「社長直下」、担当業務は「その他全般」。勤務時間の欄は空白だ。","category":"就活","career_conditions":"STUDENT","company_conditions":null,"other_conditions":null,"weight":25,"priority":0,"max_occurrences":1,"cooldown_months":0,"status":"draft","source_id":null},{"event_id":"ST006","title":"親との進路相談","description":"親に卒業後の予定を聞かれた。「就職」と答えれば二文字で終わる。事業の話をするなら、来月の家賃から説明することになる。","category":"就活","career_conditions":"STUDENT","company_conditions":null,"other_conditions":null,"weight":20,"priority":0,"max_occurrences":1,"cooldown_months":0,"status":"draft","source_id":null},{"event_id":"ST007","title":"試作品に値段をつける日","description":"知人の会社が試作品を使ってくれた。「請求書を出して」と言われた。発注担当のメールには「まず1カ月」とある。","category":"就活","career_conditions":"STUDENT","company_conditions":null,"other_conditions":"flag.startup_interest=true","weight":30,"priority":0,"max_occurrences":1,"cooldown_months":0,"status":"draft","source_id":null},{"event_id":"ST008","title":"共同創業者の内定","description":"友人に大手の内定が出た。給与の金額も勤務開始日も書いてある。こちらにも返事の期限ができた。","category":"就活","career_conditions":"STUDENT","company_conditions":null,"other_conditions":"flag.cofounder_agreed=true OR flag.cofounder_unaligned=true","weight":25,"priority":0,"max_occurrences":1,"cooldown_months":0,"status":"draft","source_id":null},{"event_id":"ST009","title":"卒業後の進路","description":"卒業が近づいた。周りは内定式の話で盛り上がっている。あなたは何を選ぶ？","category":"就活","career_conditions":"STUDENT","company_conditions":null,"other_conditions":"student_months>=9","weight":100,"priority":90,"max_occurrences":1,"cooldown_months":0,"status":"draft","source_id":null},{"event_id":"ST010","title":"内定か、事業か","description":"採用担当から、選考を続けるか返事を求められた。一方、試験導入先からは次回の更新について連絡が来た。","category":"就活","career_conditions":"STUDENT","company_conditions":null,"other_conditions":"flag.paid_pilot=true AND (flag.job_large=true OR flag.job_startup=true)","weight":35,"priority":0,"max_occurrences":1,"cooldown_months":0,"status":"draft","source_id":null}],"Choices":[{"choice_id":"ST001-C01","event_id":"ST001","label":"大手・外資の選考を受ける","availability_conditions":null,"display_order":1},{"choice_id":"ST001-C02","event_id":"ST001","label":"スタートアップの選考を受ける","availability_conditions":null,"display_order":2},{"choice_id":"ST001-C03","event_id":"ST001","label":"学生起業に挑戦する","availability_conditions":null,"display_order":3},{"choice_id":"ST002-C01","event_id":"ST002","label":"懇親会で投資家に試作の話をする","availability_conditions":null,"display_order":1},{"choice_id":"ST002-C02","event_id":"ST002","label":"登壇者の会社に応募する","availability_conditions":null,"display_order":2},{"choice_id":"ST002-C03","event_id":"ST002","label":"会場を出て進路を整理する","availability_conditions":null,"display_order":3},{"choice_id":"ST003-C01","event_id":"ST003","label":"役割と持分を決め、共同創業を約束する","availability_conditions":null,"display_order":1},{"choice_id":"ST003-C02","event_id":"ST003","label":"二人で先に試作品を出す","availability_conditions":null,"display_order":2},{"choice_id":"ST003-C03","event_id":"ST003","label":"持分を残し、一人で作る","availability_conditions":null,"display_order":3},{"choice_id":"ST004-C01","event_id":"ST004","label":"決勝で賞金を狙う","availability_conditions":null,"display_order":1},{"choice_id":"ST004-C02","event_id":"ST004","label":"協賛企業にデモを売り込む","availability_conditions":null,"display_order":2},{"choice_id":"ST004-C03","event_id":"ST004","label":"運営に入って日当を確保する","availability_conditions":null,"display_order":3},{"choice_id":"ST005-C01","event_id":"ST005","label":"幅広い仕事を任される条件で入る","availability_conditions":null,"display_order":1},{"choice_id":"ST005-C02","event_id":"ST005","label":"担当と勤務時間を決めてから入る","availability_conditions":null,"display_order":2},{"choice_id":"ST005-C03","event_id":"ST005","label":"断る","availability_conditions":null,"display_order":3},{"choice_id":"ST006-C01","event_id":"ST006","label":"事業計画を説明する","availability_conditions":null,"display_order":1},{"choice_id":"ST006-C02","event_id":"ST006","label":"まず就職する方針にする","availability_conditions":null,"display_order":2},{"choice_id":"ST006-C03","event_id":"ST006","label":"自分の判断で進める","availability_conditions":null,"display_order":3},{"choice_id":"ST007-C01","event_id":"ST007","label":"有料で試験導入する","availability_conditions":null,"display_order":1},{"choice_id":"ST007-C02","event_id":"ST007","label":"無料で改善を続ける","availability_conditions":null,"display_order":2},{"choice_id":"ST007-C03","event_id":"ST007","label":"別の顧客も探す","availability_conditions":null,"display_order":3},{"choice_id":"ST008-C01","event_id":"ST008","label":"就職後も相談相手になってもらう","availability_conditions":null,"display_order":1},{"choice_id":"ST008-C02","event_id":"ST008","label":"一人で続ける","availability_conditions":null,"display_order":2},{"choice_id":"ST008-C03","event_id":"ST008","label":"いったん事業を休止する","availability_conditions":null,"display_order":3},{"choice_id":"ST009-C01","event_id":"ST009","label":"就職する：大手・外資","availability_conditions":null,"display_order":1},{"choice_id":"ST009-C02","event_id":"ST009","label":"就職する：スタートアップ","availability_conditions":null,"display_order":2},{"choice_id":"ST009-C03","event_id":"ST009","label":"卒業して起業する","availability_conditions":null,"display_order":3},{"choice_id":"ST009-C04","event_id":"ST009","label":"休学して事業検証する","availability_conditions":null,"display_order":4},{"choice_id":"ST010-C01","event_id":"ST010","label":"契約を満了し、就職する","availability_conditions":null,"display_order":1},{"choice_id":"ST010-C02","event_id":"ST010","label":"起業を優先する","availability_conditions":null,"display_order":2},{"choice_id":"ST010-C03","event_id":"ST010","label":"もう少し検証する","availability_conditions":null,"display_order":3}],"Outcomes":[{"outcome_id":"ST001-C01-O01","choice_id":"ST001-C01","result_text":"選考準備を始めた。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"job_large","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST001-C02-O01","choice_id":"ST001-C02","result_text":"経営者と直接話せる面接に進んだ。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"job_startup","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST001-C03-O01","choice_id":"ST001-C03","result_text":"まず顧客候補に話を聞くことにした。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"startup_interest","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST002-C01-O01","choice_id":"ST002-C01","result_text":"投資家から名刺をもらった。裏に書いた事業の説明は、翌日には自分でも読めなかった。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"event_network","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST002-C02-O01","choice_id":"ST002-C02","result_text":"その場で一次面談が入った。登壇者に送った質問は「選考は何回ですか」。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"job_startup","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST002-C03-O01","choice_id":"ST002-C03","result_text":"帰宅して募集要項を読み直した。「成長機会」の下に、給与の欄を探した。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":null,"clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST003-C01-O01","choice_id":"ST003-C01","result_text":"役割と持分を決めた。二人で会社を作る約束が、初めて文字になった。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"cofounder_agreed","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST003-C02-O01","choice_id":"ST003-C02","result_text":"試作品を公開した。CEOとCTOの肩書きは決まった。持分はまだだ。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"cofounder_unaligned","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST003-C03-O01","choice_id":"ST003-C03","result_text":"自分で仮説を検証することにした。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"solo_validation","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST004-C01-O01","choice_id":"ST004-C01","result_text":"審査員特別賞。賞金封筒より、記念撮影用の小切手のほうが大きかった。","base_weight":35,"modifiers":null,"elapsed_months":1,"set_flags":null,"clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST004-C02-O01","choice_id":"ST004-C02","result_text":"協賛企業が実演料を払ってくれた。来場者より先に、経理の人が来た。","base_weight":60,"modifiers":null,"elapsed_months":1,"set_flags":"demo_sponsor","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST004-C03-O01","choice_id":"ST004-C03","result_text":"日当は即日払い。名札の肩書きは「その他」だった。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":null,"clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST005-C01-O01","choice_id":"ST005-C01","result_text":"午前は商談、午後は請求書。翌朝、初めて会社で鍵を持っているのが自分だけだと知った。","base_weight":100,"modifiers":null,"elapsed_months":3,"set_flags":"internship","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST005-C02-O01","choice_id":"ST005-C02","result_text":"担当を顧客対応に絞った。社長から別件が来るたびに、最初に合意したメールを転送した。","base_weight":100,"modifiers":null,"elapsed_months":3,"set_flags":"internship","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST005-C03-O01","choice_id":"ST005-C03","result_text":"卒業と就活を優先した。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":null,"clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST006-C01-O01","choice_id":"ST006-C01","result_text":"収支表を見せた。親が確認したのは、最初の半年の住居費だった。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":null,"clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST006-C02-O01","choice_id":"ST006-C02","result_text":"まず就職すると伝えた。親はうなずいて、今度は会社名を聞いた。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"job_large","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST006-C03-O01","choice_id":"ST006-C03","result_text":"自分でやると答えた。親から「売れたら連絡して」と言われた。先にする話は、それだけだった。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"startup_interest","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST007-C01-O01","choice_id":"ST007-C01","result_text":"初めて売上が立った。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"paid_pilot","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST007-C02-O01","choice_id":"ST007-C02","result_text":"利用者のフィードバックを集めた。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"customer_research","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST007-C03-O01","choice_id":"ST007-C03","result_text":"新しい見込み顧客に出会った。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"customer_research","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST008-C01-O01","choice_id":"ST008-C01","result_text":"友人は就職し、節目に相談に乗ってくれることになった。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"founder_adviser","clear_flags":"cofounder_agreed,cofounder_unaligned","career_transition":null,"status":"draft"},{"outcome_id":"ST008-C02-O01","choice_id":"ST008-C02","result_text":"一緒に始めた相手と別々の道を選んだ。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"solo_validation","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST008-C03-O01","choice_id":"ST008-C03","result_text":"関係を壊す前に立ち止まった。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":"startup_paused","clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST009-C01-O01","choice_id":"ST009-C01","result_text":"会社員としてキャリアを始めた。","base_weight":100,"modifiers":null,"elapsed_months":0,"set_flags":"employer_large","clear_flags":null,"career_transition":"EMPLOYEE","status":"draft"},{"outcome_id":"ST009-C02-O01","choice_id":"ST009-C02","result_text":"スタートアップの現場に飛び込んだ。","base_weight":100,"modifiers":null,"elapsed_months":0,"set_flags":"employer_startup","clear_flags":null,"career_transition":"EMPLOYEE","status":"draft"},{"outcome_id":"ST009-C03-O01","choice_id":"ST009-C03","result_text":"生活費を確保しながら事業検証を始める。","base_weight":100,"modifiers":null,"elapsed_months":0,"set_flags":null,"clear_flags":null,"career_transition":"FOUNDER","status":"draft"},{"outcome_id":"ST009-C04-O01","choice_id":"ST009-C04","result_text":"大学を休学し、期限を決めて挑戦する。","base_weight":100,"modifiers":null,"elapsed_months":0,"set_flags":"student_leave","clear_flags":null,"career_transition":"FOUNDER","status":"draft"},{"outcome_id":"ST010-C01-O01","choice_id":"ST010-C01","result_text":"試験導入は契約どおり終了。最終請求書を送って入社した。","base_weight":100,"modifiers":null,"elapsed_months":0,"set_flags":null,"clear_flags":"paid_pilot","career_transition":"EMPLOYEE","status":"draft"},{"outcome_id":"ST010-C02-O01","choice_id":"ST010-C02","result_text":"事業検証に集中することを決めた。","base_weight":100,"modifiers":null,"elapsed_months":0,"set_flags":null,"clear_flags":null,"career_transition":"FOUNDER","status":"draft"},{"outcome_id":"ST010-C03-O01","choice_id":"ST010-C03","result_text":"期限内に判断するため追加で顧客に会った。","base_weight":100,"modifiers":null,"elapsed_months":1,"set_flags":null,"clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST004-C01-O02","choice_id":"ST004-C01","result_text":"決勝で敗退。審査員の「私なら買う」を三件もらった。売上はゼロ。","base_weight":65,"modifiers":null,"elapsed_months":1,"set_flags":null,"clear_flags":null,"career_transition":null,"status":"draft"},{"outcome_id":"ST004-C02-O02","choice_id":"ST004-C02","result_text":"デモは好評。集まったのは採用担当者で、商談はゼロだった。","base_weight":40,"modifiers":null,"elapsed_months":1,"set_flags":null,"clear_flags":null,"career_transition":null,"status":"draft"}],"Effects":[{"effect_id":"ST002-C03-O01-E01","outcome_id":"ST002-C03-O01","target_field":"happiness","operation":"add","value":4},{"effect_id":"ST003-C02-O01-E02","outcome_id":"ST003-C02-O01","target_field":"happiness","operation":"add","value":3},{"effect_id":"ST004-C03-O01-E02","outcome_id":"ST004-C03-O01","target_field":"happiness","operation":"add","value":3},{"effect_id":"ST006-C03-O01-E01","outcome_id":"ST006-C03-O01","target_field":"happiness","operation":"add","value":2},{"effect_id":"ST007-C01-O01-E02","outcome_id":"ST007-C01-O01","target_field":"cash","operation":"add","value":3},{"effect_id":"ST008-C02-O01-E01","outcome_id":"ST008-C02-O01","target_field":"happiness","operation":"add","value":-3},{"effect_id":"ST008-C03-O01-E01","outcome_id":"ST008-C03-O01","target_field":"happiness","operation":"add","value":4},{"effect_id":"ST009-C03-O01-E01","outcome_id":"ST009-C03-O01","target_field":"company.stage","operation":"set","value":"IDEA"},{"effect_id":"ST009-C04-O01-E01","outcome_id":"ST009-C04-O01","target_field":"company.stage","operation":"set","value":"IDEA"},{"effect_id":"ST010-C02-O01-E01","outcome_id":"ST010-C02-O01","target_field":"company.stage","operation":"set","value":"IDEA"},{"effect_id":"ST004-C01-O01-E01","outcome_id":"ST004-C01-O01","target_field":"cash","operation":"add","value":12},{"effect_id":"ST004-C02-O01-E01","outcome_id":"ST004-C02-O01","target_field":"cash","operation":"add","value":3},{"effect_id":"ST004-C03-O01-E01","outcome_id":"ST004-C03-O01","target_field":"cash","operation":"add","value":4}]}</script><script>
@@ -47,7 +46,7 @@ const DATA=JSON.parse(document.getElementById('game-data').textContent);
 DATA.Events.push(CHARACTER_EVENTS.mentor.event);
 DATA.Choices.push(...CHARACTER_EVENTS.mentor.choices);
 DATA.Outcomes.push(...CHARACTER_EVENTS.mentor.outcomes);
-const VERSION=1, KEY='startup-life-phase1-v1';
+
 const labels = {cash: '現預金', debt: '奨学金残高', happiness: '幸福度', 'company.stage': '事業段階'};
 const milestoneEvents = new Set(['ST008', 'ST009', 'ST010']);
 const avatars = { man: '男性', woman: '女性' };
@@ -74,15 +73,9 @@ function happinessValue(value) {
   return Math.max(0, Math.min(100, value));
 }
 
-function migrateHappiness(s) {
-  const { cash, debt = 0, health, happiness = health } = s.stats;
-  s.stats = { cash, debt, happiness: health === undefined ? happiness
-    : happinessValue(Math.round((health + happiness) / 2)) };
-}
-
 function profile(seed) {
   const s = {
-    version: VERSION, seed: seed >>> 0, rng: seed >>> 0, screen: 'profile', months: 0,
+    seed: seed >>> 0, rng: seed >>> 0, screen: 'profile', months: 0,
     career: 'STUDENT', studentStatus: '在学中', employer: '', company: null,
     flags: {}, history: [], pending: null, result: null, stats: {},
   };
@@ -140,20 +133,6 @@ function validate(){for(const [name,key] of [['Events','event_id'],['Choices','c
 function date(m){let n=5+m;return `${2027+Math.floor(n/12)}年${n%12+1}月`}
 function newSeed(){return typeof crypto!=='undefined'&&crypto.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]:(Date.now()>>>0)}
 let state=null;const app=document.getElementById('app'),reset=document.getElementById('reset');function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function warn(t){const n=document.getElementById('notice');n.textContent=t;n.classList.remove('hidden')}
-function loadLegacyGame() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (s?.version !== VERSION || !s.stats || !Array.isArray(s.history)) return null;
-    if (['profile', 'event', 'result', 'ending'].includes(s.screen)) return s;
-    if (['phase2-event', 'phase2-result', 'phase2-complete'].includes(s.screen)
-      && ['employee', 'founder', 'between', 'advisor', 'ceo'].includes(s.phase2?.route)
-      && Array.isArray(s.phase2.history)) return s;
-  } catch {
-    return null;
-  }
-  return null;
-}
 function advance(fn){fn();render()}
 
 function resolveChoice(s, id) {
@@ -161,10 +140,7 @@ function resolveChoice(s, id) {
   if (s.screen === 'result' && s.career !== 'STUDENT') nextEvent(s);
 }
 
-// Presentation state stays separate from the saved game.
-let atTitle = false;
 const toolbar = document.querySelector('.toolbar');
-const titleLink = document.getElementById('show-title');
 
 // Register finished illustrations here when the files are added.
 const artwork = {
@@ -262,35 +238,6 @@ function choiceLabel(id, label, continuingStartup) {
   return label;
 }
 
-function experiences(s) {
-  const months = s.phase2?.history ?? [];
-  const broughtInCustomers = months.some(entry => entry.company?.revenue > 0 ||
-    recordedPhase2Choice(entry)?.action === 'pilot');
-  return [
-    s.flags.internship && 'スタートアップでインターンを経験した',
-    s.flags.customer_research && '見込み顧客の反応を調べた',
-    (s.flags.mentor_customer || s.flags.mentor_investor) && '先輩創業者から紹介を受けた',
-    s.history.some(entry => entry.outcome === 'ST003-C01-O01') && '共同創業者候補と役割・株式を話し合った',
-    (s.flags.paid_pilot || s.flags.demo_sponsor || broughtInCustomers) && '顧客から代金を受け取った',
-    months.some(entry => entry.eventId === 'GR001') && '顧客が契約を更新した',
-    months.some(entry => entry.company?.raised > 0) && '外部の出資者から資金を調達した',
-    months.some(entry => entry.company?.round === 'ipo') && '株式を上場した',
-    months.some(entry => entry.choiceId === 'LC105-C01') && '後継者に経営を任せた',
-    months.some(entry => entry.company?.sale) && '会社の株式を売却し、経営を引き渡した',
-    months.some(entry => ['EX002-C03', 'AD001-C01', 'AD002-C02'].includes(entry.choiceId)) && '週数日の顧問として経営を支えた',
-    months.some(entry => entry.choiceId === 'AD001-C02') && '別の会社にCEOとして招かれた',
-    investorChoiceById(s.phase2?.investorMeeting?.choiceId)?.decision === 'redirect' && '条件の合わない投資家との交渉を切り上げた',
-  ].filter(Boolean);
-}
-
-function experiencePanel(entries) {
-  if (!entries.length) return '';
-  return `<section class="panel experience-panel" aria-label="これまでの経験">
-    <h3>これまでの経験</h3>
-    <ul>${entries.map(entry => `<li>${esc(entry)}</li>`).join('')}</ul>
-  </section>`;
-}
-
 function personalFinances(s) {
   return `<dl class="personal-finances">
     ${happinessCell(s)}
@@ -309,22 +256,16 @@ function renderTitle() {
     </div>
     <div class="hero-copy">
       <p>就活するか。起業するか。タイムラインには内定報告と資金調達のニュース。</p>
-      <p>このタブで遊べます。ページを閉じるか、再読み込みすると今回の進行は終了します。</p>
+
     </div>
     <div class="hero-actions">
       <button class="primary" type="button" data-action="start"><span class="play-icon" aria-hidden="true"></span>はじめる</button>
-      ${state ? '<button type="button" data-action="resume">つづきから</button>' : ''}
+
     </div>
   </section>`;
   app.querySelector('[data-action="start"]').onclick = () => {
-    if (state && !confirm('現在のプレイを終了して最初から始めますか？')) return;
-    showScreen(() => {
-      atTitle = false;
-      advance(() => state = profile(newSeed()));
-    });
+    showScreen(() => advance(() => state = profile(newSeed())));
   };
-  const resume = app.querySelector('[data-action="resume"]');
-  if (resume) resume.onclick = () => showScreen(() => { atTitle = false; render(); });
 }
 
 function renderProfile(s) {
@@ -392,20 +333,6 @@ function milestoneContext(s, eventId) {
     if (s.flags.cofounder_agreed) return '以前、役割と株式の考え方を話し合った相手だ。今度は卒業後にどう関わるかを決める。';
     if (s.flags.cofounder_unaligned) return '一緒に試作品を公開した相手だ。卒業後の分担はまだ決めていない。';
   }
-  if (eventId === 'ST009' || eventId === 'ST010') {
-    const notes = [];
-    if (s.flags.paid_pilot) notes.push('あのとき始めた有料の試験導入も、卒業後にどう続けるか考える時期だ。');
-    if ((s.flags.cofounder_agreed || s.flags.cofounder_unaligned) && !s.history.some(entry => entry.event === 'ST008')) {
-      notes.push(s.flags.cofounder_agreed ? '役割と持分を決めた友人とは、会社を作る約束がある。' : '友人と試作品は出した。共同創業の約束はまだない。起業するなら一人で始める。');
-    }
-    if (s.flags.founder_adviser) notes.push('友人は就職し、相談役として残る。');
-    if (s.history.some(entry => entry.outcome === 'ST008-C02-O01')) notes.push('友人とは別々の道を選んだ。');
-    const family = s.history.find(e => e.event === 'ST006');
-    if (family?.offer === 'intro') notes.push('親がつないでくれた商談は、法人で売上が立ったら動き出す。');
-    if (family?.offer === 'housing') notes.push('起業時には半年だけ住居費を親に頼める。');
-    if (s.history.some(entry => entry.outcome === 'ST006-C02-O01')) notes.push('親に「まずは就職する」と話した。進路の返事は、まだ自分で決められる。');
-    return notes.join(' ');
-  }
   return '';
 }
 
@@ -417,13 +344,12 @@ function eventOptions(s, e, continuingStartup, employmentOnly) {
       <span>${esc(choiceLabel(c.choice_id, c.label, continuingStartup))}</span>
       <em aria-hidden="true">›</em>
     </button>`).join('');
-  const routes = e.event_id === 'ST009' ? '<p class="milestone-context">大手なら独立資金を貯めやすい。スタートアップなら共同創業や出資の縁も。給料日に社長がいれば、の話だ。</p>' : '';
   const context = milestoneContext(s, e.event_id);
   const contextNote = context ? `<p class="milestone-context">${esc(context)}</p>` : '';
   if (continuingStartup) {
     const employment = choices.filter(c => ['ST009-C01', 'ST009-C02'].includes(c.choice_id));
     const startup = choices.filter(c => !employment.includes(c));
-    if (employmentOnly) return `${routes}<div class="options">${buttons(employment)}
+    if (employmentOnly) return `<div class="options">${buttons(employment)}
       <button type="button" data-route>事業の選択に戻る</button></div>`;
     return `<p class="event-text">卒業が近づいた。在学中に始めた事業の検証を、ここからどう続ける？</p>${contextNote}
       <div class="options">${buttons(startup)}
@@ -434,7 +360,7 @@ function eventOptions(s, e, continuingStartup, employmentOnly) {
   if (e.event_id === 'ST003' && s.flags.paid_pilot) {
     return `<p class="event-text">初めての請求書を送った夜、友人から「共同創業なら半分ずつだよね？」と来た。</p><div class="options">${buttons(choices)}</div>`;
   }
-  return `<p class="event-text">${esc(e.description)}</p>${contextNote}${routes}<div class="options">${buttons(choices)}</div>`;
+  return `<p class="event-text">${esc(e.description)}</p>${contextNote}<div class="options">${buttons(choices)}</div>`;
 }
 
 function renderEvent(s, employmentOnly = false) {
@@ -449,8 +375,7 @@ function renderEvent(s, employmentOnly = false) {
     ${eventOptions(s, e, continuingStartup, employmentOnly)}
   </div>`;
   app.innerHTML = `${hud(s)}
-    <section class="panel event">${recruitingScene(s, e)}${content}</section>
-    ${experiencePanel(experiences(s))}`;
+    <section class="panel event">${recruitingScene(s, e)}${content}</section>`;
   if (result) {
     bindContinue(() => nextEvent(s));
   } else {
@@ -476,37 +401,21 @@ function renderCareerMilestone(s) {
     employment: '就職という選択',
   };
   const title = titles[artKey];
-  const milestones = experiences(s);
   const last = s.history.at(-1);
   const art = last ? recruitingScene(s, eventMap.get(last.event))
     : avatarId(s) === 'woman' ? scene('ending', pointOfViewFallback, {fallback:pointOfViewFallback, avatar:'woman'})
       : scene('ending', artwork.endings[artKey]);
   const description = last?.text ?? (founder ? 'ここから事業検証が始まります。' : '入社日が決まった。');
-  app.innerHTML = `<section class="ending">
+  app.innerHTML = `${hud(s)}<section class="panel event">
     ${art}
-    ${turnResult({ title, text:description, period:date(s.months), milestone:true,
-      action:founder ? '法人を設立する' : '初出勤へ' })}
-    <div class="ending-body">
-      ${personalFinances(s)}
-      <div class="actions">${btn('もう一度プレイ')}${btn('結果をコピー')}</div>
-    </div>
-  </section>${experiencePanel(milestones)}`;
-  const [replay, copy] = app.querySelectorAll('.ending-body button');
+    ${turnResult({ title, text:description, period:s.studentStatus === '休学' ? '休学' : '卒業後の進路', milestone:true, action:'次へ' })}
+  </section>`;
   bindContinue(() => startPhase2(s));
-  replay.onclick = () => showScreen(() => advance(() => state = profile(newSeed())));
-  copy.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(['起業家人生', title, `手元資金 ${s.stats.cash}万円`, ...milestones].join('\n'));
-      copy.textContent = 'コピーしました';
-    } catch {
-      warn('コピーできませんでした。結果を画面から選択してコピーしてください。');
-    }
-  };
 }
 
 function render() {
   const previous = app.querySelector('.event-scene');
-  toolbar.hidden = atTitle || !state;
+  toolbar.hidden = !state;
   if (toolbar.hidden) renderTitle();
   else if (state.screen === 'profile') renderProfile(state);
   else if (state.phase2) renderPhase2(state);
@@ -521,14 +430,12 @@ function render() {
   setArtwork();
 }
 
-titleLink.onclick = () => showScreen(() => { atTitle = true; render(); });
 reset.onclick = () => {
   if (confirm('現在のプレイを終了して最初から始めますか？')) {
     showScreen(() => advance(() => state = null));
   }
 };
 validate();
-state = loadLegacyGame();
 // Capture a tap before the choice handler changes the screen. The same
 // tap must never dismiss its own result or activate the next choice.
 document.addEventListener('click', event => {
@@ -551,10 +458,5 @@ soundToggle.onclick = () => {
   if (enable) playResultSound('normal');
 };
 
-if (state) {
-  migrateHappiness(state);
-  migratePostSaleCareer(state);
-  if (state.phase2) restoreLifeEnding(state);
-}
 render();
 </script></body></html>

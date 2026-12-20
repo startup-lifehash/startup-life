@@ -16,7 +16,6 @@ with (nullcontext(url) if url else local_site()) as base, sync_playwright() as p
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(base)
         page.evaluate("""() => {
-          atTitle = false;
           window.prepareScene = (id, grade) => {
             for (let seed=1; seed<=1200; seed++) {
               const s = profile(seed);
@@ -81,9 +80,7 @@ with (nullcontext(url) if url else local_site()) as base, sync_playwright() as p
             if event == 'PF001':
                 page.wait_for_timeout(1700)
                 expect(brief).to_be_visible()
-                page.get_by_role('button',name='タイトル').click()
-                page.get_by_role('button',name='つづきから').click()
-                expect(brief).to_be_visible()
+                expect(page.locator('[data-action="resume"]')).to_have_count(0)
             if event == 'ST006':
                 page.keyboard.press('Enter')
             elif event == 'HT011':
@@ -138,6 +135,6 @@ with (nullcontext(url) if url else local_site()) as base, sync_playwright() as p
             else:
                 expect(page.locator('.illustrated-event')).to_be_visible()
         assert not errors, errors
-        print(f'OK {width}px ordinary, family, contract win, lost tender, same scene, manual tap, keyboard and resume')
+        print(f'OK {width}px ordinary, family, contract win, lost tender, same scene, manual tap, keyboard and no resume')
         page.close()
     browser.close()

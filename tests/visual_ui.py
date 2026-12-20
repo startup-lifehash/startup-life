@@ -1,4 +1,4 @@
-"""Check the mobile layout, save compatibility and artwork fallbacks."""
+"""Check the mobile layout, fresh starts and artwork fallbacks."""
 
 import argparse
 import re
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from phase1 import after_happiness_migration, game_state, local_site
+from phase1 import game_state, local_site
 
 
 def button(page, name):
@@ -62,10 +62,7 @@ def check_screens(browser, url, width, directory):
         page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
         check_layout(page)
         screenshot(page, directory, width, "event")
-        before = game_state(page)
-        button(page, "タイトル").click()
-        button(page, "つづきから").click()
-        assert game_state(page) == before
+        expect(button(page, "つづきから")).to_have_count(0)
         options.first.click()
         expect(page.get_by_text("1カ月経過")).to_be_visible()
         expect(button(page, "次へ")).to_have_count(1)
@@ -88,10 +85,10 @@ def check_screens(browser, url, width, directory):
             if after["screen"] == "result":
                 button(page, "次へ").click()
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
-        expect(button(page, "初出勤へ")).to_be_visible()
+        expect(button(page, "次へ")).to_be_visible()
         expect(page.locator("#app")).not_to_contain_text(re.compile(r"就活編|第[0-9]+章"))
-        expect(page.locator(".personal-finances div:not(.wellbeing-cell) dd")).to_have_text([f'{game_state(page)["stats"]["cash"]}万円'])
-        page.wait_for_function("document.querySelector('.ending .event-scene img').naturalWidth > 0")
+        expect(page.locator("#app button")).to_have_count(1)
+        page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
         check_layout(page)
         screenshot(page, directory, width, "ending")
         assert not errors, errors
@@ -179,9 +176,6 @@ def check_avatar_art(browser, url, directory):
         check_layout(page)
         screenshot(page, directory, 390, "random-profile")
 
-        button(page, "タイトル").click()
-        expect(page.locator(".hero-scene img")).to_have_attribute("src", "assets/title/dusk-woman.png")
-        button(page, "つづきから").click()
         button(page, "この人物で始める").click()
         image = page.locator(".event-scene img")
         expect(image).to_have_attribute("src", "assets/events/first-person/ST001.png")
@@ -230,23 +224,19 @@ def check_event_artwork(browser, url, directory):
                 seen.add(event_id)
                 if event_id == "ST008":
                     expect(page.locator(".milestone-context")).to_contain_text("役割と株式")
-                    expect(page.locator(".experience-panel")).to_contain_text("共同創業者候補と役割・株式を話し合った")
                     screenshot(page, directory, 390, "milestone-cofounder")
-                if event_id == "ST010":
-                    expect(page.locator(".milestone-context")).to_contain_text("有料の試験導入")
-                    expect(page.locator(".experience-panel")).to_contain_text("顧客から代金を受け取った")
-                    screenshot(page, directory, 390, "milestone-paid-pilot")
+                if event_id in ("ST009", "ST010"):
+                    expect(page.locator(".milestone-context, .experience-panel")).to_have_count(0)
+                    expect(page.locator("#app")).not_to_contain_text("大手なら独立資金")
+                    expect(page.locator("#app")).not_to_contain_text("進路の返事は")
                 if event_id == "ST003" and current["flags"].get("paid_pilot"):
                     expect(page.locator(".event-content")).to_contain_text("初めての請求書")
                     expect(page.locator(".event-content")).not_to_contain_text("まだ顧客も売上もない")
-                if event_id == "ST009":
-                    if current["flags"].get("paid_pilot"):
-                        expect(page.locator(".event-content")).to_contain_text("有料の試験導入")
                 choice = choices.get(event_id, 1)
                 page.locator(f'[data-choice="{event_id}-C{choice:02}"]').click()
                 after = game_state(page)
                 if event_id == "ST005" and choice == 1:
-                    expect(page.locator(".experience-panel")).to_contain_text("スタートアップでインターンを経験した")
+                    assert after["flags"]["internship"]
                 if event_id == "ST007" and choice == 1:
                     expect(page.locator(".chip")).to_have_text("手元資金 +3万円")
                     expect(page.get_by_role("heading", name="初めての売上")).to_be_visible()
@@ -331,8 +321,8 @@ def check_startup_direction(browser, url):
         employment.click()
         assert game_state(page)["career"] == "EMPLOYEE"
         expect(page.get_by_role("heading", name="就職という選択")).to_be_visible()
-        button(page, "初出勤へ").click()
-        expect(page.get_by_role("heading", name="初出勤、最初の一カ月")).to_be_visible()
+        button(page, "次へ").click()
+        assert page.evaluate("phase2Event(state).group") == "large"
         print("OK 起業を選ぶと事業の続け方を提示し、明示的に方針変更できる")
     finally:
         page.close()
@@ -364,31 +354,6 @@ def check_missing_art(browser, url):
     print("OK 個別画像欠落 → 共通画像 → CSS 背景")
 
 
-def check_legacy_save(browser, url, legacy_html):
-    page = browser.new_page()
-    try:
-        previous_url = url + "legacy.html"
-        page.route(previous_url, lambda route: route.fulfill(
-            content_type="text/html; charset=utf-8", body=legacy_html.read_bytes(),
-        ))
-        page.goto(previous_url)
-        button(page, "はじめる").click()
-        page.get_by_role("button", name=re.compile(r"^(?:就活を始める|この人物で始める)$")).click()
-        page.locator("[data-choice]").first.click()
-        before = game_state(page)
-        legacy_value = page.evaluate("localStorage.getItem('startup-life-phase1-v1')")
-        assert before["screen"] in ("result", "event")
-        page.goto(url)
-        expect(page.get_by_text("1カ月経過")).to_be_visible()
-        assert game_state(page) == after_happiness_migration(before)
-        if before["screen"] == "result":
-            button(page, "次へ").click()
-        assert game_state(page)["history"] == before["history"]
-        assert page.evaluate("localStorage.getItem('startup-life-phase1-v1')") == legacy_value
-        print("OK 公開版の保存を新UIで再開")
-    finally:
-        page.close()
-
 def check_session_only(browser, url):
     page = browser.new_page()
     try:
@@ -399,14 +364,13 @@ def check_session_only(browser, url):
         selected = game_state(page)
         assert len(selected["history"]) == 1
         assert page.evaluate("localStorage.getItem('startup-life-phase1-v1')") is None
-        button(page, "タイトル").click()
-        button(page, "つづきから").click()
-        assert game_state(page) == selected
+        expect(button(page, "つづきから")).to_have_count(0)
+        page.evaluate("""() => localStorage.setItem('startup-life-phase1-v1', JSON.stringify({...state, version:1}))""")
         page.reload()
         expect(button(page, "はじめる")).to_be_visible()
         expect(button(page, "つづきから")).to_have_count(0)
         assert game_state(page) is None
-        print("OK 同じタブでタイトルから戻れる。再読み込みでは新規プレイに戻る")
+        print("OK 旧データがあっても再読み込みで必ずタイトルに戻る")
     finally:
         page.close()
 
@@ -414,7 +378,6 @@ def check_session_only(browser, url):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium")
-    parser.add_argument("--legacy-html", type=Path, help="Phase 1 HTML from before the UI update")
     parser.add_argument("--screenshots", type=Path)
     args = parser.parse_args()
     if args.screenshots:
@@ -431,7 +394,5 @@ if __name__ == "__main__":
             check_startup_direction(browser, url)
             check_missing_art(browser, url)
             check_session_only(browser, url)
-            if args.legacy_html:
-                check_legacy_save(browser, url, args.legacy_html)
         finally:
             browser.close()
