@@ -64,13 +64,27 @@ function measure() {
           const scene = campusScene(s, event);
           const file = studentArtwork(s, scene);
           const id = scene.event_id;
-          const expected = {ST002:subjects[0], ST005:subjects[1], ST011:'ST011',
+          const expected = {ST002:subjects[0], ST005:subjects[1], ST006:`ST006-receipts-${avatar}`, ST011:'ST011',
             ST007:scene.title === ALUMNI_PILOT[0] ? `ST007-${avatar}` : subjects[2]};
           assert.equal(file, `assets/events/student/${expected[id] ?? id+'-'+avatar}.webp`);
           assert.ok(assetExists(file), file);
         }
         s.flags.mentor_customer = true;
         const sceneArt = id => studentArtwork(s, campusScene(s, eventMap.get(id)));
+        for (const [event, quiet] of Object.entries({
+          ST001:false, ST002:background !== 'work-contact', ST003:true, ST004:true,
+          ST005:background === 'savings', ST007:false, ST008:true, ST011:false,
+        })) {
+          s.history = [{event}, {event:'ST007'}];
+          const rng = s.rng;
+          const art = sceneArt('ST006');
+          assert.equal(art, `assets/events/student/ST006-${quiet ? '' : 'receipts-'}${avatar}.webp`);
+          assert.ok(assetExists(art), art);
+          s.history.push({event:'ST006'});
+          assert.equal(sceneArt('ST006'), art);
+          assert.equal(s.rng, rng);
+        }
+        s.history = [];
         assert.equal(sceneArt('ST007'), `assets/events/student/ST007-${avatar}.webp`);
         s.history.push({outcome:'ST001-C03-O01'});
         const before = JSON.stringify(s);

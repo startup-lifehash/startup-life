@@ -10,11 +10,22 @@ const campusPictures = {
   ST007: {savings:'lab','work-contact':'alumna'},
 };
 
+// Leave the dinner table quiet if an earlier illustration carried the joke.
+// The current choice may be in history on the result screen, so ignore ST006.
+function hadCampusGag(s) {
+  return s.history.some(({event}) =>
+    ['ST003', 'ST004', 'ST008'].includes(event) ||
+    (event === 'ST002' && s.background !== 'work-contact') ||
+    (event === 'ST005' && s.background === 'savings')
+  );
+}
+
 // Keep the campus set separate. Later callbacks still use the original artwork.
 function studentArtwork(s, event) {
   const id = event.event_id;
   const avatar = avatarId(s);
   let subject = campusPictures[id]?.[s.background] ?? `${id}-${avatar}`;
+  if (id === 'ST006' && !hadCampusGag(s)) subject = `ST006-receipts-${avatar}`;
   if (id === 'ST007') {
     // A mentor's introduction overrides the background-specific customer.
     if (s.flags.mentor_customer || event.title === ALUMNI_PILOT[0]) subject = `ST007-${avatar}`;
