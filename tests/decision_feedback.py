@@ -127,10 +127,23 @@ with (nullcontext(url) if url else local_site()) as base, sync_playwright() as p
                 page.locator(f'[data-investor-choice="{answer}"]').click()
             expect(page.locator('.turn-result')).to_be_visible()
             expect(page.locator('.retirement-panel')).to_have_count(0)
-            if key in ('sale', 'close'):
+            if key == 'sale':
                 expect(page.locator('[data-continue]')).to_have_attribute('aria-label', '結末を見る')
             page.locator('.turn-result h2').tap()
+            if key=='close':
+                expect(page.locator('[data-phase2-choice^="RE001"]')).to_have_count(3)
+                for i in (1,2):
+                    page.locator(f'[data-phase2-choice="RE001-C0{i}"]').click()
+                    expect(page.locator('.founder-portrait')).to_be_visible()
+                    assert page.evaluate("state.company.ownershipPct") == (100 if i==1 else 50)
+                    page.locator('[data-continue]').click()
+                    expect(page.get_by_role('heading',name='二社目の最初の売上')).to_be_visible()
+                    page.evaluate("() => {state=clone(beforeExit.close);render()}")
+                    page.locator('[data-phase2-choice="CO001-C04"]').click()
+                    page.locator('[data-continue]').click()
+                page.locator('[data-phase2-choice="RE001-C03"]').click()
             if key in ('sale','close'):
+                expect(page.locator('.founder-portrait')).to_be_visible()
                 expect(page.locator('.retirement-panel')).to_be_visible()
             else:
                 expect(page.locator('.illustrated-event')).to_be_visible()

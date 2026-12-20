@@ -20,6 +20,7 @@ function careerLifeEventId(s, fallback) {
     if (!eligible.length) return fallback;
     const pool = group === 'private' ? eligible.flatMap(item => {
       const [id] = item;
+      if (id==='PL002' && !seen.length) return Array(3).fill(item);
       const strain = ['PL007', 'PL008', 'PL009', 'PL010'].includes(id);
       const room = ['PL002', 'PL003', 'PL012'].includes(id);
       return Array(s.stats.happiness < 30 && strain || s.stats.happiness >= 70 && room ? 3 : 1).fill(item);
@@ -38,11 +39,17 @@ function careerLifeEventId(s, fallback) {
   const routine = ['WK003', 'GR002', 'GR003', 'GR004', 'LF001', 'LF002', 'LC102', 'LC103', 'LC104', 'LC106'];
   if (!(routine.includes(fallback) || LATER_LIFE_PLANS[fallback]) || phase2ElapsedMonths(s) < 12 ||
     privateHistory.length >= settings.privateLimit ||
-    !personalEventGap(s)) return fallback;
+    !personalEventGap(s, pastSignal('partner') || pastSignal('child'))) return fallback;
+  // Revisit a shared household before offering an unrelated encounter.
+  if (privateHistory.length===1 && pastSignal('partner') && age>=events.PL006.age) {
+    const decision=draw('household');
+    return decision<57 ? 'PL006' : decision<78 ? 'PL004' : age>=events.PL010.age ? 'PL010' : 'PL004';
+  }
   // Space family choices across the founder's life. The third slot is only
   // for a child whose arrival the player actually experienced.
   if (privateHistory.length === 2) {
     return pastSignal('child') && age >= events.PL009.age &&
+      s.months - privateHistory.find(e=>e.lifeSignal==='child').month >= 48 &&
       !privateHistory.some(e => e.eventId === 'PL009') ? 'PL009' : fallback;
   }
   if (privateHistory.length && !pastSignal('child')) {
@@ -53,14 +60,21 @@ function careerLifeEventId(s, fallback) {
 }
 
 // The follow-up to a private event shares the same cooldown across all event pools.
-function personalEventGap(s) {
+function personalEventGap(s, household=false) {
+  // A weekend support policy isn't a family milestone. Keep the full gap
+  // between actual personal events, even when a policy changed in between.
+  if (household) {
+    const lastPrivate=s.phase2.history.findLast(e=>CAREER_LIFE_DATA.events[e.eventId]?.group==='private');
+    if (lastPrivate && s.months-lastPrivate.month < CAREER_LIFE_DATA.settings.privateGap) return false;
+  }
   const last = s.phase2.history.findLast(({ eventId }) =>
     CAREER_LIFE_DATA.events[eventId]?.group === 'private' ||
     PRESSURE_EVENTS[eventId]?.prerequisite === 'private' ||
     ['child', 'personal', 'wealth'].includes(SATIRE_EVENTS[eventId]?.gate) ||
     ['LF001', 'LF002', 'LC104', 'LC106'].includes(eventId)
   );
-  return !last || s.months - last.month >= CAREER_LIFE_DATA.settings.privateGap;
+  const policy=household && ['LF002','LC104'].includes(last?.eventId);
+  return !last || s.months - last.month >= (policy ? 12 : CAREER_LIFE_DATA.settings.privateGap);
 }
 
 function careerLifeChoice(s, event, choice) {
@@ -79,7 +93,8 @@ function careerLifeChoice(s, event, choice) {
   if (privateEvent && choice.lifeSignal === 'privateFirst' && (supported || s.stats.happiness < 30)) chance += company?.employees >= 2 ? 20 : 10;
   if (privateEvent && choice.lifeSignal === 'workFirst') chance -= Math.min(18, pastWorkFirst * 6);
   const success = recoveryRoll(s, s.months, choice.id) < Math.min(90, Math.max(15, chance));
-  const delta = success ? choice.winDelta : choice.lossDelta;
+  const delta = (success ? choice.winDelta : choice.lossDelta) + (privateEvent &&
+    ['privateFirst','partner','child'].includes(choice.lifeSignal) ? (success ? 6 : 2) : 0);
   const extraStrain = privateEvent && choice.lifeSignal === 'workFirst' ? Math.min(6, pastWorkFirst * 2) : 0;
   const leaving = choice.lifeSignal === 'layoff';
   const missingPay = event.id === 'SU011';

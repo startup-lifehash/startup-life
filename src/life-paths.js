@@ -1,0 +1,219 @@
+// Drive 51. Keep the student's original choice and the wording they actually saw.
+const CAMPUS = {
+  ST002: {
+    savings:['学祭のアプリに投資家が来た','学祭の整理券アプリを見た投資家が声をかけてきた。「来年も学生料金で頼める？」隣で後輩の社長が採用中だ。'],
+    'family-home':['父が勝手に名刺を配った','就活イベントで投資家に名前を呼ばれた。父が配った名刺には「代表取締役」。会社はまだない。'],
+    'work-contact':['バイト先の常連が登壇してる','就活イベントの登壇者はいつも閉店までいる社長だ。隣の投資家も見覚えがある。いつも領収書を分ける二人だ。'],
+  },
+  ST005: {
+    savings:['初日から開発責任者？','面接で「開発チームは何人ですか」と聞いた。社長がこちらを指した。'],
+    'family-home':['父の知人の会社でインターン？','面接の前に採用通知が来た。勤務条件は日曜のゴルフで決めたらしい。'],
+    'work-contact':['バイト先の社長からスカウト','閉店後、社長から本社の長期インターンに誘われた。時給を聞いた。今の深夜シフトが勝った。'],
+  },
+  ST007: {
+    savings:['研究室で試作品が大流行','教授から「来年度の予算に入れるから金額を教えて」。自分の名前で検索したら、もう使い方の動画が出ていた。'],
+    'family-home':['父の紹介先から初めての注文','試作品を見せたら「お父さんに値段は聞いています」。こちらはまだ聞いていない。'],
+    'work-contact':['常連客が試作品を会社へ','バイト先の常連から電話。「部長に見せたら、明日から使いたいって」。今夜もシフトだ。'],
+  },
+};
+function campusScene(s, event) {
+  if (event.event_id==='ST007' && s.flags.mentor_customer) return event;
+  const variant = CAMPUS[event.event_id]?.[s.background];
+  return variant ? {...event, title:variant[0], description:variant[1]} : event;
+}
+
+const SECOND_START = {
+  id:'RE001', title:'もう一度、会社を作る？', art:'assets/events/FD001.png',
+  text:'司法書士から連絡が来た。「二社目からは、前回の書類が使えます」',
+  choices:[
+    ['一人で出直す','今度の登記も同じ司法書士に頼んだ。社名より先に、毎月の出費を決めた。'],
+    ['新しい相棒と組む','新しい相棒と株を半分ずつ持った。今回は別れ方から話し合った。'],
+    ['ここで区切りをつける',''],
+  ].map(([label,result],i)=>({label,result,id:'RE001-C0'+(i+1),action:i===2?'finish':'restart',
+    personIncome:0,personExpense:0,customerBonus:0,capital:0,delta:i===2?0:4})),
+};
+
+function retryAvailable(s, reason, entry) {
+  if (phase2AgeMonths(s) >= 30*12 || s.phase2.history.some(e=>e.eventId==='RE001')) return false;
+  const displaced = reason==='departure' && (['rescue','rescueShrink'].includes(entry.hardThingEffect) ||
+    entry.choiceId==='HT009-C02');
+  return reason==='voluntary' || reason==='oust' || displaced;
+}
+
+function launchContext(s, base) {
+  const co = s.company.cofounder === 'active';
+  const fromWork = s.phase2.history.some(e=>e.formation);
+  const launch = {...base};
+  const context = [];
+  if (!co && fromWork && !startupPromises(s).spinout) {
+    if (s.phase2.firstEmployer==='大手・外資系企業') {
+      context.push('前職の取引先から「独立したなら直接頼める？」。');
+      launch.choices=launch.choices.map(c=>c.id==='FD003-C02'?{...c,companyRevenue:c.companyRevenue+8,
+        result:c.result+' 前職の取引先とも月8万円で契約した。'}:c);
+    } else if (s.phase2.firstEmployer==='スタートアップ') {
+      context.push('前職の同僚が週末だけ開発を手伝ってくれる。');
+      launch.choices=launch.choices.map(c=>({...c,companyExpense:Math.max(0,c.companyExpense-1)}));
+    }
+  }
+  if (co) {
+    context.push((fromWork && startupPromises(s).partner ? '前職の同僚' : '共同創業者')+'と株は半分ずつ。');
+    if (s.background==='savings') {
+      launch.title='二人で創業、営業はどっち？';
+      launch.text='相棒も開発を希望した。商談の予定だけ、どちらのカレンダーにも入っていない。';
+    }
+  }
+  const internship = s.history.find(e=>e.event==='ST005');
+  if (s.flags.paid_pilot && !context.length) {
+    context.push('学生時代の試験導入先から、法人名での請求を頼まれた。');
+    launch.choices=launch.choices.map(c=>c.id==='FD003-C01'?{...c,customerAdvance:18,
+      result:c.result+' 試験導入先からも18万円が入った。'}:c);
+  } else if (internship?.outcome==='ST005-C01-O01' && !context.length) {
+    context.push('インターン先の社長が最初の商談に付き合ってくれる。');
+    launch.choices=launch.choices.map(c=>c.id==='FD003-C02'?{...c,companyRevenue:c.companyRevenue+5,
+      result:c.result+' 元インターン先からも月5万円の依頼が来た。'}:c);
+  }
+  if (startupPromises(s).spinout) context.push('前職から保守の初回分が入った。');
+  return {...launch,text:context.join('')+launch.text};
+}
+
+// Each opening has two viable bets. A bonus belongs either to the founder or to the company.
+const LIFE_STORIES = Object.fromEntries([
+  story('LY001','chance','campus','first-person/ST004', f=>f.pilot,
+    '学生時代の試作品に買い手','学生時代の試験導入先から電話。「あの旧版だけ、うちに売ってくれませんか」。現行版の感想は聞けなかった。',
+    ['旧版の権利を会社で売る',68,['旧版に千万円','会社に千万円が入った。いちばん高く売れた機能は「更新されないこと」だった。',10,{cash:1000}],
+      ['旧版は現役だった','引き渡しの前に現行版が動かなくなった。共通の部品があった。',-5,{sales:.94}]],
+    ['利用許諾だけ出す',79,['全支店で旧版採用','支店が増えるたびに利用料が入る。新機能の要望は今のところゼロ。',7,{sales:1.65}],
+      ['まずは一店舗','利用料は一店舗分。サポートの電話は本部からも来る。',-3,{sales:1.08}]]),
+  story('LY002','chance','campus','first-person/ST002',f=>f.tech,
+    '大学の教授が海外で実演','大学時代の教授がうちの製品を海外の学会で紹介した。英語の問い合わせが一晩で百件。教授の返信は「任せた」。',
+    ['英語版を自社で出す',57,['寝ている間に初の海外売上','朝起きると売上が倍になっていた。時差を味方につけた。問い合わせにも時差があった。',12,{sales:2}],
+      ['無料版だけ世界進出','ダウンロード数は過去最高。請求が来たのはサーバー代だけだ。',-6,{cost:1.16}]],
+    ['現地の代理店に任せる',80,['初の海外契約','翻訳も営業も現地任せで契約成立。社名の発音だけは訂正した。',8,{cash:450,sales:1.25}],
+      ['来年の学会で再挑戦','代理店は見つからず、教授の次の出張だけが決まった。',-2]]),
+  story('LY003','chance','campus','PL003',f=>f.family,
+    '父の食事会に社長が三人','父が「小さい会だから」と呼んだ食事会。席順表に上場企業の社長が三人いる。',
+    ['その場で協賛を募る',57,['三社連名で協賛決定','三社合わせて千二百万円。父の名刺に「渉外担当」が増えた。',9,{cash:1200}],
+      ['断り方もそっくり','三人とも「お父さんによろしく」。父は隣にいる。',-5]],
+    ['一社と共同企画を組む',77,['全国の店舗で採用','全国で実演が始まった。実家に帰るたび、父が新しいポスターを持ってくる。',8,{sales:1.6}],
+      ['試験店舗は実家の隣','一店だけ試してくれた。父が毎日客数を送ってくる。',1,{sales:1.06}]]),
+  story('LY004','chance','campus','PL003',f=>f.network,
+    'バイト先の常連が会社を売った','昔のバイト先でよく会った常連客から連絡。「今度は私が払う番」。会社を売って時間もお金も余っているらしい。',
+    ['販売先を紹介してもらう',75,['紹介先は全国チェーン','一店舗ずつ紹介するのが面倒だったらしい。本部との契約が決まった。',10,{sales:1.7}],
+      ['全員が元社長','紹介された三人も会社を売っていた。平日のゴルフに誘われた。',0]],
+    ['新事業を一緒に試す',56,['開発費を全額前払い','試作品の開発に八百万円が入った。請求書を送るより先に入金された。',12,{cash:800}],
+      ['趣味の相談だった','事業計画を聞いた。本人が欲しいだけだった。',-4]]),
+  story('LY005','chance','job','first-person/ST005',f=>f.large,
+    '前職の上司が面接に来た','大手時代に自分を評価していた上司が応募してきた。履歴書の「育成実績」に私がいる。',
+    ['営業責任者として迎える',62,['上司が部下になった','前職の取引先と契約が決まった。報告メールはまだ「ご苦労さん」で終わる。',9,{staff:1,sales:1.65}],
+      ['最終面接で辞退','年収を伝えた。初めて私の給与の低さを心配してくれた。',-5]],
+    ['顧問をお願いする',77,['初仕事は前職との契約','五年かかると言われた稟議が通った。どの印鑑が要らないか全部知っていた。',7,{cash:650}],
+      ['月一の面談が復活','近況報告の最後に、また目標設定シートが届いた。',-3]]),
+  story('LY006','chance','job','SU008',f=>f.options,
+    '前職が上場、あの株が売れる','給料の代わりに受け取った前職のストックオプション。売却制限が外れた。退職者のチャットが久しぶりに動いている。',
+    ['すぐ売却を申し込む',79,['個人口座に二千万円','前職で一番稼いだ日は、退職後だった。',14,{bonus:2000}],
+      ['売却前に急落','手続き中に決算が出た。手元には百万円が残った。',-3,{bonus:100}]],
+    ['次の決算を待って売る',48,['給料十年分の入金','売却代金は三千万円。退職時の寄せ書きを額に入れた。',16,{bonus:3000}],
+      ['公募価格を割った','行使価格を下回った。今も持っているのは記念の上場タオルだけ。',-6]]),
+  story('LY007','chance','job','SU008',f=>f.startup,
+    '前職の社長が仕事を持ってきた','昔の社長が製品を一つ畳むという。「顧客ごと引き継がない？」。退職時の引き継ぎ資料は私が書いた。',
+    ['サービスごと引き取る',60,['古巣の顧客が移ってきた','契約数が倍に。最初の問い合わせは前職で自分が放置したものだった。',10,{sales:1.9}],
+      ['引き継いだのはクレーム','更新前に大半が解約した。古いマニュアルに私の携帯番号があった。',-7,{cost:1.12}]],
+    ['移行作業だけ受ける',80,['前職からの臨時ボーナス','移行費用六百万円が会社に入金された。在職中は通らなかった金額だ。',8,{cash:600}],
+      ['見事な引き継ぎ資料','資料だけで移行できたらしい。丁寧な仕事が裏目に出た。',-2]]),
+  story('LY008','chance','life','PL007',f=>f.delegated,
+    '社員から一カ月の休暇命令','仕事を任せた社員が、私の予定表に一カ月の休みを入れた。「大丈夫です。社長の承認も外しました」',
+    ['携帯を置いて旅に出る',70,['社長不在で最高売上','帰国したら過去最高の月商。次はいつ行くのか、全員が聞いてくる。',22,{sales:1.4}],
+      ['旅先に届いた速達','押印が一件残っていた。ホテルのフロントで会社の実印を受け取った。',4]],
+    ['週に一度だけ電話する',82,['週四日が自由になった','電話は初回の三分だけ。自分が埋めていた定例会議を全部消した。',15,{cost:.87}],
+      ['一日に一週間分の会議','朝九時に始まった電話が、現地の夕飯時に終わった。',-4]]),
+  story('LY009','chance','life','first-person/ST003',f=>f.friend,
+    '起業を断った友人から大型発注','学生時代に一緒にやろうと誘われた友人が発注責任者になっていた。「今なら一緒にやれる？」',
+    ['二人で新製品を企画する',57,['友人との初仕事','開発費千五百万円が振り込まれた。二人の企画書は大学の共有フォルダにまだあった。',14,{cash:1500}],
+      ['二人とも社長気分','製品名が決まらないうちに先方の予算が消えた。',-6]],
+    ['今の製品を提案する',81,['昔の友人が最大の顧客','全社で採用された。「友達価格で」と言われた。定価にした。',8,{sales:1.5}],
+      ['友人枠はなかった','公平な審査で負けた。慰める会の予約だけは早かった。',-3]]),
+  story('LY010','chance','life','PL007',f=>f.parent,
+    '父が取締役を辞めたい','創業時に出資した父が退任を切り出した。「昔からやりたかったことがある」。旅行のパンフレットは二人分だ。',
+    ['一緒に旅行する',75,['親子で初の長期休暇','旅先で父が初めて会社の話をしなかった。帰りの便で次の予約をした。',20],
+      ['旅行中も取締役会','観光バスで原価の話が始まった。逃げ場がない。',-4]],
+    ['父の送別会を開く',82,['父の最後の営業','招待客の紹介から契約が決まった。挨拶は三分、商談は二時間。',10,{cash:650}],
+      ['二次会で復帰宣言','父が「まだやれる」と言い出した。母が先に帰った。',-4]]),
+  story('LY011','chance','life','first-person/ST003',f=>f.partner,
+    '共同創業者が半年休めと言う','創業直後に営業を巡って揉めた相棒から「今度は一人で任せてほしい」。机の上に休暇届がある。私の名前で。',
+    ['半年の経営を任せる',69,['相棒が過去最高益を出した','復帰初日の議題は、私の次の休暇だった。',19,{sales:1.45}],
+      ['休暇は一週間で終了','二人の署名が必要な契約が来た。昔、私が入れた条項だった。',-6]],
+    ['交代で休む',81,['交代制の社長業','二人とも初めて夏休みが取れた。休みが重なった日に一番売れた。',14,{cost:.9}],
+      ['交代できたのは出張だけ','同じ出張先で週末にすれ違った。',-3]]),
+]);
+
+function lifeStoryOutcome(s,event,choice) {
+  const won = recoveryRoll(s,s.months,choice.id) < choice.chance;
+  const effect = (won ? choice.win : choice.loss)[3];
+  return {...founderStoryOutcome(s,event,choice,won),personBonus:effect?.bonus ?? 0,
+    grade:won?'breakthrough':'loss'};
+}
+
+function nextLifeStory(s,id) {
+  const c=s.company, all=s.phase2.history, age=phase2AgeMonths(s)/12;
+  if (!['CO001','GR001','GR002','GR003','GR004','LP001','LP002','LF002'].includes(id) ||
+      !(c.monthlyRevenue>0) || c.ipoPrepared || c.exclusiveUntil>s.months || (phase2Runway(c)??Infinity)<4 ||
+      age>=lifeEndAge(s)-1 || c.hasSuccessor) return null;
+  // A rare stroke of luck can skip a life entirely. Never force a win.
+  if (recoveryRoll(s,0,'fortune')>=73) return null;
+  const played=all.filter(e=>LIFE_STORIES[e.eventId]);
+  const later=age>=30;
+  if (played.length>=2 || played.length && (!later || s.months-played[0].month<48)) return null;
+  const current=phase2CompanyHistory(all);
+  if (!current.some(e=>e.eventId==='FD003')) return null;
+  const has=event=>current.some(e=>e.eventId===event);
+  const fromWork=all.some(e=>e.eventId?.startsWith('WK') || /^(LG|SU)/.test(e.eventId));
+  const facts={
+    pilot:s.flags.paid_pilot && !later && !has('RE001'), tech:s.background==='savings' && !later,
+    family:s.background==='family-home' && !later, network:s.background==='work-contact' && !later,
+    large:fromWork && s.phase2.firstEmployer==='大手・外資系企業' && c.monthlyRevenue>=50,
+    options:fromWork && age>=27 && all.some(e=>e.lifeSignal==='options') && !all.some(e=>e.eventId==='SU008'),
+    startup:fromWork && s.phase2.firstEmployer==='スタートアップ',
+    friend:later && s.history.some(e=>e.outcome==='ST003-C03-O01'),
+    delegated:later && phase2Employees(c)>=2 && current.some(e=>e.lifeSignal==='delegated' || e.choiceId==='OR001-C01'),
+    parent:later && current.some(e=>e.company?.round==='family'),
+    partner:later && c.cofounder==='active' && has('CB001'),
+  };
+  const pool=Object.values(LIFE_STORIES).filter(e=>e.eligible(facts) && !played.some(p=>p.eventId===e.id));
+  if (!pool.length) return null;
+  const priority=pool.filter(e=>e.id==='LY006' || e.topic===(later?'life':'job') || e.id==='LY001');
+  const choices=priority.length?priority:pool;
+  const chance=later ? 70 : fromWork ? 42 : 19;
+  if (recoveryRoll(s,s.months,'life-story')>=chance) return null;
+  const event=choices[Math.floor(recoveryRoll(s,0,'which-life')*choices.length/100)];
+  return event.choices.every(ch=>!phase2Statement(s,lifeStoryOutcome(s,event,ch)).reason) ? event : null;
+}
+
+// A familiar problem, but a different person to call depending on the first contract.
+const WEEKEND_CALL = {
+  savings:[
+    ['自作の簡易版を売った頃から、休日の連絡先は私の携帯だ。','問い合わせの返答を自動化する',
+      '週末の問い合わせが半減。自動返信へのお礼にも自動で返事をしていた。','「担当者に代わって」を検知するたびに私の携帯が鳴る。',.91],
+    ['代理店が配った名刺に、私の携帯番号と「年中無休」の四文字がある。','代理店に休日当番を頼む',
+      '担当者が決まった。代理店のサイトから「年中無休」が消えた。','代理店の留守電を聞いた。「お急ぎの方は開発元へ」。',1.04],
+  ],
+  'family-home':[
+    ['出資してくれた父が、休日の問い合わせまで受けている。朝六時に父から折り返しの催促が来る。','父に受付時間を交渉してもらう',
+      '土日は休みになった。先方も父から朝六時に電話が来ていた。','父が日曜の朝食会を始めた。先方と私が毎週呼ばれる。',1],
+    ['父に紹介を頼んだ日から、取引先は私が出ないと実家に電話する。','家族への連絡を契約で断る',
+      '実家の電話が静かになった。母が解約したがっている。','先方から実家に電話。「ご迷惑をおかけしてすみません」。',1],
+  ],
+  'work-contact':[
+    ['取引先を紹介してくれた友人から毎週日曜に電話。「先方が急ぎだって」。','紹介者を通さず直接話す',
+      '先方は月曜でいいと言った。日曜に暇だったのは友人だ。','連絡先を交換した。休日にかかってくる電話が二本になった。',1],
+    ['紹介料を払った友人からまた電話。今度は休日に電話を取る会社を紹介できるらしい。','休日の受付を外注する',
+      '電話が鳴らない朝。友人から二通目の紹介料の請求書が届いた。','外注先の緊急連絡先に私の番号が登録された。',1.05],
+  ],
+};
+function weekendCall(s,event) {
+  const first=phase2CompanyHistory(s.phase2.history).find(e=>e.eventId==='FD003' && e.origin);
+  const index=['FD003-C01','FD003-C02'].indexOf(first?.choiceId);
+  if (index<0 || phase2AgeMonths(s)<27*12 || !s.company?.monthlyRevenue ||
+    s.phase2.history.some(e=>e.eventId==='LY010' || e.eventId==='NW003')) return event;
+  const [text,label,win,loss,cost]=WEEKEND_CALL[first.origin][index];
+  return {...event,text,choices:[event.choices[0],{...event.choices[1],label,weekend:{win,loss,cost}}]};
+}

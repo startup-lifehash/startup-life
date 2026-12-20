@@ -14,7 +14,7 @@ def check(page):
       startPhase2(s);
       const registries = [PHASE2_DATA,GROWTH_DATA,OUTCOME_DATA,LISTING_DATA,RETIREMENT_DATA,
         RECOVERY_DATA,CAREER_LIFE_DATA,HARD_THINGS_DATA,VARIETY_DATA].map(data => data.events);
-      registries.push(FOUNDER_STORIES,ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
+      registries.push(LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
         SCALE_EVENTS,BREAKS,CALLBACKS,PLAN_FOLLOWUPS,LATER_LIFE_PLANS);
       const labels = new Set();
       const titles = new Set();
@@ -45,6 +45,9 @@ def check(page):
         if (data.agencyTitle) titles.add(data.agencyTitle);
       }
       for (const data of Object.values(ORIGIN_RENEWAL)) data.labels.forEach(v => labels.add(v));
+      for (const variants of Object.values(CAMPUS)) for(const [title] of Object.values(variants)) titles.add(title);
+      Object.values(WEEKEND_CALL).flat().forEach(([,label])=>labels.add(label));
+      titles.add('二人で創業、営業はどっち？');
       collect(employmentLaunchEvent(s).choices);
       const student = DATA.Events.map(e => eventOptions(s,e,false,false)).join('') +
         eventOptions(s,eventMap.get('ST009'),true,false);

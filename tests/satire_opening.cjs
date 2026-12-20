@@ -20,7 +20,7 @@ function measure() {
   if (!reportOnly) {
     const registries = [PHASE2_DATA, GROWTH_DATA, OUTCOME_DATA, LISTING_DATA, RETIREMENT_DATA,
       RECOVERY_DATA, CAREER_LIFE_DATA, HARD_THINGS_DATA, VARIETY_DATA].map(data => data.events);
-    registries.push(FOUNDER_STORIES,ORIGIN_EVENTS, FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
+    registries.push(LIFE_STORIES,{RE001:SECOND_START},FOUNDER_STORIES,ORIGIN_EVENTS, FUND_EXIT, OPERATING_DECISIONS, SATIRE_EVENTS, PRESSURE_EVENTS, SCALE_EVENTS, BREAKS, CALLBACKS, PLAN_FOLLOWUPS, LATER_LIFE_PLANS);
     const ids = registries.flatMap(registry => Object.keys(registry));
     assert.equal(new Set(ids).size, ids.length);
     for (const id of ids) {
@@ -39,6 +39,44 @@ function measure() {
     }
     for (const e of Object.values(LIFE_ENDINGS)) assert.ok(assetExists('assets/endings/' + e.art + '.png'));
     console.log('Registered events',ids.length);
+    const youth = profile(25);
+    youth.career='FOUNDER';
+    youth.screen='ending';
+    youth.flags.cofounder_agreed=true;
+    startPhase2(youth);
+    assert.equal(youth.company.ownershipPct,50);
+    youth.months+=8*12-1;
+    for (const reason of ['sale','ipo','closure','bankruptcy','age']) assert.ok(!retryAvailable(youth,reason,{}));
+    for (const reason of ['voluntary','oust']) assert.ok(retryAvailable(youth,reason,{}));
+    assert.ok(retryAvailable(youth,'departure',{hardThingEffect:'rescue'}));
+    assert.ok(!retryAvailable(youth,'departure',{choiceId:'HT009-C03',hardThingEffect:'stepDown'}));
+    youth.phase2.history.push({eventId:'RE001'});
+    assert.ok(!retryAvailable(youth,'voluntary',{}));
+    youth.phase2.history.pop();
+    youth.months++;
+    assert.ok(!retryAvailable(youth,'voluntary',{}));
+    assert.ok(!retryAvailable(youth,'oust',{}));
+    youth.company.monthlyRevenue=100;
+    youth.company.monthlyExpense=90;
+    for(const origin of Object.keys(WEEKEND_CALL)) for(const choiceId of ['FD003-C01','FD003-C02']) {
+      youth.phase2.history=[{eventId:'FD003',origin,choiceId}];
+      const event=weekendCall(youth,{id:'LF002',...LISTING_DATA.events.LF002});
+      assert.ok(event.choices[1].weekend);
+      assert.equal(event.choices[0].label,LISTING_DATA.events.LF002.choices[0].label);
+    }
+    for(const event of Object.values(LIFE_STORIES)) for(const choice of event.choices) {
+      const results=new Set();
+      for(let seed=1;seed<=100;seed++) {
+        youth.seed=seed;
+        const response=lifeStoryOutcome(youth,event,choice);
+        results.add(response.outcome);
+        const effect=(response.outcome==='win'?choice.win:choice.loss)[3]??{};
+        assert.equal(response.storyCash,effect.cash??0);
+        assert.equal(response.personBonus,effect.bonus??0);
+      }
+      assert.equal(results.size,2,choice.id);
+    }
+    console.log('Retry boundaries, 6 background callbacks, 22 life choices x 2 results OK');
   }
   const studentPriorities = new Set(['ST001-C03', 'ST009-C03', 'ST007-C01', 'ST003-C01']);
   const founderPriorities = new Set([
@@ -72,6 +110,11 @@ function measure() {
       }
       const allowed = event.choices.filter(choice => !phase2Statement(s, resolvedPhase2Choice(s, event, choice)).reason);
       assert.ok(allowed.length, `No choices: seed ${seed}, ${event.id}`);
+      if (!reportOnly && event.id==='RE001') {
+        assert.equal(allowed.length,3,seed);
+        assert.ok(phase2AgeMonths(s)<360 && !s.company);
+        assert.ok(!s.phase2.history.some(e=>e.eventId==='RE001'));
+      }
       const seriesAChoice = s.company?.seriesAFunded ? 'GR003-C02' : 'GR003-C05';
       const preferred = growth && allowed.find(choice => founderPriorities.has(choice.id) || choice.id === seriesAChoice);
       const choice = preferred || pick(rng, allowed);
@@ -112,6 +155,11 @@ function measure() {
         priorForced = forced;
         if (event.id.startsWith('GB')) counts.breaks++;
         const latest = s.phase2.history[before];
+        if (!reportOnly && latest.eventId==='RE001') {
+          assert.equal(s.company.ownershipPct,choice.id==='RE001-C02'?50:100);
+          assert.equal(s.company.employees,0);
+          assert.ok(!s.company.seedFunded && !s.phase2.hasCustomer && !s.phase2.retry);
+        }
         if (!reportOnly && !latest.investorChoiceId) assert.equal(latest.selectedLabel, expectedLabel);
         check('bigJump', longTerm && !current.retentionConfirmed && latest.month-latest.elapsedMonths-current.foundedAt <= 12 && latest.elapsedMonths >= 36);
         if (latest.company?.closing) {
@@ -184,7 +232,7 @@ function measure() {
       }
       assert.equal(counts.timeline.filter(t => t.title === '法人を設立した').length, 1);
       assert.equal(counts.timeline.at(-1).index, s.phase2.history.length - 1, seed);
-      assert.ok(counts.timeline.every(t => t.choice === s.phase2.history[t.index].selectedLabel && t.result));
+      assert.ok(counts.timeline.every(t => t.choice === (t.student ? s.history.find(h=>h.event===t.id).choice : s.phase2.history[t.index].selectedLabel) && t.result));
       assert.notEqual(last.eventId, 'GR005');
       assert.ok(s.history.filter(e => e.event === 'ST006').length <= 1, seed);
       assert.ok(s.phase2.history.filter(e => ['OR002','GR004'].includes(e.eventId)).length <= 1, seed);

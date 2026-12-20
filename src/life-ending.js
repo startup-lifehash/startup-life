@@ -47,6 +47,7 @@ function finishLife(s, reason, company = s.company) {
       employees: exitCompany?.departure?.employees ?? exitCompany?.employeesBefore ?? phase2Employees(company),
       share: exitCompany?.ownershipBefore ?? company?.ownershipPct,
       valuation: company?.valuation,
+      cofounder: company?.cofounder,
     } : null,
   };
   s.screen = 'phase2-complete';
@@ -141,7 +142,7 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     }
     if (entry.hardThingEffect === 'saleBreakup') return ['最後に名前が残った場所',
       'サービスは買い手の製品に吸収された。消えたはずの名前が、今夜の店の予約台帳に一つだけ残っていた。'];
-    return ['取り分を譲って残したもの', '買い手がサービスを引き継いだ。友人が「一生使うよ」と言ってくれた。まだ無料プランだった。'];
+    return ['売った翌日に初課金', '取り分の再交渉はせず、サービスを残して会社を売った。ずっと無料で使っていた友人が翌日、初めて課金した。売上は買い手に入った。'];
   }
   if (ending.reason === 'sale' && sale) {
     if (sale.proceeds === 0) return ['お祝いだけが届いた日',
@@ -165,6 +166,9 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     return ['ひとり株主、最後の一票',
       '「株主全員の同意は？」と聞かれ、一度うなずいて満場一致。' + price + 'は自分のもの。会社は今日から、人のもの。'];
   }
+  if (['ipo','sale'].includes(ending.reason) && history.some(e=>e.eventId==='RE001')) {
+    return ['二社目の報告',exitSentence(ending)+' 一社目の登記から世話になった司法書士から「三社目の書類も用意しますか？」'];
+  }
   const callback = originEnding(s, ending);
   if (callback) {
     if (ending.reason === 'sale') callback[1] = '会社を売却した。' + callback[1];
@@ -176,7 +180,7 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
   const last = entry?.choiceId;
   const low = s.stats.happiness < 35;
   const high = s.stats.happiness >= 75;
-  const solo = company?.employees === 0;
+  const solo = company?.employees === 0 && company.cofounder!=='active';
   const rounds = venture.filter(e => e.company?.raised && e.company.round !== 'ipo');
   const diluted = reason === 'ipo' && company?.share < 35 && rounds.filter(e => e.company.round).length >= 2;
   if (highlight) return majorExitCopy(s, ending, diluted);
@@ -268,6 +272,8 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     return ['休暇届は社員から', '誕生日の朝、社員から旅行券が届いた。「次の納期に間に合わせたいんです」。帰りの日付が空欄だった。'];
   const privateLife = privateEpilogue(history, '社長のまま' + (ending.age ?? LIFE_END_AGE) + '歳。');
   if (privateLife) return privateLife;
+  const personalEnding = lifeAtForty(s,venture);
+  if (personalEnding) return personalEnding;
   if (!funded && s.company && s.company.cash - (s.company.debt ?? 0) >= 10000 &&
       phase2OperatingBalance(s.company) > 0 && s.stats.cash - s.stats.debt < 10000) {
     return ['億万長者は法人のほう', '出資を受けずに黒字を出し、会社の口座には一億円以上。昼の定食に卵をつけるか、個人としてはまだ迷う。'];
@@ -289,7 +295,7 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
 
 function endingTimeline(s) {
   const history = s.phase2.history;
-  const founder = history.find(e => e.formation) ?? history.find(e => e.eventId === 'FD003');
+  const founder = history.find(e => e.formation || e.eventId === 'FD003');
   const last = history.findLast(e => e.eventId !== 'GR005');
   const entries = history.map((entry, index) => {
     const id = entry.eventId;
@@ -309,24 +315,73 @@ function endingTimeline(s) {
       result: choice.result,
     };
   }).filter(Boolean);
-  // Distribute the middle three memories over the whole run. A meaningful
+  // Distribute the middle memories over the whole run. A meaningful
   // event may beat a routine one a year closer to the target, never a decade.
   const selected = entries.filter(e => e.terminal || e.founding);
-  if (selected.length !== 2) return selected;
+  const origin = s.history.find(e=>e.event==='ST003' && e.outcome==='ST003-C01-O01') ??
+    s.history.find(e=>e.event==='ST006' && e.offer) ??
+    s.history.find(e=>CAMPUS[e.event]) ?? s.history.find(e=>e.event==='ST009');
+  const student = origin && {student:true,index:-1,id:origin.event,age:Math.floor((phase2AgeMonths(s) - s.months + (origin.month ?? 0))/12),
+    title:origin.title ?? eventMap.get(origin.event).title,choice:origin.choice,result:origin.text};
+  if (selected.length !== 2) return student ? [student,...selected] : selected;
   const [start, end] = selected;
-  for (const fraction of [0.5, 0.25, 0.75]) {
+  if (student) selected.push(student);
+  const fractions = student ? [1/3,2/3] : [0.5,0.25,0.75];
+  for (const fraction of fractions) {
     const target = start.age + (end.age - start.age) * fraction;
     let best = null, score = -Infinity;
     for (const item of entries) {
       if (!item.result || selected.some(e => e.id === item.id || e.age === item.age)) continue;
       const distance = Math.abs(item.age - target);
       // Keep an early memory specific to this background when it fits.
-      const origin = ORIGIN_EVENTS[item.id] && fraction === 0.25 && distance <= 3;
-      const value = (origin ? 5 : item.weight) - distance;
+      const origin = ORIGIN_EVENTS[item.id] && fraction < 0.5 && distance <= 3;
+      const memory = LIFE_STORIES[item.id] || item.id==='RE001' || item.id==='PL006';
+      const value = (origin || memory ? 4 : item.weight) - distance*1.5;
       if (value > score) { best = item; score = value; }
     }
     if (!best) break;
     selected.push(best);
   }
-  return selected.sort((a, b) => a.index - b.index);
+  const sorted=selected.sort((a,b)=>a.index-b.index);
+  // Preserve coverage in a long life even when a vivid event was off-centre.
+  if (student && sorted.some((e,i)=>i && e.age-sorted[i-1].age>9)) {
+    let best, score=Infinity;
+    for (const a of entries) for (const b of entries) {
+      if (a.index<=start.index || b.index<=a.index || b.index>=end.index ||
+          new Set([start.id,a.id,b.id,end.id]).size<4) continue;
+      const gap=Math.max(a.age-start.age,b.age-a.age,end.age-b.age);
+      if (gap<score) { best=[student,start,a,b,end]; score=gap; }
+    }
+    if (best) return best;
+  }
+  return sorted;
+}
+
+function lifeAtForty(s,venture) {
+  const history=s.phase2.history;
+  const won=id=>venture.some(e=>e.eventId===id && e.eventOutcome==='win');
+  const signals=name=>history.some(e=>e.lifeSignal===name);
+  if (signals('child')) {
+    if (history.some(e=>e.choiceId==='PL009-C01')) return ['運動会の常連','今年も運動会に行けた。取引先から「来年もこの週は空けておきますね」と連絡が来た。'];
+    return ['社長の帰宅時間','家族が増えてから、一日の最後の会議は短くなった。保育園の延長料金は経費で落ちない。'];
+  }
+  if (won('LY008')) return ['長期休暇も仕事のうち','休んでいる間も会社は回った。今年の休暇はいつにするか、社員のほうから聞いてきた。'];
+  if (won('LY011') && s.company?.cofounder==='active') return ['相棒の休みは私の出番','創業当時は営業の担当で揉めた。今年はどっちが先に夏休みを取るかで揉めている。'];
+  if (won('LY009')) return ['友人と初めての共同作業','学生時代に起業の誘いを断った友人と今は取引している。学生時代の飲み会が、今は接待費になった。'];
+  if (won('LY010')) return ['父からの電話は旅行の相談','創業時に出資した父が取締役を退いた。月に一度の電話で今も予算を聞かれる。今度は旅費だ。'];
+  if (history.some(e=>e.eventId==='RE001')) return ['二社目も営業中','一社目を離れたとき、次は何年もつかと聞かれた。今年も同じ人から年賀状が来た。「まだやってたのか！」'];
+  if (s.stats.happiness<35) return null;
+  if (signals('partner')) return ['自宅から会社を追い出した','同居を始めた頃は食卓が会議室だった。今は二人で夕飯を食べている。パソコンの席はない。'];
+  if (venture.some(e=>e.choiceId==='LY001-C02' && e.eventOutcome==='win')) return ['学生時代の作品が現役','学生時代の試作品から今年も利用料が入った。最初に作った自分を表彰したい。保守担当としては一言ある。'];
+  if (won('LY006')) return ['前職の株で手に入れた休日','前職の株を売ったお金がある。久しぶりに、稼ぎの悪い仕事を面白そうだから引き受けた。'];
+  if (s.company?.cofounder==='active' && s.company.employees===0) return ['二人だけの株主総会','今年も二人で会社を回した。決算の承認は一分。どっちの家で忘年会をやるかで一時間。'];
+  if (won('LY004')) return ['最初の人脈はバイト先','昔の常連と久しぶりに飲んだ。今度はこちらが領収書を頼んだ。宛名は自分で作った会社の名前だ。'];
+  if (won('LY002') && venture.some(e=>e.choiceId==='LY002-C01')) return ['教授に送った英語版','大学の教授に海外の売上を報告した。「次は君が学会で話して」。発表は英語で二時間だ。'];
+  if (won('LY007')) return ['前職の社長からの年賀状','前の会社の仕事を引き受けた縁で、今年も年賀状が来た。「例の件、今年も頼める？」。発注書だった。'];
+  if (venture.some(e=>e.choiceId==='LF002-C02' && e.eventOutcome==='win')) {
+    if (s.background==='savings') return ['休日当番からの戦力外通告','日曜日。休日対応を任せた先から報告が届く。件名は「今週も社長の出番なし」。少しだけ悔しい。'];
+    if (s.background==='work-contact') return ['紹介料なしの飲み会','日曜の朝、久しぶりに友人から電話が来た。「今夜、飲まない？」。紹介料の話をせずに二軒目まで行った。'];
+    return ['日曜の電話は私用です','日曜の朝に電話が鳴った。仕事の癖で社名を名乗ったら、母に「こちら実家です」と返された。'];
+  }
+  return null;
 }

@@ -28,7 +28,7 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
         assert s['phase2']['route'] == 'founder' and s['company']['employees'] == 0
         assert not s['phase2']['history'][-1]['personal']['salary']
         page.get_by_role('button', name='先へ進む').click()
-        expect(page.get_by_role('heading', name='開発も営業も私一人')).to_be_visible()
+        expect(page.get_by_role('heading', name='二人で創業、営業はどっち？')).to_be_visible()
         page.evaluate("""() => {
           window.showCase = id => {
             const s = profile(1);

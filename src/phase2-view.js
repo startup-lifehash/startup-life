@@ -77,10 +77,10 @@ function phase2LargeMoney(amount) {
   return `${amount < 0 ? '-' : ''}${units}億${remainder ? phase2Money(remainder) : '円'}`;
 }
 
-function phase2Scene(artwork) {
+function phase2Scene(artwork, founder=null) {
   const retirementArtwork = ['assets/events/LC105.png', 'assets/events/RT001.png'].includes(artwork);
   const version = retirementArtwork ? 'retirement-results' : 'visual-satire';
-  return scene('event', `${artwork}?v=${version}`, { fallback: pointOfViewFallback });
+  return scene('event', `${artwork}?v=${version}`, { fallback: pointOfViewFallback, founder });
 }
 
 function illustratedPhase2Event(event, options, { notes = '' } = {}) {
@@ -149,10 +149,8 @@ function phase2EventView(s) {
     const reminder = shareholderReminder(s.phase2.history);
     if (reminder) links.push(reminder);
   }
-  if (founding && s.company.cofounder === 'active') links.push(promises.partner
-    ? '前職の同僚と共同創業した。最初の試験導入も決まった。'
-    : '学生時代に役割を決めた友人も、共同創業者として加わった。');
-  if (founding && s.company.maintenance) links.push('前職の保守契約は初回分が入金済み。次の発注はまだだ。');
+  if (founding && promises.partner) links.push('前職の同僚が最初の試験導入先を見つけた。');
+  if (founding && s.company.maintenance) links.push('前職からの保守料は初回分だけ。次の発注はまだだ。');
   if (founding && s.phase2.history.at(-1)?.eventId === 'SU011') links.push('前職の最終給与と、会社の入金は別の話だ。');
   const context = links.map(line => `<p class="milestone-context">${esc(line)}</p>`).join('');
   const notes = `${context}${support}${familySupport}${board}${monthsToLaunch > 0 ? `<p class="milestone-context">独立まであと${phase2Duration(monthsToLaunch)}。</p>` : ''}
@@ -200,9 +198,9 @@ function playCompanyChoice(s, id, investor) {
 function renderCompanyResult(s, decision) {
   const content = decision.entry ? companyResult(s, decision.entry)
     : turnResult({...decision, period:date(s.months)});
-  app.innerHTML = `<div class="career-header"><span>${date(s.months)}</span><span>${phase2CareerTime(s)}</span></div>
+  app.innerHTML = `<div class="career-header"><span>${portrait(founderLook(s))}${date(s.months)}</span><span>${phase2CareerTime(s)}</span></div>
     ${phase2Accounts(s)}
-    <section class="panel illustrated-event">${phase2Scene(decision.art)}${content}</section>`;
+    <section class="panel illustrated-event">${phase2Scene(decision.art, phase2Milestone(decision.entry) ? founderLook(s) : null)}${content}</section>`;
   bindContinue(() => {
     visibleDecisions.delete(s);
     if (s.screen === 'phase2-result') nextPhase2(s);
@@ -224,7 +222,8 @@ function retirementView(s) {
   const entry = s.phase2.history.at(-1);
   const sale = reason === 'sale' ? entry?.company?.sale : null;
   const personalAssets = phase2Round(s.stats.cash - (s.stats.debt ?? 0));
-  const artwork = `assets/endings/${art}.png`;
+  const artwork = endingArtwork(title,art);
+  const hero = founderLook(s);
   // One company outcome and the team size. Personal net worth already includes the sale.
   const companyRows = [];
   if (sale) companyRows.push(['株式売却額', phase2LargeMoney(sale.equityValue)]);
@@ -244,7 +243,7 @@ function retirementView(s) {
   const ageLabel = age + '歳' + (company?.ageMonths == null ? '' : '・創業' + phase2Duration(company.ageMonths));
   const highlight = major ? major.label + ' ' + major.value : '';
   const shareText = `${label}｜${highlight ? highlight + '｜' : ''}${title}｜${ageLabel}｜${assetLabel} ${phase2LargeMoney(personalAssets)}｜幸福度 ${s.stats.happiness}/100`;
-  const shareCard = { title, line, age, label, artwork, timing:ageLabel, highlight,
+  const shareCard = { hero, title, line, age, label, artwork, timing:ageLabel, highlight,
     values: [...companyRows, ...personalRows].map(([key,value]) => [key,value]) };
   const timeline = endingTimeline(s);
   return `<section class="panel phase2-panel illustrated-event retirement-panel${major ? ' major-exit' : ''}">
@@ -254,7 +253,7 @@ function retirementView(s) {
       ${major ? `<div class="exit-value">${esc(major.label)} <b>${esc(major.value)}</b></div>
         <i class="exit-stars" aria-hidden="true"></i>` : ''}
     </header>
-    ${scene('ending', artwork, { fallback: 'assets/events/RT001.png' })}
+    ${scene('ending', artwork, { founder:hero, fallback: 'assets/events/RT001.png' })}
     <div class="phase2-event-content">
       <h3 class="ending-title">${esc(title)}</h3>
       <p class="ending-line">${esc(line)}</p>
@@ -264,7 +263,7 @@ function retirementView(s) {
       <dl class="retirement-metrics retirement-personal" aria-label="個人の結果">
         ${endingRows(personalRows)}
       </dl>
-      ${timeline.length ? `<h3 class="retirement-metric-heading">起業の記録</h3>
+      ${timeline.length ? `<h3 class="retirement-metric-heading">人生の記録</h3>
       <ol class="ending-timeline">${timeline.map(item => `<li>
         <strong>${esc(item.age)}歳　${esc(item.title)}</strong>
         <p>${esc(item.choice)}。 ${esc(item.result)}</p></li>`).join('')}</ol>` : ''}
@@ -288,7 +287,7 @@ function renderPhase2(s) {
   }
   const investorMeeting = eventScreen && pendingInvestorMeeting(s);
   const finalScreen = s.screen === 'phase2-complete' && phase2Finished(s);
-  const status = finalScreen ? '' : `<div class="career-header"><span>${phase2Finished(s) ? '引退' : esc(phase2Route(s))}</span>
+  const status = finalScreen ? '' : `<div class="career-header"><span>${portrait(founderLook(s))}${phase2Finished(s) ? '引退' : esc(phase2Route(s))}</span>
     <span>${phase2CareerTime(s)}</span></div>
     ${phase2Accounts(s)}`;
   app.innerHTML = `${status}
@@ -365,6 +364,7 @@ function drawShareCard(card, image) {
     ctx.fillStyle = '#494264';
     ctx.fillRect(52, 139, 796, 372);
   }
+  if (card.hero) paintFounder(ctx,card.hero,64,259,252);
   const afterTitle = wrap(card.title, 52, 580, 42, '#ffcb69', 800);
   wrap(card.line, 52, afterTitle + 10, 24, '#fff0dc', 500);
   if (card.highlight) {
