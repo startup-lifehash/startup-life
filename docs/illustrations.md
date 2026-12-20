@@ -11,7 +11,9 @@
 
 ## 学生編のイベント
 
-C案の30枚。ST005の開発責任者は主人公に合わせて切り替える。ST007は先輩創業者からの紹介を優先し、父の紹介、研究室、OG訪問にはそれぞれ専用の絵を使う。ST009では「事業の続け方」が出るときだけ、卒業式で電話を受ける絵を使う。就職後に試作品が再登場する場合は従来の絵を使う。
+C案の32枚。ST005の開発責任者は主人公に合わせて切り替える。ST007は先輩創業者からの紹介を優先し、父の紹介、研究室、OG訪問にはそれぞれ専用の絵を使う。ST009では「事業の続け方」が出るときだけ、卒業式で電話を受ける絵を使う。就職後に試作品が再登場する場合は従来の絵を使う。
+
+ST006は、それまでに学祭の行列、父の名刺、株の折半、決勝と商談の板挟み、段ボール机、相棒の内定のどれかが出た場合は通常の食卓を使う。それ以外は父がレシートに埋もれる絵を使う。イベントの抽選や選択の結果には影響しない。
 
 | 主な場面 | 画像 |
 | --- | --- |
@@ -25,6 +27,7 @@ C案の30枚。ST005の開発責任者は主人公に合わせて切り替える
 | ST005　初日から開発責任者？ | [ST005-man.webp](../assets/events/student/ST005-man.webp) ・ [ST005-woman.webp](../assets/events/student/ST005-woman.webp) |
 | ST005　父の知人の会社でインターン？ | [golf.webp](../assets/events/student/golf.webp) |
 | ST006　親との進路相談 | [ST006-man.webp](../assets/events/student/ST006-man.webp) ・ [ST006-woman.webp](../assets/events/student/ST006-woman.webp) |
+| ST006　親との進路相談（レシートの山） | [ST006-receipts-man.webp](../assets/events/student/ST006-receipts-man.webp) ・ [ST006-receipts-woman.webp](../assets/events/student/ST006-receipts-woman.webp) |
 | ST007　大学のOGから初注文？ | [alumna.webp](../assets/events/student/alumna.webp) |
 | ST007　研究室で試作品が大流行 | [lab.webp](../assets/events/student/lab.webp) |
 | ST007　父の紹介先から初めての注文 | [father-man.webp](../assets/events/student/father-man.webp) ・ [father-woman.webp](../assets/events/student/father-woman.webp) |
