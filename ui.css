@@ -613,3 +613,61 @@ button.primary {
 .ending-timeline { margin: 0; padding: 0; list-style: none; }
 .ending-timeline li { padding: 9px 0; border-bottom: 1px solid #d7c5df; font-size: .85rem; }
 .ending-timeline p { margin: 4px 0 0; }
+
+/* The gold pennant is reserved for major personal exits. */
+.founder-win .milestone-banner {
+  --milestone-edge: #efac57;
+  gap: 4px;
+  padding: 17px 10px 13px;
+  background: radial-gradient(ellipse at 50% 105%, #b44e51, #572f59 48%, #241d40 90%);
+}
+.founder-win .milestone-banner::before {
+  background: repeating-conic-gradient(from -5deg at 50% 105%, #ffd9810a 0 10deg, transparent 10deg 20deg);
+}
+.win-badge {
+  padding: 1px 1.7em 2px 2em;
+  background: linear-gradient(#fff2ae 0 10%, #ffd56e 10% 84%, #ed9b44 84%);
+  color: #382441;
+  font-size: 1.17rem;
+  font-weight: 950;
+  letter-spacing: .3em;
+  clip-path: polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);
+}
+.founder-win h2 { font-size: clamp(1.6rem, 7vw, 2.05rem); }
+.win-value { font-size: .9rem; font-weight: 750; }
+.win-value b {
+  color: #ffe18a;
+  font-size: 1.45em;
+  text-shadow: 1px 2px #3d2344;
+  white-space: nowrap;
+}
+.founder-win small { font-weight: 700; color: #ffe6d1; }
+.win-stars, .win-stars::before, .win-stars::after {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  pointer-events: none;
+  color: #ffdd70;
+  background: currentColor;
+  box-shadow: 4px 0, -4px 0, 0 4px, 0 -4px, 0 8px #ed9758, 0 -8px #fff5c2;
+}
+.win-stars { left: 14%; top: 26%; }
+.win-stars::before { content: ''; left: min(68vw, 330px); top: -8px; }
+.win-stars::after { content: ''; left: 14px; top: 30px; transform: scale(.65); color: #fff6d5; }
+@media (prefers-reduced-motion: no-preference) {
+  .is-revealing .win-stars { animation: win-twinkle .64s steps(4) 3; }
+  .is-revealing .win-badge { animation: win-stamp .48s steps(6) both; }
+  @keyframes win-twinkle { 50% { opacity: .25; } }
+  @keyframes win-stamp { from { transform: scale(1.45); } 70% { transform: scale(.9); } }
+}
+
+.milestone-banner h2[tabindex="-1"]:focus { outline: none; }
+.retirement-metrics .long-value dd {
+  font-size: clamp(.78rem, 3.77vw, 1.1rem);
+  letter-spacing: -.025em;
+  word-break: keep-all;
+}
+@media (max-width: 359px) {
+  .retirement-metrics > div { padding-inline: 6px; }
+  .retirement-metrics dt { font-size: .68rem; }
+}

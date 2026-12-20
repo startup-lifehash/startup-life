@@ -205,10 +205,16 @@ function renderCompanyResult(s, decision) {
   });
 }
 
+function endingRows(rows) {
+  return rows.map(([name, value]) => `<div${value.length > 10 ? ' class="long-value"' : ''}>
+    <dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('');
+}
+
 function retirementView(s) {
   const ending = s.phase2.ending ?? { reason: 'age', age: Math.floor(phase2AgeMonths(s) / 12), company: s.company };
   const { reason, age, company } = ending;
-  const [title, line] = endingCopy(s, ending);
+  const win = founderWin(s, ending);
+  const [title, line] = endingCopy(s, ending, win);
   const { label, art } = LIFE_ENDINGS[reason] ?? LIFE_ENDINGS.age;
   const entry = s.phase2.history.at(-1);
   const sale = reason === 'sale' ? entry?.company?.sale : null;
@@ -231,29 +237,34 @@ function retirementView(s) {
   }
   if (Number.isFinite(company?.cash)) companyRows.push([cashLabel, phase2LargeMoney(company.cash)]);
   if (Number.isFinite(company?.employees)) companyRows.push(['従業員数', company.employees + '人']);
-  const personalRows = [['個人の純資産', phase2LargeMoney(personalAssets)], ['幸福度', s.stats.happiness + ' / 100']];
+  const assetLabel = reason === 'ipo' ? '個人純資産（株除く）' : '個人の純資産';
+  const personalRows = [[assetLabel, phase2LargeMoney(personalAssets)], ['幸福度', s.stats.happiness + ' / 100']];
   const guarantee = phase2GuaranteeBalance(s);
   if (guarantee > 0) personalRows.push(['個人保証の残債', phase2LargeMoney(guarantee)]);
   const ageLabel = age + '歳' + (company?.ageMonths == null ? '' : '・創業' + phase2Duration(company.ageMonths));
-  const shareText = `${title}｜${ageLabel}・${label}｜個人の純資産 ${phase2LargeMoney(personalAssets)}｜幸福度 ${s.stats.happiness}/100`;
-  const shareCard = { title, line, age, label, artwork, timing: ageLabel, careerFact: '',
+  const headline = win ? '大成功　' + label : label;
+  const highlight = win ? win.label + ' ' + win.value : '';
+  const shareText = `${win ? headline + '｜' + highlight + '｜' : ''}${title}｜${ageLabel}${win ? '' : '・' + label}｜${assetLabel} ${phase2LargeMoney(personalAssets)}｜幸福度 ${s.stats.happiness}/100`;
+  const shareCard = { title, line, age, label:headline, artwork, timing:ageLabel, highlight,
     values: [...companyRows.slice(0, 2), ...personalRows.slice(0, 2)] };
   const timeline = endingTimeline(s);
   const setback = ['oust', 'bankruptcy', 'closure'].includes(reason);
-  return `<section class="panel phase2-panel illustrated-event retirement-panel">
+  return `<section class="panel phase2-panel illustrated-event retirement-panel${win ? ' founder-win' : ''}">
     <header class="milestone-banner${setback ? ' milestone-banner--setback' : ''}">
-      <span>${esc(ageLabel)}</span>
+      ${win ? '<strong class="win-badge">大成功</strong>' : '<span>' + esc(ageLabel) + '</span>'}
       <h2 tabindex="-1">${esc(label)}</h2>
+      ${win ? `<div class="win-value">${esc(win.label)} <b>${esc(win.value)}</b></div>
+        <small>${esc(ageLabel)}</small><i class="win-stars" aria-hidden="true"></i>` : ''}
     </header>
     ${scene('ending', artwork, { fallback: 'assets/events/RT001.png' })}
     <div class="phase2-event-content">
       <h3 class="ending-title">${esc(title)}</h3>
       <p class="ending-line">${esc(line)}</p>
       ${companyRows.length ? `<dl class="retirement-metrics retirement-company" aria-label="会社の結果">
-        ${phase2Rows(companyRows.map(([name, value]) => [name, esc(value)]))}
+        ${endingRows(companyRows)}
       </dl>` : ''}
       <dl class="retirement-metrics retirement-personal" aria-label="個人の結果">
-        ${phase2Rows(personalRows.map(([name, value]) => [name, esc(value)]))}
+        ${endingRows(personalRows)}
       </dl>
       ${timeline.length ? `<h3 class="retirement-metric-heading">起業の記録</h3>
       <ol class="ending-timeline">${timeline.map(item => `<li>
@@ -358,7 +369,11 @@ function drawShareCard(card, image) {
   }
   const afterTitle = wrap(card.title, 52, 580, 42, '#ffcb69', 800);
   wrap(card.line, 52, afterTitle + 10, 24, '#fff0dc', 500);
-  if (card.careerFact) wrap(card.careerFact, 52, 717, 19, '#f4d5b9', 700);
+  if (card.highlight) {
+    ctx.textAlign = 'right';
+    text(card.highlight, 848, 64, 26, '#ffdc80', 800);
+    ctx.textAlign = 'left';
+  }
   text(card.timing, 52, 758, 20, '#f4d5b9', 500);
   card.values.forEach(([label, value], i) => {
     const x = 52 + (i % 2) * 404;
@@ -369,7 +384,7 @@ function drawShareCard(card, image) {
     ctx.font = '800 29px sans-serif';
     text(value, x + 16, y + 60, Math.min(29, Math.floor(29 * 353 / Math.max(353, ctx.measureText(value).width))), '#252038', 800);
   });
-  text('startup-lifehash.github.io/startup-life/', 52, 960, 19, '#f4d5b9', 500);
+  text('startup-lifehash.github.io/startup-life/', 52, 973, 19, '#f4d5b9', 500);
   return canvas;
 }
 
