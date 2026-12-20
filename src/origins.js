@@ -226,11 +226,19 @@ function originEnding(s, ending) {
   if (!['ipo','sale'].includes(ending.reason)) return null;
   // A sale is itself the last company-history boundary.
   const history = phase2CompanyHistory(s.phase2.history.slice(0,-1));
-  if (ending.reason === 'ipo' && history.some(e => e.origin === 'family-home' && e.company?.round === 'family')) {
+  const father = history.some(e => e.origin === 'family-home' && e.company?.round === 'family');
+  if (father && ending.reason === 'sale' && ending.company?.employees > 0 &&
+      s.phase2.history.at(-1)?.eventId === 'EX001' && s.phase2.history.at(-1).company?.sale?.proceeds >= 10000) {
+    return ['父、今日からエンジェル投資家','父が親戚の前で「創業時に一千万出した」と話している。母が当時の家計簿を開いた。費目は「教育費」だった。'];
+  }
+  if (father && ending.reason === 'ipo') {
     return ['一代で築いた会社','上場記念の創業者インタビューが経済誌に載った。父から「俺の1,000万円のくだりがないぞ」と電話が来た。'];
   }
   if (history.some(e => e.choiceId === 'TE001-C01')) {
     return ['最古の未解決チケット','記念に創業当時のコードを開いた。いちばん古い「あとで直す」に、自分の名前がついていた。'];
+  }
+  if (history.some(e => e.choiceId === 'NW003-C01' && e.eventOutcome === 'loss')) {
+    return ['友情の分母','「会社の1％じゃなくて、私の持ち株の1％」。あの日から既読のつかなかった友人が、今日初めて親指の絵文字を返してきた。'];
   }
   if (history.some(e => e.choiceId === 'NW003-C01')) {
     return ['あの晩の割り勘','株を渡した友人と、創業当時の居酒屋に行った。会計で「持株比率で払おう」と言われた。'];

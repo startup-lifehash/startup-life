@@ -64,27 +64,33 @@ function majorExit(s, ending) {
   return { label, value };
 }
 
-function majorExitCopy(s, ending) {
-  const history = s.phase2.history;
-  const ipo = ending.reason === 'ipo';
+function exitSentence(ending) {
   const staff = ending.company?.employees;
   const company = staff > 0 ? '従業員' + staff.toLocaleString('ja-JP') + '人の会社' : '自分の会社';
-  const achievement = company + (ipo ? 'を上場させた。' : 'を売却した。');
+  return company + (ending.reason === 'ipo' ? 'を上場させた。' : 'を売却した。');
+}
+
+function minorityEpilogue(ending) {
+  return ['他人の会社を大きくした人', exitSentence(ending) +
+    '持分は' + ending.company.share + '％。記者に「ご自身の会社ですよね」と聞かれた。創業当時なら即答できた。'];
+}
+
+function majorExitCopy(s, ending, diluted) {
+  const history = s.phase2.history;
+  const ipo = ending.reason === 'ipo';
+  const achievement = exitSentence(ending);
   const signal = name => history.some(entry => entry.lifeSignal === name);
   if (s.stats.happiness < 35) return ['ようやく取れた休暇', achievement +
     '一週間、予定を空けた。初日の朝、目覚ましを止めるつもりでメールを開いた。'];
   if (signal('child')) return ['本日の主役、交代', achievement +
     'お祝いのケーキを買った。ろうそくを吹き消す権利は、交渉の余地なく子どもに渡った。'];
-  if (history.some(e => e.choiceId === 'PL004-C02' && e.eventOutcome === 'loss')) {
-    return ['最後の未決議事項', achievement +
-      '帰宅すると、食卓に二人分のお茶と、あのとき先送りした「今後の暮らしについて」の議題があった。'];
-  }
   if (signal('partner')) return ['二人分の鍵、その後', achievement +
     '「引っ越そうか」と聞いたら、「まず、リビングから仕事用の机を撤去して」と言われた。'];
   if (ipo && s.history.some(e => e.outcome === 'ST006-C02-O01')) {
     return ['親へのプレゼン、最終回', achievement +
       '「まずは就職する」と話した親に報告した。「よかった。これで上場企業に勤めてるって言えるね」'];
   }
+  if (diluted) return minorityEpilogue(ending);
   if (ipo && s.stats.happiness >= 75) return ['創業以来、最大のモテ期', achievement +
     '「ぜひ一度、二人でお食事を」と次々に連絡が来た。全員、証券会社の人だった。'];
   if (ipo) return ['朝から鳴りやまない電話', achievement +
@@ -95,11 +101,25 @@ function majorExitCopy(s, ending) {
     '朝一番に銀行から電話が来た。事業計画を一度も聞かれずに、初めて支店長と会えた。'];
 }
 
+// A postponed plan and a plan that was successfully rescheduled have different epilogues.
+function privateEpilogue(history, opening) {
+  const missed = history.findLast(e => e.eventOutcome === 'loss' &&
+    ['PL004-C02', 'PL007-C02', 'PL009-C02'].includes(e.choiceId));
+  if (missed?.choiceId === 'PL009-C02') return ['写真の外の応援団', opening +
+    'あの日の運動会の写真を見返した。面談相手の名前はもう思い出せない。子どもが何着だったかは、今でも聞けない。'];
+  if (missed?.choiceId === 'PL004-C02') return ['最後の未決議事項', opening +
+    'あれから、暮らしの話をする日を相手に催促されなくなった。初めて自分から候補日を三つ送った。'];
+  if (missed?.choiceId === 'PL007-C02') return ['いちばん高いキャンセル料', opening +
+    'あのとき仕事で取りやめた旅行を、ようやく予約した。マイルの有効期限は、とっくに切れていた。'];
+  return null;
+}
+
 function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending)) {
   const entry = s.phase2.history.at(-1);
   const sale = entry?.company?.sale;
   const history = s.phase2.history;
-  const venture = phase2CompanyHistory(history.slice(0, -1));
+  // Age can be reached on an ordinary decision. Keep that decision in the story.
+  const venture = phase2CompanyHistory(ending.reason === 'age' ? history : history.slice(0, -1));
   const parent = venture.some(e => e.eventId === 'CB005' && e.eventOutcome === 'win');
   if (ending.reason === 'sale' && entry?.eventId === 'HT006' && sale) {
     if (entry.hardThingEffect === 'saleDeal') {
@@ -113,6 +133,16 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     if (entry.hardThingEffect === 'saleBreakup') return ['最後に名前が残った場所',
       'サービスは買い手の製品に吸収された。消えたはずの名前が、今夜の店の予約台帳に一つだけ残っていた。'];
     return ['取り分を譲って残したもの', '買い手がサービスを引き継いだ。友人が「一生使うよ」と言ってくれた。まだ無料プランだった。'];
+  }
+  if (ending.reason === 'sale' && sale) {
+    if (sale.proceeds === 0) return ['お祝いだけが届いた日',
+      '会社は売れた。通帳を何度更新しても、増えるのは「売却おめでとう」の通知だけだった。'];
+    if (sale.preferredPayment && sale.proceeds < sale.equityValue * 0.1) return ['友人が見た額、私が見た額',
+      '投資家への支払いを済ませたら、自分の取り分は売値の1割未満。「売却額、すごいね」と言う友人に、電卓を渡した。'];
+  }
+  if (ending.reason === 'ipo' || ending.reason === 'sale') {
+    const personal = privateEpilogue(history, exitSentence(ending));
+    if (personal) return personal;
   }
   if (ending.reason === 'sale' && !highlight && sale?.proceeds > 0 && !sale.preferredPayment &&
       ending.company?.share === 100 && sale.proceeds === sale.equityValue) {
@@ -132,22 +162,21 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     else if (!callback[1].includes('上場')) callback[1] = '会社を上場させた。' + callback[1];
     return callback;
   }
-  if (highlight) return majorExitCopy(s, ending);
   const { reason, company } = ending;
   const accounts = entry?.company;
   const last = entry?.choiceId;
   const low = s.stats.happiness < 35;
   const high = s.stats.happiness >= 75;
   const solo = company?.employees === 0;
-  const funded = venture.some(e => e.company?.raised && e.company.round !== 'ipo');
+  const rounds = venture.filter(e => e.company?.raised && e.company.round !== 'ipo');
+  const diluted = reason === 'ipo' && company?.share < 35 && rounds.filter(e => e.company.round).length >= 2;
+  if (highlight) return majorExitCopy(s, ending, diluted);
+  const funded = rounds.length > 0;
+  const family = rounds.some(e => e.company.round === 'family');
+  const stockAward = venture.find(e => e.eventId === 'HT015' && e.hardThingEffect === 'option');
   const lostPartner = venture.some(e => e.eventId === 'HT001');
   const weekend = history.some(e => e.choiceId === 'PF001-C01');
   if (reason === 'sale') {
-    if (sale?.proceeds === 0) return ['お祝いだけが届いた日',
-      '会社は売れた。通帳を何度更新しても、増えるのは「売却おめでとう」の通知だけだった。'];
-    if (sale?.preferredPayment && sale.proceeds < sale.equityValue * 0.1) {
-      return ['友人が見た額、私が見た額', '投資家への支払いを済ませたら、自分の取り分は売値の1割未満。「売却額、すごいね」と言う友人に、電卓を渡した。'];
-    }
     if (last === 'EX003-C02') return ['元社長も有料会員', '売値を下げて、サービスを残した。元社長のアカウントにも、きっちり値上げのお知らせが来た。'];
     if (last === 'EX003-C01') return ['最後の顧客は宿敵だった', '競合への売却が決まった。何年もかけて追いかけた相手に、一番高い契約書を出せた。'];
     if (last === 'EX004-C02') return ['鐘の代わりにサインを', '上場記念のボールペンで、株式譲渡契約書にサインした。書き心地は最高だった。'];
@@ -162,6 +191,8 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
   if (reason === 'ipo') {
     if (low) return ['鐘の余韻は何秒か', '上場の鐘を鳴らした。余韻が消える前に、次の四半期の数字を聞かれた。'];
     if (company?.share < 25) return ['実家が物言う株主に', '上場して株主が増えた。最初の質問は母から。「一株だけ買ったけど、総会で発言していい？」'];
+    if (stockAward?.choiceId === 'HT015-C02') return ['現物支給の仲直り', 'あのとき自分の株を渡した古参社員から、上場初日に連絡が来た。「社長、今ならあの件、許せます」'];
+    if (diluted) return minorityEpilogue(ending);
     if (company?.employees >= 150) return ['創業者、ついに有名人', '従業員' + company.employees + '人の会社を上場させた。社内チャットで新入社員が「この鐘を鳴らしてる人、誰ですか？」'];
     if (high) return ['祝・上場、本日定休', '上場を祝って、創業当時に通った店へ行った。何年ぶりかに平日の夕方が空いた。店は閉まっていた。'];
     return ['時価総額で割り勘', '上場祝いの席で全員がこちらを見た。公募でお金が入ったのは会社だ。領収書の宛名を二度聞かれた。'];
@@ -175,6 +206,9 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     if (last === 'HT009-C02') return ['報告書の最後に自分の名前', '自分も調査対象に含めた。委員会は経営陣の責任を認め、取締役会が後任を決めた。'];
     if (entry?.hardThingEffect === 'stepDownShrink') return ['社長の椅子だけが埋まった', '後任が調査を引き継いだ。部門は縮小した。社長を替えるだけでは、働く環境まで変わらなかった。'];
     if (last === 'HT009-C03') return ['自分のハンコが要らない会社', '後任が独立調査と社員の保護を続け、部門は再び動き出した。自分の承認が要らなくなったのが、最後の成果だった。'];
+    if (entry?.hardThingEffect === 'rescue' && venture.some(e => e.choiceId === 'TE001-C02' && e.eventOutcome === 'win')) {
+      return ['創業者依存、完全に解消', '開発を任せたら、自分抜きで新機能が出た。救済出資で社長も交代した。もう一度、権限を外された。'];
+    }
     if (entry?.hardThingEffect === 'rescueShrink') return ['一部門だけの再出発', '救済の対象に残ったのは一部門。社長室は対象外だった。'];
     return ['会社を残して、席を譲った', '救済出資の入金を確認した。次に届いた通知は「管理者権限が変更されました」。仕事が早い。'];
   }
@@ -182,24 +216,51 @@ function endingCopy(s, ending = s.phase2.ending, highlight = majorExit(s, ending
     return ['個人保証だけ現役', '会社を閉じても、保証した借金の返済は続く。会社の電話を解約したら、銀行は携帯にかけてきた。'];
   }
   if (reason === 'bankruptcy') {
+    if (stockAward?.choiceId === 'HT015-C01') return ['約束のストックオプション',
+      '株主に掛け合って、ようやく通した付与枠。倒産を知らせた日、「いつもらえますか」という質問が初めてゼロになった。'];
+    if (stockAward?.choiceId === 'HT015-C02') return ['最後まで株主平等',
+      '約束を守って自分の株を初期メンバーに分けた。倒産後、株主への分配は一株あたり、仲良くゼロ円。'];
+    if (s.stats.cash < s.stats.debt && history.some(e => e.eventId === 'PL003' && e.eventOutcome === 'win')) {
+      return ['人生で一番高い授業料', '会社が潰れ、貯金より借金が多い。久々につながった同級生に「もう社長じゃない」と送った。「ごめん、何の会社だっけ。で、いつ飲む？」'];
+    }
     if (last === 'HT014-C02') return ['あの日、押さなかったハンコ', '事業を縮めても支払いに間に合わなかった。あの日、銀行に断った借金まで背負わずに済んだ。'];
     if (last === 'HT004-C02') return ['辞任届は使わずじまい', '救済の条件は退任だった。残った代表の仕事は、会社を閉じることだった。'];
-    if (solo) return ['最後の自動引き落とし', '一人で経費を削り続けたが、資金が尽きた。最後の支払いは経費削減アプリの月額料金だった。'];
-    if (funded) return ['過去最高のアクセス数', '倒産の記事から、資金調達のプレスリリースに人が殺到した。「採用を加速します」のところが一番読まれている。'];
-    return ['最後の引き落とし', '資金が尽きて会社を閉じた。最後まで予定どおりだったのは、引き落としの日付だけだった。'];
+    if (solo && last === 'CO001-C04') return ['最後の自動引き落とし', '一人で会社を畳むことにした。最後の支払いは、経費削減アプリの月額料金だった。'];
+    if (company?.share === 100 && accounts?.founderPayout === 0) return ['資本政策だけは完璧だった',
+      '倒産するまで持分は100％。残ったゼロ円を独り占めした。'];
+    if (family && rounds.length === 1) return ['実家の臨時株主総会',
+      '倒産の報告に実家へ帰った。父が出したのは、創業時の議事録とビール二本。「今日は母さんに送らなくていい」'];
+    if (funded && !solo) return ['過去最高のアクセス数', '倒産の記事から、資金調達のプレスリリースに人が殺到した。「採用を加速します」のところが一番読まれている。'];
+    return ['一番短い事業計画', '資金が尽きた。創業時には三十枚かかった事業の説明が、今では「入金より支払いが早かった」で済む。'];
   }
   if (reason === 'voluntary') {
+    if (family && accounts?.founderPayout > 0) return ['父と最後の取締役会',
+      '会社を畳んで残金を分けた。父が「今後も月に一度は集まろう」と言う。母が議事録に「帰省」と書いた。'];
+    if (last === 'CO003-C03' && solo) return ['見覚えのあるスカウト',
+      '会社を畳んで、転職サイトを開いた。「創業メンバー募集。裁量は無限大」。昨日までの自分から届いたのかと思った。'];
     if (last === 'CO003-C03') return ['求人広告の中では成長中', '会社を畳み、残った資金を精算した。採用サイトにだけ、まだ「急成長中」と出ていた。'];
     if (accounts?.founderPayout > 0 && high) return ['余力を残して店じまい', '会社を畳んで、残ったお金を受け取った。翌月の予定はゼロ件。初めて、それでよかった。'];
     if (weekend) return ['土曜日を取り戻した', '会社を畳んだ。週末に生活費を稼いだことは、会社の決算書には出てこない。'];
     return ['自分で決めた最終営業日', '終了のお知らせを出した。「今なら解約を撤回できます」と返してきたのは会計ソフトだった。'];
   }
   if (reason === 'closure') {
-    if (last === 'RK001-C03') return ['最後まで離れなかった一社', '主力の契約が切れ、事業を畳んだ。最後まで継続を希望してくれたのは、コピー機のリース会社だった。'];
-    if (last === 'RK002-C03') return ['次の起業に持っていくもの', '出資は見送り。会社を畳んだ。「また次の機会に」と言われたので、使い回せそうなスライドを三枚残した。'];
+    if (['RK001-C03-B', 'RK002-C03-B'].includes(entry?.recoveryOutcome)) {
+      return ['廃業初日、いきなり受注', '会社を畳んだ途端、引き継ぎの仕事が来た。先方の発注システムに個人で登録した。業務経験は「あり」にした。'];
+    }
+    if (last === 'RK001-C03') return ['最後まで離れなかった一社', '会社を畳むので契約を一つずつ解約した。最後まで継続を希望してくれたのは、コピー機のリース会社だった。'];
+    if (last === 'RK002-C03') return ['投資家からの最速返信', '出資の返事を待たずに会社を畳んだ。報告のメールには一分で返事が来た。「次の起業もぜひご相談ください」'];
     return ['人生初の、本当の最終版', '最後の支払いを済ませた。「最終版_本当の最終版.xlsx」が、創業以来初めて本当の最終版になった。'];
   }
   if (!company) return ['明日から目標は自分で決める', 'ここまでの収支を締めた。来年の目標を聞いてくる人がいないので、ひとまず昼まで寝る。'];
+  const privateLife = privateEpilogue(history, '社長のまま60歳。');
+  if (privateLife) return privateLife;
+  if (!funded && s.company && s.company.cash - (s.company.debt ?? 0) >= 10000 &&
+      phase2OperatingBalance(s.company) > 0 && s.stats.cash - s.stats.debt < 10000) {
+    return ['億万長者は法人のほう', '出資を受けずに黒字を出し、会社の口座には一億円以上。昼の定食に卵をつけるか、個人としてはまだ迷う。'];
+  }
+  if (venture.filter(e => ['CO001-C02', 'CO002-C01', 'GR002-C03'].includes(e.choiceId)).length >= 2) {
+    return ['世界を変える予定だった', '当面の資金を稼ぐために始めた受託。還暦の朝、古いフォルダを開いた。「一時しのぎ」の中に、会社の歴史が入っていた。'];
+  }
   if (last === 'OP009-C02') return ['誕生日の一番電話', '60歳になっても指名で仕事が来る。誕生日の電話、一番乗りは有料サポートの契約先だった。'];
   if (solo && low) return ['社長の代わり、募集中', '一人で会社を続けて60歳。休暇の申請は即決できる。休んだ日の仕事も、翌日の自分が全部やる。'];
   if (solo && high) return ['旅の合間に社長業', '来年の営業日を決めた。先に旅行を入れて、空いている日に仕事を入れた。社内に反対意見はない。'];
