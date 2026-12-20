@@ -11,7 +11,7 @@ const LISTING_DATA = {
   },
   "events": {
     "IP001": {
-      "title": "監査の棚が足りない",
+      "title": "上場監査で数字が合わない",
       "text": "上場準備のため監査担当から議事録を求められた。「最新」という名前のファイルが九つ。数字が全部一致するものは、まだ見つかっていない。",
       "choices": [
         {
@@ -204,7 +204,7 @@ const LISTING_DATA = {
 // A secondary sale pays shareholders. Neither buyer adds operating cash.
 const FUND_EXIT = {
   EX003: {
-    title: '「長期で応援します」の満期',
+    title: 'ファンド満期に会社の買収提案',
     text: 'シリーズBの投資家から電話。「御社の成長はこれからです。うちのファンドは今期までです」。買収の条件が届いた。',
     art: 'assets/events/EX001.png',
     choices: [
@@ -218,7 +218,7 @@ const FUND_EXIT = {
     ],
   },
   EX004: {
-    title:'鐘を鳴らすか、振り込んでもらうか',
+    title:'上場か売却か、返事は今日',
     text:'監査を通過した。上場すれば会社に資金が入る。株を売れば、振込先は株主だ。買収提案の回答期限は今日。',
     art:'assets/events/IP002.png',
     choices:[

@@ -1,4 +1,4 @@
-"""Check real font layout without truncation, and play both small-team pricing paths."""
+"""Check event headlines and real font layout without truncation, and play both small-team pricing paths."""
 from contextlib import nullcontext
 import os
 
@@ -17,6 +17,7 @@ def check(page):
       registries.push(FOUNDER_STORIES,ORIGIN_EVENTS,FUND_EXIT,OPERATING_DECISIONS,SATIRE_EVENTS,PRESSURE_EVENTS,
         SCALE_EVENTS,BREAKS,CALLBACKS,PLAN_FOLLOWUPS,LATER_LIFE_PLANS);
       const labels = new Set();
+      const titles = new Set();
       function collect(choices) {
         for (const c of choices) {
           labels.add(c.label);
@@ -25,14 +26,24 @@ def check(page):
       }
       for (const id of registries.flatMap(Object.keys)) {
         const event = phase2EventById(id);
+        titles.add(event.title);
         collect(event.choices);
+        if (event.smallTeam?.title) titles.add(event.smallTeam.title);
         if (event.smallTeam?.repeatClient) collect(Object.values(event.smallTeam.repeatClient.choices));
         if (event.smallTeam) for (const employees of [0,1]) {
           collect(phase2CompanyEvent(event,{employees}).choices);
         }
       }
       for (const event of [CHARACTER_EVENTS.investor,...SEED_MEETINGS]) collect(event.choices);
-      for (const data of Object.values(ORIGIN_LAUNCH)) collect(data.options);
+      for (const data of Object.values(ORIGIN_LAUNCH)) {
+        titles.add(data.title);
+        collect(data.options);
+      }
+      for (const data of Object.values(ORIGIN_RENEWAL)) {
+        titles.add(data.title);
+        if (data.directTitle) titles.add(data.directTitle);
+        if (data.agencyTitle) titles.add(data.agencyTitle);
+      }
       for (const data of Object.values(ORIGIN_RENEWAL)) data.labels.forEach(v => labels.add(v));
       collect(employmentLaunchEvent(s).choices);
       const student = DATA.Events.map(e => eventOptions(s,e,false,false)).join('') +
@@ -41,10 +52,16 @@ def check(page):
         '<button class="phase2-choice"><span>' + esc(label) + '</span></button>').join('');
       app.innerHTML = '<section class="panel event"><div class="event-content">' + student +
         '</div></section>' + illustratedPhase2Event({id:'LP001',title:'',text:''}, buttons);
+      const heading = app.querySelector('.phase2-event-content h2');
+      heading.replaceWith(...[...titles].map(title => {
+        const h = heading.cloneNode(false);
+        h.textContent = title;
+        return h;
+      }));
     }""")
     for width in (320, 355, 356, 375, 390, 430):
         page.set_viewport_size({"width": width, "height": 820})
-        count, bad = page.evaluate("""async () => {
+        count, bad, headings, wraps = page.evaluate("""async () => {
           await document.fonts.ready;
           const spans = [...app.querySelectorAll('.options button span')];
           const bad = spans.filter(span => {
@@ -56,10 +73,14 @@ def check(page):
             return !rects.length || rects.some(r => Math.abs(r.top - rects[0].top)>4 ||
               r.left < box.left || r.right > box.right) || b.scrollWidth > b.clientWidth;
           });
-          return [spans.length, bad.map(span => span.textContent)];
+          const headings = [...app.querySelectorAll('.phase2-event-content h2')];
+          const wraps = headings.filter(h => h.scrollWidth > h.clientWidth ||
+            h.offsetHeight > parseFloat(getComputedStyle(h).lineHeight) + 1);
+          return [spans.length, bad.map(span => span.textContent), headings.length, wraps.map(h => h.textContent)];
         }""")
         assert count > 500 and not bad, (width, count, bad)
-        print(width, 'px', count, 'labels OK')
+        assert headings >= 227 and not wraps, (width, headings, wraps)
+        print(width, 'px', count, 'labels and', headings, 'headlines OK')
 
     page.evaluate("""() => {
       const original = phase2Event;
@@ -92,7 +113,7 @@ def check(page):
           if(laterLifeEventId(s)!=='LP001') throw Error('Expected price decision');
           phase2Event=game => ({id:'LP001',...phase2CompanyEvent(LATER_LIFE_PLANS.LP001,game.company)});
           const event=phase2Event(s);
-          const title=['見積もりは無料ですよね？','社長に代わってください','社長の返事待ち'][employees];
+          const title=['見積もりは無料ですよね？','社長に代わってください','見積もりが私の承認待ち'][employees];
           if(event.title!==title) throw Error(event.title);
           const c=event.choices[n-1];
           choosePhase2(s,c.id);
@@ -102,8 +123,8 @@ def check(page):
           s.months+=6;
           if(laterLifeEventId(s)!=='PF101') throw Error('Expected pricing follow-up');
           const follow=planFollowup(s,entry);
-          if(n===1 && employees<2 && follow.title!=='料金表の一番下') throw Error(follow.title);
-          if(n===2 && follow.title!=='更新窓口の名前が一つ') throw Error(follow.title);
+          if(n===1 && employees<2 && follow.title!=='顧客「今回だけ値引きを」') throw Error(follow.title);
+          if(n===2 && follow.title!=='顧客「次から社長の携帯に」') throw Error(follow.title);
         }
         const ipo={phase2:{history:[{company:{round:'ipo'}}]},stats:{happiness:85},history:[]};
         const [title,body]=endingCopy(ipo,{reason:'ipo',company:{share:55,employees:70}});

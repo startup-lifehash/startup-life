@@ -12,7 +12,7 @@ function investmentPlan(id, label, result, action, staffTarget, companyRevenue, 
 
 const SCALE_EVENTS = {
   GX001: {
-    title: '全国展開、採用欄が先に埋まる',
+    title: '全国展開で何人雇う？',
     text: 'シリーズBの条件が届いた。事業計画では全国進出が来期。貸しオフィスの内覧は今週。どこまで先に人を入れる？',
     art: 'assets/events/GX001.png',
     choices: [
@@ -22,7 +22,7 @@ const SCALE_EVENTS = {
     ],
   },
   GX002: {
-    title: '海外の売上、まだ国内のスライド',
+    title: 'シリーズCの条件は海外売上',
     text: 'シリーズCの条件に海外の売上目標が入った。現在あるのは現地の商談と、翻訳済みの事業計画。採用の速度をどう決める？',
     art: 'assets/events/GX002.png',
     choices: [

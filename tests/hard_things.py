@@ -192,7 +192,7 @@ def check_hard_things(page):
       }
       throw Error('No seed for workplace harassment event');
     }""")
-    expect(page.get_by_role("heading", name="組織づくりへの貢献")).to_be_visible()
+    expect(page.get_by_role("heading", name="人事がハラスメント相談を放置")).to_be_visible()
     expect(page.get_by_text("社員はすでに労働局に相談している。", exact=False)).to_be_visible()
     expect(page.locator("[data-phase2-choice]")).to_have_count(3)
     page.wait_for_function("document.querySelector('.illustrated-event .event-scene img')?.naturalWidth === 480")

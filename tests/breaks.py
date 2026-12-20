@@ -28,7 +28,7 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
         assert s['phase2']['route'] == 'founder' and s['company']['employees'] == 0
         assert not s['phase2']['history'][-1]['personal']['salary']
         page.get_by_role('button', name='先へ進む').click()
-        expect(page.get_by_role('heading', name='開発費、見積もりゼロ円')).to_be_visible()
+        expect(page.get_by_role('heading', name='開発も営業も私一人')).to_be_visible()
         page.evaluate("""() => {
           window.showCase = id => {
             const s = profile(1);
@@ -66,6 +66,9 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
                 page.evaluate('id => showCase(id)', event)
                 page.wait_for_function("document.querySelector('.illustrated-event img')?.naturalWidth > 0")
                 assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
+                if event == 'CB003':
+                    expect(page.get_by_role('heading', name='社員が無料修正に値段をつけた')).to_be_visible()
+                    expect(page.locator('.phase2-event-content')).to_contain_text('社長、毎晩タダで直してたんですか？')
                 page.locator(f'[data-phase2-choice="{event}-C0{i}"]').click()
                 s = game_state(page)
                 assert s['phase2']['history'][-1]['eventId'] == event
@@ -79,6 +82,10 @@ with (nullcontext(base) if base else local_site()) as url, sync_playwright() as 
                     entry = s['phase2']['history'][-1]
                     assert entry['eventOutcome'] in ('win', 'loss') and entry['lifeResult']
                     expect(page.locator('#app')).to_contain_text(entry['lifeResult'])
+                    if event == 'CB003':
+                        outcomes = [('修正費、満額で入金', '修正の仕事を失った'), ('二回目から有料で合意', '無料の一回に八十件')]
+                        title = outcomes[i-1][0 if entry['eventOutcome'] == 'win' else 1]
+                        expect(page.get_by_role('heading', name=title)).to_be_visible()
                 elif event == 'GB005':
                     assert c['employees'] > 5
                 elif i == 2:

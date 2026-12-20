@@ -219,7 +219,7 @@ function contractAftermath(s, event) {
       ? prior.grade === 'crisis' ? '役員の異動で消えた本契約。残る試作費の入金で取引が終わる。確保した体制をどうする？'
         : '試験発注で残った一部署から、更新見送りの通知。作った専用版をほかの顧客がそのまま使える見込みは薄い。'
       : '大口の特注を断った後、既存契約の一つも競合へ。次の更新までに、残る顧客をどう支える？';
-    return { ...event, text, title: custom ? '残ったのは専用版' : '小口契約にも乗り換えの波' };
+    return { ...event, text, title: custom ? '特注品を作ったのに契約終了' : '小口契約にも乗り換えの波' };
   }
   if (event.id === 'GR001') {
     if (history.some(e => e.eventId === 'RK001')) return { ...event, title:'やり直した製品に初の更新依頼',
