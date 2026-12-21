@@ -6,7 +6,7 @@ function comicArtwork(name, avatar, folder='events') {
 
 const campusPictures = {
   ST002: {savings:'festival','family-home':'cards','work-contact':'intro'},
-  ST005: {'family-home':'golf','work-contact':'shift'},
+  ST005: {'family-home':'golf','work-contact':'shift-wage'},
   ST007: {savings:'lecture','work-contact':'alumna'},
 };
 
