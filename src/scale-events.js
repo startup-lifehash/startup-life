@@ -115,7 +115,7 @@ function nextPressureEvent(s, fallback) {
 function pressureEventWithContext(s, id, event) {
   if (id === 'PS005') {
     const contact = s.flags.mentor_customer ? '学生のときに紹介をくれた先輩' :
-      s.flags.event_network ? '就活イベントで名刺を交換した人' : '業界の交流会で名刺を交換した相手';
+      s.flags.event_network ? INVESTOR_MEETINGS[s.background].contact : '業界の交流会で名刺を交換した相手';
     return { id, ...event, text: contact + 'が見込み客を紹介してくれた。宛先には同業が三社並んでいた。' };
   }
   if (id === 'PS025' && !s.company.investorBoardSeat) {
