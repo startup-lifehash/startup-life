@@ -24,6 +24,7 @@ function studentArtwork(s, event) {
     else if (s.background === 'family-home') subject = `father-${avatar}`;
   }
   if (id === 'ST009' && pursuingStartup(s)) subject = `ST009-startup-${avatar}`;
+  if (id === 'ST010') subject = `career-fork-${avatar}`;
   if (id === 'ST011') subject = id;
   return `assets/events/student/${subject}.webp`;
 }

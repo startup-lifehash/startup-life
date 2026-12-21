@@ -164,8 +164,10 @@ def run(url, chromium):
             pitch_a = play(browser, url, 3, {"ST001": 3, "ST009": 3}, "起業家への第一歩")
             pitch_b = play(browser, url, 2, {"ST001": 3, "ST009": 4}, "休学して起業へ")
             assert {pitch_a["ST004"], pitch_b["ST004"]} == {"ST004-C01-O01", "ST004-C01-O02"}
-            employed = play(browser, url, 40, {"ST001": 3, "ST002": 2}, "スタートアップに入社")
+            employed = play(browser, url, 40, {"ST001": 3, "ST002": 2}, "新入社員、出荷完了")
             assert employed["ST010"] == "ST010-C01-O01"
+            founded = play(browser, url, 40, {"ST001": 3, "ST002": 2, "ST010": 2}, "初めての契約更新", mobile=True)
+            assert founded["ST010"] == "ST010-C02-O01"
         finally:
             browser.close()
 

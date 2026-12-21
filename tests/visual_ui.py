@@ -251,7 +251,8 @@ def check_avatar_art(browser, url, directory):
             event = f"ST{index:03}"
             page.evaluate("""event => { state.screen = 'event'; state.pending = event; render(); }""", event)
             subject = {"ST002": "cards-woman", "ST005": "badge-woman", "ST006": "suit-woman",
-                       "ST007": "invoice-woman", "ST009": "ST009-startup-woman"}.get(event, f"{event}-woman")
+                       "ST007": "invoice-woman", "ST009": "ST009-startup-woman",
+                       "ST010": "career-fork-woman"}.get(event, f"{event}-woman")
             expect(image).to_have_attribute("src", f"assets/events/student/{subject}.webp")
             page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
         print("OK 男女と生活背景の6通りの組み合わせ、人物ごとの引き直し、女性主人公の絵と先輩の紹介")
@@ -311,7 +312,10 @@ def check_event_artwork(browser, url, directory):
                     assert game_state(page) == after
                     expect(brief).to_be_visible()
                     screenshot(page, directory, 390, "brief-result")
-                if after["career"] != "STUDENT":
+                if event_id == "ST010":
+                    expect(image).to_have_attribute("src", source)
+                    expect(page.locator(".panel.event")).to_have_attribute("data-fork", "EMPLOYEE")
+                elif after["career"] != "STUDENT":
                     name = "startup" if after.get("employer") == "スタートアップ" else "large"
                     if after["career"] == "FOUNDER":
                         name = "incorporated"
@@ -353,6 +357,13 @@ def check_all_choices(browser, url):
             entry = after["history"][-1]
             assert entry["event"] == event_id
             assert entry["outcome"].startswith(choice_id + "-")
+            if event_id == "ST010":
+                branch = {"ST010-C01": "EMPLOYEE", "ST010-C02": "FOUNDER", "ST010-C03": None}[choice_id]
+                assert page.locator(".panel.event").get_attribute("data-fork") == branch
+                assert after["career"] == (branch or "STUDENT")
+                page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
+                mask = page.locator(".event-scene").evaluate("el => getComputedStyle(el, '::after').clipPath")
+                assert mask.startswith("polygon(") if branch else mask == "none"
         print("OK 在学中の全11イベント・34選択肢をクリック")
     finally:
         page.close()
