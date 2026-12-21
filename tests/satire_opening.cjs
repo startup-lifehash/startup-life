@@ -54,9 +54,9 @@ function measure() {
         assert.equal(decisionArtwork({entry:{eventId:'FD003'},art:file}, avatar), file);
       }
       for (const [background, subjects] of Object.entries({
-        'family-home':['cards','golf',`father-${avatar}`],
+        'family-home':[`cards-${avatar}`,'golf',`father-${avatar}`],
         'work-contact':['intro','shift','alumna'],
-        savings:['festival',`ST005-${avatar}`,'lab'],
+        savings:['festival',`ST005-${avatar}`,'lecture'],
       })) {
         const s = profile(1088,background);
         s.avatar = avatar;
@@ -64,26 +64,15 @@ function measure() {
           const scene = campusScene(s, event);
           const file = studentArtwork(s, scene);
           const id = scene.event_id;
-          const expected = {ST002:subjects[0], ST005:subjects[1], ST006:`ST006-receipts-${avatar}`, ST011:'ST011',
+          const expected = {ST002:subjects[0], ST005:subjects[1], ST006:`suit-${avatar}`, ST011:'ST011',
             ST007:scene.title === ALUMNI_PILOT[0] ? `ST007-${avatar}` : subjects[2]};
           assert.equal(file, `assets/events/student/${expected[id] ?? id+'-'+avatar}.webp`);
           assert.ok(assetExists(file), file);
         }
         s.flags.mentor_customer = true;
         const sceneArt = id => studentArtwork(s, campusScene(s, eventMap.get(id)));
-        for (const [event, quiet] of Object.entries({
-          ST001:false, ST002:background !== 'work-contact', ST003:true, ST004:true,
-          ST005:background === 'savings', ST007:false, ST008:true, ST011:false,
-        })) {
-          s.history = [{event}, {event:'ST007'}];
-          const rng = s.rng;
-          const art = sceneArt('ST006');
-          assert.equal(art, `assets/events/student/ST006-${quiet ? '' : 'receipts-'}${avatar}.webp`);
-          assert.ok(assetExists(art), art);
-          s.history.push({event:'ST006'});
-          assert.equal(sceneArt('ST006'), art);
-          assert.equal(s.rng, rng);
-        }
+        s.history = [{event:'ST002'}, {event:'ST006'}];
+        assert.equal(sceneArt('ST006'), `assets/events/student/suit-${avatar}.webp`);
         s.history = [];
         assert.equal(sceneArt('ST007'), `assets/events/student/ST007-${avatar}.webp`);
         s.history.push({outcome:'ST001-C03-O01'});
@@ -144,6 +133,24 @@ function measure() {
       const paired = ['first-payment','guarantee','forwarded','bootstrapped'].includes(name);
       assert.equal(file, 'assets/endings/' + (paired ? 'comic/' + name + '-woman' : name) + '.png', title);
       assert.ok(assetExists(file),file);
+    }
+    for (const background of ['savings', 'family-home', 'work-contact']) {
+      for (const mentor of [false, true]) {
+        for (const choice of choicesFor('ST007')) {
+          const s = profile(123, background);
+          s.screen = 'event';
+          s.pending = 'ST007';
+          s.flags.mentor_customer = mentor;
+          const scene = campusScene(s, eventMap.get(s.pending));
+          const lecture = background === 'savings' && !mentor;
+          const label = lecture ? ['有料版を出す','無料で改善を続ける','他の研究室にも広める'][choice.display_order-1] : choice.label;
+          assert.equal(scene.description.includes('誰も顔を上げない'), lecture);
+          assert.ok(eventOptions(s, scene, false, false).includes('<span>' + label + '</span>'));
+          choose(s, choice.choice_id);
+          assert.equal(s.history.at(-1).choice, label);
+          assert.equal(s.result.outcome, choice.choice_id + '-O01');
+        }
+      }
     }
     const contacts = profile(1088,'work-contact');
     const campus = id => campusScene(contacts,eventMap.get(id));

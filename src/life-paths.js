@@ -11,7 +11,7 @@ const CAMPUS = {
     'work-contact':['バイト先の社長からスカウト','閉店後、社長から本社の長期インターンに誘われた。時給を聞いた。今の深夜シフトが勝った。'],
   },
   ST007: {
-    savings:['研究室で試作品が大流行','教授から「来年度の予算に入れるから金額を教えて」。自分の名前で検索したら、もう使い方の動画が出ていた。'],
+    savings:['研究室で試作品が大流行','教授「ここ、試験に出ますよ」\n誰も顔を上げない。'],
     'family-home':['父の紹介先から初めての注文','試作品を見せたら「お父さんに値段は聞いています」。こちらはまだ聞いていない。'],
     'work-contact':['大学のOGから初注文？','OG訪問で試作品を見せた先輩から「うちで使いたい。月いくら？」。手元のメモにある金額は先輩の初任給だけだ。'],
   },
@@ -22,7 +22,12 @@ function campusScene(s, event) {
   // A stable alternate scene, independent of the event/outcome RNG.
   const variant = event.event_id==='ST007' && s.background==='work-contact' && recoveryRoll(s,0,'alumni-pilot')<50
     ? ALUMNI_PILOT : CAMPUS[event.event_id]?.[s.background];
-  return variant ? {...event, title:variant[0], description:variant[1]} : event;
+  if (!variant) return event;
+  const scene = {...event, title:variant[0], description:variant[1]};
+  if (variant === CAMPUS.ST007.savings) {
+    scene.choiceLabels = {'ST007-C01':'有料版を出す', 'ST007-C03':'他の研究室にも広める'};
+  }
+  return scene;
 }
 
 const SECOND_START = {
