@@ -11,7 +11,7 @@
 
 ## 学生編のイベント
 
-全33枚。ST005の開発責任者は主人公に合わせて切り替える。ST007は先輩創業者からの紹介を優先し、父の紹介、研究室、OG訪問にはそれぞれ専用の絵を使う。ST009では「事業の続け方」が出るときだけ、卒業式で電話を受ける絵を使う。就職後に試作品が再登場する場合は従来の絵を使う。
+全35枚。ST005の開発責任者は主人公に合わせて切り替える。ST007は先輩創業者からの紹介を優先し、父の紹介、研究室、OG訪問にはそれぞれ専用の絵を使う。ST009では「事業の続け方」が出るときだけ、卒業式で電話を受ける絵を使う。就職後に試作品が再登場する場合は従来の絵を使う。
 
 ST002の名刺と投資家の紹介、ST005の社員証、ST006の就活スーツは主人公に合わせて切り替える。ST006では、それまでのイベントにかかわらず母がスーツを用意する。技術系のST007は全員が授業中に同じアプリを開く場面。先輩の紹介がある場合は絵と選択肢を含めて紹介先の場面を使う。
 
@@ -30,7 +30,8 @@ ST002の名刺と投資家の紹介、ST005の社員証、ST006の就活スー�
 | ST007　大学のOGから初注文？ | [alumna.webp](../assets/events/student/alumna.webp) |
 | ST007　研究室で試作品が大流行 | [lecture.webp](../assets/events/student/lecture.webp) |
 | ST007　父の紹介先から初めての注文 | [father-man.webp](../assets/events/student/father-man.webp) ・ [father-woman.webp](../assets/events/student/father-woman.webp) |
-| ST007　試作品に値段をつける日・OB訪問が商談に | [ST007-man.webp](../assets/events/student/ST007-man.webp) ・ [ST007-woman.webp](../assets/events/student/ST007-woman.webp) |
+| ST007　初めての請求、いくら？（先輩創業者の紹介） | [invoice-man.webp](../assets/events/student/invoice-man.webp) ・ [invoice-woman.webp](../assets/events/student/invoice-woman.webp) |
+| ST007　OB訪問が商談に | [ST007-man.webp](../assets/events/student/ST007-man.webp) ・ [ST007-woman.webp](../assets/events/student/ST007-woman.webp) |
 | ST008　相棒に大手の内定が出た | [ST008-man.webp](../assets/events/student/ST008-man.webp) ・ [ST008-woman.webp](../assets/events/student/ST008-woman.webp) |
 | ST009　卒業後の進路 | [ST009-man.webp](../assets/events/student/ST009-man.webp) ・ [ST009-woman.webp](../assets/events/student/ST009-woman.webp) |
 | ST009　事業の続け方 | [ST009-startup-man.webp](../assets/events/student/ST009-startup-man.webp) ・ [ST009-startup-woman.webp](../assets/events/student/ST009-startup-woman.webp) |

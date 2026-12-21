@@ -19,7 +19,8 @@ function studentArtwork(s, event) {
   if (id === 'ST006') subject = `suit-${avatar}`;
   if (id === 'ST007') {
     // A mentor's introduction overrides the background-specific customer.
-    if (s.flags.mentor_customer || event.title === ALUMNI_PILOT[0]) subject = `ST007-${avatar}`;
+    if (s.flags.mentor_customer) subject = `invoice-${avatar}`;
+    else if (event.title === ALUMNI_PILOT[0]) subject = `ST007-${avatar}`;
     else if (s.background === 'family-home') subject = `father-${avatar}`;
   }
   if (id === 'ST009' && pursuingStartup(s)) subject = `ST009-startup-${avatar}`;

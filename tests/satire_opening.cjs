@@ -74,7 +74,9 @@ function measure() {
         s.history = [{event:'ST002'}, {event:'ST006'}];
         assert.equal(sceneArt('ST006'), `assets/events/student/suit-${avatar}.webp`);
         s.history = [];
-        assert.equal(sceneArt('ST007'), `assets/events/student/ST007-${avatar}.webp`);
+        const invoice = sceneArt('ST007');
+        assert.equal(invoice, `assets/events/student/invoice-${avatar}.webp`);
+        assert.ok(assetExists(invoice), invoice);
         s.history.push({outcome:'ST001-C03-O01'});
         const before = JSON.stringify(s);
         const call = sceneArt('ST009');
@@ -142,12 +144,17 @@ function measure() {
           s.pending = 'ST007';
           s.flags.mentor_customer = mentor;
           const scene = campusScene(s, eventMap.get(s.pending));
+          const beforeArt = studentArtwork(s, scene);
           const lecture = background === 'savings' && !mentor;
           const label = lecture ? ['有料版を出す','無料で改善を続ける','他の研究室にも広める'][choice.display_order-1] : choice.label;
           assert.equal(scene.description.includes('誰も顔を上げない'), lecture);
+          assert.equal(scene.title === '初めての請求、いくら？', mentor);
+          assert.equal(scene.description.includes('もう47枚目'), mentor);
           assert.ok(eventOptions(s, scene, false, false).includes('<span>' + label + '</span>'));
           choose(s, choice.choice_id);
           assert.equal(s.history.at(-1).choice, label);
+          assert.equal(s.history.at(-1).title, scene.title);
+          assert.equal(studentArtwork(s, campusScene(s, eventMap.get('ST007'))), beforeArt);
           assert.equal(s.result.outcome, choice.choice_id + '-O01');
         }
       }
