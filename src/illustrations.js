@@ -32,21 +32,10 @@ function studentArtwork(s, event) {
 // Reused slots (particularly FD003 and GR003) have several distinct prompts.
 // Resolve the specific situation before the more general event ID.
 const promptPictures = {
-  '父が一千万円の出資を申し出た':'family',
-  '友人「客を三社紹介するよ」':'introductions',
-  '開発も営業も私一人':'solo',
-  '二人で創業、営業はどっち？':'partners-start',
-  '投資家「もう会社作った？」':'VC001',
-  '相棒「退職日、いつにする？」':'partners-start',
-  '退職日に同僚と会社を作る':'partners-start',
-  '保守の仕事で独立する？':'PF001',
-  'ボツ企画に取引先が興味':'GR004',
-  '退職日にアプリの相談が来た':'ST007',
   '人を雇って新規開拓する？':'rookies',
   'そろそろ営業を一人雇う？':'BR002',
   '更新の話が系列各社に広がる':'expansion',
   '更新のたびに代理店手数料':'OP001',
-  '実演はできた。見積書がない':'LG003',
   '大手の条件は専任担当':'dedicated',
   '3億円で採用を増やす？':'expansion',
   '新入社員が全員「一人目」':'rookies',
@@ -76,7 +65,7 @@ const promptPictures = {
 
 const portraitEvents = new Set(`
   HT007 RP002 PF001 FS014 VC001 EX001 GR004 OP001 OP002 OP006 OP007
-  LG003 LG004 WV001 WK003 BR001 BR003 CO001 PL002 LF002 LC104 WK006
+  LG003 BR001 BR003 CO001 PL002 LF002 LC104
   family solo partners-start paid ST007
 `.trim().split(/\s+/));
 
@@ -84,7 +73,7 @@ const storyEvents = new Set(`
   HT001 HT002 HT003 HT004 HT005 HT006 HT008 HT009 HT010 HT011 HT012 HT013 HT014 HT015 HT016 HT017
   PS001 PS002 PS004 PS005 PS006 PS007 PS008 PS010 PS011 PS012 PS013 PS014 PS015 PS016
   PS017 PS018 PS019 PS020 PS021 PS022 PS023 PS024 PS025 PS028 PS032
-  WV003 LG007 SU011 SU005 PL009 SA017 PL010 PL004 PL011 PL008
+  PL009 SA017 PL010 PL004 PL011 PL008
   FS017 FS015 FS016 FS019 FS022 FS030 FS028 GB001 GB003 FS006 FS027 LY013 FS001 FS007 FS008
   CO004 CO005 CO006 CO007 CO008 MA001 GR001 OP008 OP003 BR002 CB001 CB003 OR001 GX001 GX002
 `.trim().split(/\s+/));
@@ -106,12 +95,41 @@ function storyArtwork(subject) {
 }
 
 // Match actual job events, not other stories that reuse the older comic artwork.
-const workplacePortraits = new Set(['LG003','LG004','SU009']);
-const workplaceScenes = new Set(['LG001','LG002','SU001','SU002','SU003','SU004','SU010']);
+const workplacePortraits = new Set(['LG003','LG004','SU009','large','startup','incorporated','solo','duo']);
+const workplaceScenes = new Set([
+  'LG001','LG002','LG005','LG006','LG007','LG008','WV001','WV002','WV003',
+  'SU001','SU002','SU003','SU004','SU005','SU006','SU007','SU008','SU010','SU011','SU012',
+  'WK003','WK004','WK006',
+]);
+
+// The same event ID can refer to different offers depending on earlier decisions.
+const workplacePrompts = {
+  '退職届の提出期限':'deadline',
+  '相棒「退職日、いつにする？」':'partner',
+  '投資家「もう会社作った？」':'backer',
+  '保守の仕事で独立する？':'support',
+  '前職から最初の発注書':'order',
+  '退職日に同僚と会社を作る':'colleague',
+  'ボツ企画に取引先が興味':'rejected',
+  '退職日にアプリの相談が来た':'fax',
+  '父が一千万円の出資を申し出た':'family',
+  '友人「客を三社紹介するよ」':'friends',
+  '開発も営業も私一人':'solo',
+  '二人で創業、営業はどっち？':'duo',
+  '二社目の最初の売上':'second',
+  '実演はできた。見積書がない':'noquote',
+};
+
+function workArtwork(name, avatar) {
+  const suffix = workplacePortraits.has(name) ? '-' + avatar : '';
+  return `assets/events/work/${name}${suffix}.webp`;
+}
 
 function eventArtwork(id, art, avatar, title) {
-  if (workplacePortraits.has(id)) return `assets/events/work/${id}-${avatar}.webp`;
-  if (workplaceScenes.has(id)) return `assets/events/work/${id}.webp`;
+  const subject = workplacePrompts[title] ?? id;
+  if (workplacePrompts[title] || workplacePortraits.has(id) || workplaceScenes.has(id)) {
+    return workArtwork(subject, avatar);
+  }
   if (id === 'LY005') return 'assets/events/RP009.png';
   if (id === 'SA017' && avatar === 'woman') return 'assets/events/RP010.png';
   const name = promptPictures[title] ?? sharedSubjects[id] ?? id;

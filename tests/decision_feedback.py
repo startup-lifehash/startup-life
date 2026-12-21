@@ -135,7 +135,7 @@ with (nullcontext(url) if url else local_site()) as base, sync_playwright() as p
                 for i in (1,2):
                     page.locator(f'[data-phase2-choice="RE001-C0{i}"]').click()
                     avatar = page.evaluate("avatarId(state)")
-                    expect(page.locator('.event-scene img')).to_have_attribute('src', f'assets/events/comic/incorporated-{avatar}.png?v=cast64')
+                    expect(page.locator('.event-scene img')).to_have_attribute('src', f'assets/events/work/incorporated-{avatar}.webp')
                     expect(page.locator('.founder-portrait')).to_have_count(0)
                     assert page.evaluate("state.company.ownershipPct") == (100 if i==1 else 50)
                     page.locator('[data-continue]').click()

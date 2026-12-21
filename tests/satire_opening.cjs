@@ -94,7 +94,18 @@ function measure() {
         assert.equal(sceneArt('ST009'), `assets/events/student/ST009-${avatar}.webp`);
       }
       assert.equal(eventArtwork('LY001', null, avatar), comicArtwork('ST007', avatar));
-      assert.equal(eventArtwork('WK006', null, avatar, '退職日にアプリの相談が来た'), comicArtwork('ST007', avatar));
+      assert.equal(eventArtwork('WK006', null, avatar, '退職日にアプリの相談が来た'), 'assets/events/work/fax.webp');
+      for (const [title, subject] of Object.entries(workplacePrompts)) {
+        const art = eventArtwork('WK003', null, avatar, title);
+        assert.equal(art, workArtwork(subject,avatar), title);
+        assert.ok(assetExists(art), art);
+        assert.equal(decisionArtwork({art,entry:{}},avatar), art);
+      }
+      for (const name of [...workplacePortraits, ...workplaceScenes, 'seedfamily']) {
+        const art = workArtwork(name,avatar);
+        assert.ok(assetExists(art),art);
+        assert.doesNotMatch(phase2Scene(art,{avatar}), /founder-portrait/);
+      }
       for (const title of epilogueFrames.keys()) {
         const file = endingArtwork(title, 'age', avatar);
         assert.ok(assetExists(file), title + ' ' + file);
@@ -120,10 +131,10 @@ function measure() {
         checkComic(eventArtwork(id, art, avatar), id);
         checkComic(decisionArtwork({entry:{eventId:id}, art:eventArtwork(id, art, avatar)}, avatar), id);
       }
-      assert.equal(shot({round:'family',raised:1000}), 'question');
+      assert.equal(shot({round:'family',raised:1000}), 'assets/events/work/seedfamily.webp');
       assert.equal(shot({round:'ipo',employees:3}), `assets/endings/comic/ipo-${avatar}.png`);
       checkComic(shot({round:'ipo',employees:4}), 'team-ipo');
-      checkComic(decisionArtwork({entry:{formation:{}}}, avatar), 'incorporated');
+      assert.equal(decisionArtwork({entry:{formation:{}}}, avatar), workArtwork('incorporated',avatar));
       assert.equal(decisionArtwork({art:'rejected'}, avatar), 'rejected');
       for (const title of ['上場祝いは二次会から','同窓会は経費で']) {
         const file = endingArtwork(title, 'age', avatar);

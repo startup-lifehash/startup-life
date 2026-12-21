@@ -319,7 +319,7 @@ def check_event_artwork(browser, url, directory):
                     name = "startup" if after.get("employer") == "スタートアップ" else "large"
                     if after["career"] == "FOUNDER":
                         name = "incorporated"
-                    expect(image).to_have_attribute("src", f"assets/events/comic/{name}-{after['avatar']}.png?v=cast64")
+                    expect(image).to_have_attribute("src", f"assets/events/work/{name}-{after['avatar']}.webp")
                     expect(page.locator(".event-scene .founder-portrait")).to_have_count(0)
                 else:
                     expect(image).to_have_attribute("src", source)
