@@ -23,7 +23,7 @@ ST002の名刺とST006の就活スーツは主人公に合わせて切り替え�
 | ST002　父が勝手に名刺を配った | [cards-man.webp](../assets/events/student/cards-man.webp) ・ [cards-woman.webp](../assets/events/student/cards-woman.webp) |
 | ST003　友人「株は半分ずつで」 | [ST003-man.webp](../assets/events/student/ST003-man.webp) ・ [ST003-woman.webp](../assets/events/student/ST003-woman.webp) |
 | ST004　決勝と商談が同じ時刻に | [ST004-man.webp](../assets/events/student/ST004-man.webp) ・ [ST004-woman.webp](../assets/events/student/ST004-woman.webp) |
-| ST005　バイト先の社長からスカウト | [shift.webp](../assets/events/student/shift.webp) |
+| ST005　バイト先の社長からスカウト | [shift-wage.webp](../assets/events/student/shift-wage.webp) |
 | ST005　初日から開発責任者？ | [ST005-man.webp](../assets/events/student/ST005-man.webp) ・ [ST005-woman.webp](../assets/events/student/ST005-woman.webp) |
 | ST005　父の知人の会社でインターン？ | [golf.webp](../assets/events/student/golf.webp) |
 | ST006　親との進路相談 | [suit-man.webp](../assets/events/student/suit-man.webp) ・ [suit-woman.webp](../assets/events/student/suit-woman.webp) |

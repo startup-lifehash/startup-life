@@ -55,7 +55,7 @@ function measure() {
       }
       for (const [background, subjects] of Object.entries({
         'family-home':[`cards-${avatar}`,'golf',`father-${avatar}`],
-        'work-contact':['intro','shift','alumna'],
+        'work-contact':['intro','shift-wage','alumna'],
         savings:['festival',`ST005-${avatar}`,'lecture'],
       })) {
         const s = profile(1088,background);
