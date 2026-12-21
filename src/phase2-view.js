@@ -78,6 +78,7 @@ function phase2LargeMoney(amount) {
 }
 
 function phase2Scene(artwork, founder=null) {
+  if (artwork.startsWith('assets/events/work/')) return scene('event', artwork, { fallback: pointOfViewFallback });
   const retirementArtwork = ['assets/events/LC105.png', 'assets/events/RT001.png'].includes(artwork);
   const comic = artwork.includes('/comic/') || artwork.includes('/stories/');
   const version = comic ? 'cast64' : retirementArtwork ? 'retirement-results' : 'visual-satire';

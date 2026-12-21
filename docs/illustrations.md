@@ -40,6 +40,23 @@ ST002の名刺と投資家の紹介、ST005の社員証、ST006の就活スー�
 
 ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった側を暗くし、保留では両側を残す。絵を差し替えるときは、斜めの境界線に合わせて [ui.css](../ui.css) の `--unchosen` を調整する。現状は女性主人公ではST011が優先され、ST010は表示テストで確認できる。
 
+## 就職編　入社直後のイベント
+
+大手4場面とスタートアップ6場面。主人公の顔が映る3場面は男女別。全13枚、横1035pxまたは1290px、縦横比15:7のWebP。選択結果にも同じ絵を表示する。ほかのイベントから参照されている従来のPNGは独立して管理する。
+
+| 主な場面 | 画像 |
+| --- | --- |
+| LG001　新規事業部の公募は明日まで | [LG001.webp](../assets/events/work/LG001.webp) |
+| LG002　朝礼でミスを一人ずつ報告 | [LG002.webp](../assets/events/work/LG002.webp) |
+| LG003　締切10分前、データがない | [LG003-man.webp](../assets/events/work/LG003-man.webp) ・ [LG003-woman.webp](../assets/events/work/LG003-woman.webp) |
+| LG004　上司「退勤を押して残って」 | [LG004-man.webp](../assets/events/work/LG004-man.webp) ・ [LG004-woman.webp](../assets/events/work/LG004-woman.webp) |
+| SU001　入社初日、面接官は退職済み | [SU001.webp](../assets/events/work/SU001.webp) |
+| SU002　深夜2時の全社メッセージ | [SU002.webp](../assets/events/work/SU002.webp) |
+| SU003　裁量あり。部下と予算はなし | [SU003.webp](../assets/events/work/SU003.webp) |
+| SU004　給料を減らして株をもらう？ | [SU004.webp](../assets/events/work/SU004.webp) |
+| SU009　同僚「一緒に辞めない？」 | [SU009-man.webp](../assets/events/work/SU009-man.webp) ・ [SU009-woman.webp](../assets/events/work/SU009-woman.webp) |
+| SU010　勤務先の株主が独立を後押し | [SU010.webp](../assets/events/work/SU010.webp) |
+
 ## 主人公が登場する場面
 
 | 主な場面 | 画像 |
@@ -52,8 +69,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | GR004　大口客が専用機能を求めてきた | [GR004-man.png](../assets/events/comic/GR004-man.png) ・ [GR004-woman.png](../assets/events/comic/GR004-woman.png) |
 | LC104　飲み会の日程、私だけ全滅 | [LC104-man.png](../assets/events/comic/LC104-man.png) ・ [LC104-woman.png](../assets/events/comic/LC104-woman.png) |
 | LF002　休日も電話が鳴る | [LF002-man.png](../assets/events/comic/LF002-man.png) ・ [LF002-woman.png](../assets/events/comic/LF002-woman.png) |
-| LG003　締切10分前、データがない | [LG003-man.png](../assets/events/comic/LG003-man.png) ・ [LG003-woman.png](../assets/events/comic/LG003-woman.png) |
-| LG004　上司「退勤を押して残って」 | [LG004-man.png](../assets/events/comic/LG004-man.png) ・ [LG004-woman.png](../assets/events/comic/LG004-woman.png) |
 | OP001　今年も「今回限り」の値引き？ | [OP001-man.png](../assets/events/comic/OP001-man.png) ・ [OP001-woman.png](../assets/events/comic/OP001-woman.png) |
 | OP002　契約書に勝手に24時間対応 | [OP002-man.png](../assets/events/comic/OP002-man.png) ・ [OP002-woman.png](../assets/events/comic/OP002-woman.png) |
 | OP006　新機能の要望は「元に戻して」 | [OP006-man.png](../assets/events/comic/OP006-man.png) ・ [OP006-woman.png](../assets/events/comic/OP006-woman.png) |
@@ -119,7 +134,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | HT015　社員「約束の株はまだ？」 | [HT015.png](../assets/events/stories/HT015.png) |
 | HT016　記者の電話で知る情報漏えい | [HT016.png](../assets/events/stories/HT016.png) |
 | HT017　自動化の裏で毎朝三人が手作業 | [HT017.png](../assets/events/stories/HT017.png) |
-| LG002　朝礼でミスを一人ずつ報告 | [LG002.png](../assets/events/stories/LG002.png) |
 | LG007　社長賞は出た。予算はゼロ | [LG007.png](../assets/events/stories/LG007.png) |
 | LY013　社員が作った新作が大ヒット | [LY013.png](../assets/events/stories/LY013.png) |
 | MA001　競合の事業、買いませんか？ | [MA001.png](../assets/events/stories/MA001.png) |

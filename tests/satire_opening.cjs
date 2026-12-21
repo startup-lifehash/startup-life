@@ -48,6 +48,13 @@ function measure() {
         const file = eventArtwork(id, event.art, avatar, event.title);
         assert.ok(assetExists(file), id + ' ' + file);
       }
+      for (const id of ['LG001','LG002','LG003','LG004','SU001','SU002','SU003','SU004','SU009','SU010']) {
+        const suffix = ['LG003','LG004','SU009'].includes(id) ? '-' + avatar : '';
+        const art = eventArtwork(id, null, avatar, phase2EventById(id).title);
+        assert.equal(art, 'assets/events/work/' + id + suffix + '.webp');
+        assert.equal(decisionArtwork({entry:{eventId:id},art},avatar), art);
+        assert.doesNotMatch(phase2Scene(art, {avatar}), /founder-portrait/);
+      }
       for (const title of Object.keys(promptPictures)) {
         const file = eventArtwork('FD003', null, avatar, title);
         assert.ok(assetExists(file), title + ' ' + file);
