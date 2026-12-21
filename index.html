@@ -32,9 +32,9 @@
   <script src="src/life-paths.js?v=campus76"></script>
   <script src="src/phase2.js?v=people57"></script>
   <script src="src/result-view.js?v=company55"></script>
-  <script src="src/illustrations.js?v=work76"></script>
+  <script src="src/illustrations.js?v=work77"></script>
   <script src="src/portraits.js?v=cast64"></script>
-  <script src="src/phase2-view.js?v=work76"></script>
+  <script src="src/phase2-view.js?v=work77"></script>
 </head>
 <body>
 <div class="wrap">
@@ -457,7 +457,7 @@ function renderCareerMilestone(s) {
   const title = fork ? (founder ? '初めての契約更新' : '新入社員、出荷完了') : titles[artKey];
   const period = fork ? titles[artKey] : s.studentStatus === '休学' ? '休学' : '卒業後の進路';
   const art = fork ? recruitingScene(s, eventMap.get(last.event))
-    : phase2Scene(comicArtwork(founder ? 'incorporated' : artKey, avatarId(s)));
+    : phase2Scene(workArtwork(founder ? 'incorporated' : artKey, avatarId(s)));
   const description = last?.text ?? (founder ? 'ここから事業検証が始まります。' : '入社日が決まった。');
   app.innerHTML = `${hud(s)}<section class="panel event"${fork ? ` data-fork="${s.career}"` : ''}>
     ${art}

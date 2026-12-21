@@ -1,11 +1,11 @@
 # 起業家人生　学生時代から人生の決算まで
 
-学生編のイベントは横幅915〜1290px、縦横比15:7のWebP。就職・起業の節目ではST010を除き従来の480×224のPNGを使用。主な表示箇所を掲載。ファイル名から画像を開ける。設立やシリーズA・B、上場の鐘などの連作は[夕暮れのドット絵](dusk-art.md)を参照。
+学生編のイベントは横幅915〜1290px、縦横比15:7のWebP。就職から創業直後は横幅900〜1290pxのWebP。ST010直後は学生編の絵を引き継ぐ。主な表示箇所を掲載。ファイル名から画像を開ける。シリーズA・B、上場の鐘などの連作は[夕暮れのドット絵](dusk-art.md)を参照。
 
 - 背景によって出来事が変わる場面は、同じIDでも本文に合わせて絵を変える。通常の選択ではタップ後も同じ絵を使う。
 - 資金調達、売却、廃業などの成立後に結果の絵を出す。売却は本人の取り分がゼロか売値の1割未満なら、買い手に会社が渡る場面を使う。
 - 結末は見出しに対応する絵を優先し、専用の場面がない場合は8種類の終了理由に合わせる。共有画像にも同じ絵を使う。
-- 猫の出番は設立時の肉球印や退職から再会までの連作、社長の椅子を引き継ぐオチなど。深刻な場面で笑いを足すためには使わない。
+- 猫の出番は退職から再会までの連作、社長の椅子を引き継ぐオチなど。深刻な場面で笑いを足すためには使わない。
 
 対応関係は [illustrations.js](../src/illustrations.js) と [phase2-view.js](../src/phase2-view.js) に集約。見出しや選択前のタイトルを変えるときは対応する項目も確認する。
 
@@ -57,6 +57,47 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | SU009　同僚「一緒に辞めない？」 | [SU009-man.webp](../assets/events/work/SU009-man.webp) ・ [SU009-woman.webp](../assets/events/work/SU009-woman.webp) |
 | SU010　勤務先の株主が独立を後押し | [SU010.webp](../assets/events/work/SU010.webp) |
 
+## 就職編の後半から独立・創業直後まで
+
+全39枚、900×420px。WK003、WK006、FD003は同じIDでも見出しに合わせて切り替える。会社設立や父からの出資が成立したときは結果用の絵を表示する。
+
+| 主な場面 | 画像 |
+| --- | --- |
+| 大手・外資への就職 | [large-man.webp](../assets/events/work/large-man.webp) ・ [large-woman.webp](../assets/events/work/large-woman.webp) |
+| スタートアップに入社 | [startup-man.webp](../assets/events/work/startup-man.webp) ・ [startup-woman.webp](../assets/events/work/startup-woman.webp) |
+| LG005　同期は課長、私は幹事 | [LG005.webp](../assets/events/work/LG005.webp) |
+| LG006　引っ越した翌週に転勤 | [LG006.webp](../assets/events/work/LG006.webp) |
+| LG007　社長賞は出た。予算はゼロ | [LG007.webp](../assets/events/work/LG007.webp) |
+| LG008　人事から希望退職の案内 | [LG008.webp](../assets/events/work/LG008.webp) |
+| WV001　私の提案書が課長名義に | [WV001.webp](../assets/events/work/WV001.webp) |
+| WV002　課長が不在で契約できない | [WV002.webp](../assets/events/work/WV002.webp) |
+| WV003　売れてないのに売上計上 | [WV003.webp](../assets/events/work/WV003.webp) |
+| SU005　月曜の全社会議で製品が終了 | [SU005.webp](../assets/events/work/SU005.webp) |
+| SU006　人員削減の発表直後に人事面談 | [SU006.webp](../assets/events/work/SU006.webp) |
+| SU007　社長と開発責任者の指示が逆 | [SU007.webp](../assets/events/work/SU007.webp) |
+| SU008　会社が売れた。私の株は？ | [SU008.webp](../assets/events/work/SU008.webp) |
+| SU011　給料日に社長が消えた | [SU011.webp](../assets/events/work/SU011.webp) |
+| SU012　退職の相談に、法務が同席 | [SU012.webp](../assets/events/work/SU012.webp) |
+| WK004　小さなチームを任される | [WK004.webp](../assets/events/work/WK004.webp) |
+| WK003　給料日の夜、独立を考える | [WK003.webp](../assets/events/work/WK003.webp) |
+| WK003　退職届の提出期限 | [deadline.webp](../assets/events/work/deadline.webp) |
+| WK003　相棒「退職日、いつにする？」 | [partner.webp](../assets/events/work/partner.webp) |
+| WK003　投資家「もう会社作った？」 | [backer.webp](../assets/events/work/backer.webp) |
+| WK003　保守の仕事で独立する？ | [support.webp](../assets/events/work/support.webp) |
+| WK006　退職、いよいよ起業へ | [WK006.webp](../assets/events/work/WK006.webp) |
+| WK006　前職から最初の発注書 | [order.webp](../assets/events/work/order.webp) |
+| WK006　退職日に同僚と会社を作る | [colleague.webp](../assets/events/work/colleague.webp) |
+| WK006　ボツ企画に取引先が興味 | [rejected.webp](../assets/events/work/rejected.webp) |
+| WK006　退職日にアプリの相談が来た | [fax.webp](../assets/events/work/fax.webp) |
+| 会社設立 | [incorporated-man.webp](../assets/events/work/incorporated-man.webp) ・ [incorporated-woman.webp](../assets/events/work/incorporated-woman.webp) |
+| FD003　開発も営業も私一人 | [solo-man.webp](../assets/events/work/solo-man.webp) ・ [solo-woman.webp](../assets/events/work/solo-woman.webp) |
+| FD003　二人で創業、営業はどっち？ | [duo-man.webp](../assets/events/work/duo-man.webp) ・ [duo-woman.webp](../assets/events/work/duo-woman.webp) |
+| FD003　父が一千万円の出資を申し出た | [family.webp](../assets/events/work/family.webp) |
+| 父からの出資成立 | [seedfamily.webp](../assets/events/work/seedfamily.webp) |
+| FD003　友人「客を三社紹介するよ」 | [friends.webp](../assets/events/work/friends.webp) |
+| FD003　二社目の最初の売上 | [second.webp](../assets/events/work/second.webp) |
+| GR001　実演はできた。見積書がない | [noquote.webp](../assets/events/work/noquote.webp) |
+
 ## 主人公が登場する場面
 
 | 主な場面 | 画像 |
@@ -76,18 +117,10 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | PF001　保守の仕事で生活費を補う？ | [PF001-man.png](../assets/events/comic/PF001-man.png) ・ [PF001-woman.png](../assets/events/comic/PF001-woman.png) |
 | PL002　「一緒に住まない？」 | [PL002-man.png](../assets/events/comic/PL002-man.png) ・ [PL002-woman.png](../assets/events/comic/PL002-woman.png) |
 | VC001　投資家「株を2割ください」 | [VC001-man.png](../assets/events/comic/VC001-man.png) ・ [VC001-woman.png](../assets/events/comic/VC001-woman.png) |
-| WK003　給料日の夜、独立を考える | [WK003-man.png](../assets/events/comic/WK003-man.png) ・ [WK003-woman.png](../assets/events/comic/WK003-woman.png) |
-| WK006　次は、自分の事業を始める | [WK006-man.png](../assets/events/comic/WK006-man.png) ・ [WK006-woman.png](../assets/events/comic/WK006-woman.png) |
-| WV001　私の提案書が課長名義に | [WV001-man.png](../assets/events/comic/WV001-man.png) ・ [WV001-woman.png](../assets/events/comic/WV001-woman.png) |
 | シリーズC | [crowd-man.png](../assets/events/comic/crowd-man.png) ・ [crowd-woman.png](../assets/events/comic/crowd-woman.png) |
 | 前回より低い評価額での調達 | [down-man.png](../assets/events/comic/down-man.png) ・ [down-woman.png](../assets/events/comic/down-woman.png) |
-| FD003　父から出資の申し出 | [family-man.png](../assets/events/comic/family-man.png) ・ [family-woman.png](../assets/events/comic/family-woman.png) |
-| 大手・外資への就職 | [large-man.png](../assets/events/comic/large-man.png) ・ [large-woman.png](../assets/events/comic/large-woman.png) |
 | LY006　前職の株を売却できる | [paid-man.png](../assets/events/comic/paid-man.png) ・ [paid-woman.png](../assets/events/comic/paid-woman.png) |
-| FD003　二人で創業、営業はどっち？ | [partners-start-man.png](../assets/events/comic/partners-start-man.png) ・ [partners-start-woman.png](../assets/events/comic/partners-start-woman.png) |
 | シード調達 | [seed-man.png](../assets/events/comic/seed-man.png) ・ [seed-woman.png](../assets/events/comic/seed-woman.png) |
-| FD003　開発も営業も私一人 | [solo-man.png](../assets/events/comic/solo-man.png) ・ [solo-woman.png](../assets/events/comic/solo-woman.png) |
-| スタートアップに入社 | [startup-man.png](../assets/events/comic/startup-man.png) ・ [startup-woman.png](../assets/events/comic/startup-woman.png) |
 
 ## 会社や周囲の人たち
 
@@ -134,7 +167,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | HT015　社員「約束の株はまだ？」 | [HT015.png](../assets/events/stories/HT015.png) |
 | HT016　記者の電話で知る情報漏えい | [HT016.png](../assets/events/stories/HT016.png) |
 | HT017　自動化の裏で毎朝三人が手作業 | [HT017.png](../assets/events/stories/HT017.png) |
-| LG007　社長賞は出た。予算はゼロ | [LG007.png](../assets/events/stories/LG007.png) |
 | LY013　社員が作った新作が大ヒット | [LY013.png](../assets/events/stories/LY013.png) |
 | MA001　競合の事業、買いませんか？ | [MA001.png](../assets/events/stories/MA001.png) |
 | OP003　無料の移行作業 | [OP003.png](../assets/events/stories/OP003.png) |
@@ -171,9 +203,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | PS028　担当の監査法人が辞任 | [PS028.png](../assets/events/stories/PS028.png) |
 | PS032　食卓が会社の机になった | [PS032.png](../assets/events/stories/PS032.png) |
 | SA017　子どもの作文で私はずっと仕事 | [SA017.png](../assets/events/stories/SA017.png) |
-| SU005　月曜の全社会議で製品が終了 | [SU005.png](../assets/events/stories/SU005.png) |
-| SU011　給料日に社長が消えた | [SU011.png](../assets/events/stories/SU011.png) |
-| WV003　売れてないのに売上計上 | [WV003.png](../assets/events/stories/WV003.png) |
 | FS004　失敗談に出版のオファー | [book.png](../assets/events/stories/book.png) |
 | GR003　支店同士で値下げ合戦 | [branches.png](../assets/events/stories/branches.png) |
 | 留守番の引き継ぎ | [chair.png](../assets/events/stories/chair.png) |
@@ -187,7 +216,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | 退職届の続き | [flowers.png](../assets/events/stories/flowers.png) |
 | 古巣の支払日 | [framed.png](../assets/events/stories/framed.png) |
 | GR002　自動販売の裏で電話が鳴る | [hotline.png](../assets/events/stories/hotline.png) |
-| FD003　友人「客を三社紹介するよ」 | [introductions.png](../assets/events/stories/introductions.png) |
 | CO003　競合のチームが転職希望 | [lateral.png](../assets/events/stories/lateral.png) |
 | 卒業してから必修科目 | [lecture.png](../assets/events/stories/lecture.png) |
 | FA003　母が私の役員報酬をチェック | [ledger.png](../assets/events/stories/ledger.png) |

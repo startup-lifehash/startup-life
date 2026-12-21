@@ -213,7 +213,8 @@ function playCompanyChoice(s, id, investor) {
 // Only show the celebration once the transaction has actually closed.
 function decisionArtwork({entry, art}, avatar) {
   const c = entry?.company;
-  if (entry?.formation) return comicArtwork('incorporated', avatar);
+  if (entry?.formation) return workArtwork('incorporated', avatar);
+  if (c?.round === 'family' && c.raised > 0) return workArtwork('seedfamily');
   if (c?.round === 'ipo') {
     return c.employees >= 4 ? comicArtwork('team-ipo', avatar) : comicArtwork('ipo', avatar, 'endings');
   }
