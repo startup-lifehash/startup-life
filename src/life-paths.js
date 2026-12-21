@@ -1,10 +1,47 @@
 // Drive 51 and 53. Keep the student's original choice and the wording they actually saw.
-const CAMPUS = {
-  ST002: {
-    savings:['学祭のアプリに投資家が来た','学祭の整理券アプリを見た投資家が声をかけてきた。「来年も学生料金で頼める？」隣で後輩の社長が採用中だ。'],
-    'family-home':['父が勝手に名刺を配った','就活イベントで投資家に名前を呼ばれた。父が配った名刺には「代表取締役」。会社はまだない。'],
-    'work-contact':['就活仲間が投資家を紹介','「登壇者の会社に出資した人、紹介しようか？」\n返事をする前に、背中を押された。'],
+// ST002 has the same three effects in each setting: a contact, an interview, or a break.
+const INVESTOR_MEETINGS = {
+  savings: {
+    title:'学祭のアプリに投資家が来た',
+    description:'たこ焼きの列から投資家がひと言。\n「この整理券アプリ、君が作ったの？」',
+    contact:'学祭でたこ焼きに並んでいた投資家',
+    replies:{
+      'ST002-C01':{label:'アプリを売り込む', headline:'名刺と整理券を交換',
+        text:'「来週、続きを聞かせて」と名刺をもらった。こちらも一枚渡した。たこ焼きの整理券だ。'},
+      'ST002-C02':{label:'就職先を紹介してもらう', headline:'たこ焼き待ちで一次面接',
+        text:'「出資先の社長なら、すぐ後ろにいるよ」。列が進むたびに、面接も一歩ずつ進んだ。'},
+      'ST002-C03':{label:'たこ焼きを焼きに戻る', headline:'「42番の方ー！」',
+        text:'投資家が両手を挙げた。アプリを見たときより、いい顔だった。'},
+    },
   },
+  'family-home': {
+    title:'父が勝手に名刺を配った',
+    description:'就活イベントで投資家に名前を呼ばれた。父が配った名刺には「代表取締役」。会社はまだない。',
+    contact:'学生時代に父が名刺を渡した投資家',
+    replies:{
+      'ST002-C01':{label:'社長の顔で事業を語る', headline:'設立前に名刺交換',
+        text:'「会社を作ったら連絡して」と名刺をもらった。父が隣で設立日を決めていた。'},
+      'ST002-C02':{label:'出資先の面接を頼む', headline:'社長、新卒枠に応募',
+        text:'紹介された会社から面接の案内が届いた。「当日は社長ご本人がお越しください」'},
+      'ST002-C03':{label:'父から名刺を取り上げる', headline:'名刺を没収',
+        text:'残りの名刺を回収して、やっと一息。父は口頭で紹介を続けていた。'},
+    },
+  },
+  'work-contact': {
+    title:'就活仲間が投資家を紹介',
+    description:'「登壇者の会社に出資した人、紹介しようか？」\n返事をする前に、背中を押された。',
+    contact:'就活仲間が紹介してくれた投資家',
+    replies:{
+      'ST002-C01':{label:'投資家に試作品を見せる', headline:'次は二人で来て',
+        text:'投資家が名刺を二枚くれた。背中を押しただけの友人が、共同創業者だと思われている。'},
+      'ST002-C02':{label:'登壇者の会社に応募する', headline:'紹介から一次面接へ',
+        text:'登壇した社長と面接が決まった。紹介してくれた友人が小声で「私も紹介して」。'},
+      'ST002-C03':{label:'仲間と求人票を見比べる', headline:'二人とも見るのは初任給',
+        text:'「圧倒的に成長できる会社だって」。二人で探した給与欄には「応相談」。'},
+    },
+  },
+};
+const CAMPUS = {
   ST005: {
     savings:['初日から開発責任者？','面接で「開発チームは何人ですか」と聞いた。社長がこちらを指した。'],
     'family-home':['面接前に、もう社員証','父の知人の会社へインターンの面接に来た。履歴書を出す前に、社員証を渡された。'],
@@ -18,6 +55,7 @@ const CAMPUS = {
 };
 const ALUMNI_PILOT = ['OB訪問が商談に','大学のOBに就職の相談をした。試作品を見せると「担当を呼ぶよ」。来たのは購買部長だった。'];
 function campusScene(s, event) {
+  if (event.event_id==='ST002') return {...event, ...INVESTOR_MEETINGS[s.background]};
   if (event.event_id==='ST007' && s.flags.mentor_customer) {
     return {...event, choiceLabels:{
       'ST007-C01':'月3万円で請求する',

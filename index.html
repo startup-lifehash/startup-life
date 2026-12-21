@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=campus75">
+  <link rel="stylesheet" href="ui.css?v=work76">
   <script src="src/starting-profiles.js?v=contacts53"></script>
   <script src="src/character-events.js?v=contacts53"></script>
   <script src="src/phase2-data.js?v=life51"></script>
@@ -17,10 +17,10 @@
   <script src="src/variety-data.js?v=contacts53"></script>
   <script src="src/hard-things-data.js?v=finish56"></script>
   <script src="src/hard-things.js?v=finish56"></script>
-  <script src="src/career-life-data.js?v=finish56"></script>
+  <script src="src/career-life-data.js?v=work76"></script>
   <script src="src/career-life.js?v=company55"></script>
   <script src="src/pressure-data.js?v=contacts53"></script>
-  <script src="src/scale-events.js?v=company55"></script>
+  <script src="src/scale-events.js?v=campus76"></script>
   <script src="src/life-ending.js?v=people57"></script>
   <script src="src/satire-events.js?v=contacts53"></script>
   <script src="src/decisions.js?v=people57"></script>
@@ -29,12 +29,12 @@
   <script src="src/venture.js?v=finish56"></script>
   <script src="src/origins.js?v=people57"></script>
   <script src="src/venture-paths.js?v=replay54"></script>
-  <script src="src/life-paths.js?v=campus74"></script>
+  <script src="src/life-paths.js?v=campus76"></script>
   <script src="src/phase2.js?v=people57"></script>
   <script src="src/result-view.js?v=company55"></script>
-  <script src="src/illustrations.js?v=campus75"></script>
+  <script src="src/illustrations.js?v=work76"></script>
   <script src="src/portraits.js?v=cast64"></script>
-  <script src="src/phase2-view.js?v=cast64"></script>
+  <script src="src/phase2-view.js?v=work76"></script>
 </head>
 <body>
 <div class="wrap">
@@ -148,7 +148,20 @@ function nextEvent(s) {
   s.result = null;
 }
 function choicesFor(id){return DATA.Choices.filter(c=>c.event_id===id).sort((a,b)=>a.display_order-b.display_order)}
-function choose(s,id){if(s.screen!=='event')return;let c=choicesFor(s.pending).find(x=>x.choice_id===id);if(!c)throw Error('不正な選択');const o=weighted(s,DATA.Outcomes.filter(x=>x.choice_id===id),'base_weight');const changes=[];for(const ef of DATA.Effects.filter(ef=>ef.outcome_id===o.outcome_id)){let k=ef.target_field;if(k==='company.stage'){s.company={stage:ef.value};changes.push({name:labels[k],value:'事業検証'});continue}if(!(k in s.stats))throw Error('不明な指標 '+k);let old=s.stats[k],value=ef.operation==='add'?old+ef.value:ef.value;if(k==='happiness')value=happinessValue(value);s.stats[k]=value;if(value!==old)changes.push({name:labels[k],value:value-old,money:k==='cash'})}for(const flag of (o.set_flags||'').split(',').filter(Boolean))s.flags[flag]=true;for(const flag of (o.clear_flags||'').split(',').filter(Boolean))delete s.flags[flag];if(s.flags.solo_validation||s.flags.startup_paused){delete s.flags.cofounder_agreed;delete s.flags.cofounder_unaligned}let start=s.months;s.months=Math.min(9,s.months+o.elapsed_months);if(o.career_transition){s.career=o.career_transition;s.studentStatus=s.flags.student_leave?'休学':'卒業予定';if(s.career==='EMPLOYEE')s.employer=s.flags.employer_large?'大手・外資系企業':s.flags.employer_startup?'スタートアップ':s.flags.job_large&&s.flags.job_startup?'就職先未確定':s.flags.job_large?'大手・外資系企業':'スタートアップ';if(s.career==='FOUNDER'&&!s.company)s.company={stage:'IDEA'}}s.result={event:s.pending,choice:c.label,text:o.result_text,changes,elapsed:s.months-start,outcome:o.outcome_id,month:start};if(s.pending==='ST006') Object.assign(s.result,familyDecision(s,id,changes));const scene=campusScene(s,eventMap.get(s.pending));s.result.title=scene.title;s.result.choice=choiceLabel(id,c.label,pursuingStartup(s),scene);if(id==='ST003-C01')s.result.text='二人で起業するなら株は半分ずつ。役割も決めて、合意書に署名した。';s.history.push(clone(s.result));s.screen='result';s.pending=null}
+function choose(s,id){if(s.screen!=='event')return;let c=choicesFor(s.pending).find(x=>x.choice_id===id);if(!c)throw Error('不正な選択');const o=weighted(s,DATA.Outcomes.filter(x=>x.choice_id===id),'base_weight');const changes=[];for(const ef of DATA.Effects.filter(ef=>ef.outcome_id===o.outcome_id)){let k=ef.target_field;if(k==='company.stage'){s.company={stage:ef.value};changes.push({name:labels[k],value:'事業検証'});continue}if(!(k in s.stats))throw Error('不明な指標 '+k);let old=s.stats[k],value=ef.operation==='add'?old+ef.value:ef.value;if(k==='happiness')value=happinessValue(value);s.stats[k]=value;if(value!==old)changes.push({name:labels[k],value:value-old,money:k==='cash'})}for(const flag of (o.set_flags||'').split(',').filter(Boolean))s.flags[flag]=true;for(const flag of (o.clear_flags||'').split(',').filter(Boolean))delete s.flags[flag];if(s.flags.solo_validation||s.flags.startup_paused){delete s.flags.cofounder_agreed;delete s.flags.cofounder_unaligned}let start=s.months;s.months=Math.min(9,s.months+o.elapsed_months);if(o.career_transition){s.career=o.career_transition;s.studentStatus=s.flags.student_leave?'休学':'卒業予定';if(s.career==='EMPLOYEE')s.employer=s.flags.employer_large?'大手・外資系企業':s.flags.employer_startup?'スタートアップ':s.flags.job_large&&s.flags.job_startup?'就職先未確定':s.flags.job_large?'大手・外資系企業':'スタートアップ';if(s.career==='FOUNDER'&&!s.company)s.company={stage:'IDEA'}}s.result={event:s.pending,choice:c.label,text:o.result_text,changes,elapsed:s.months-start,outcome:o.outcome_id,month:start};if(s.pending==='ST006') Object.assign(s.result,familyDecision(s,id,changes));
+  const scene = campusScene(s, eventMap.get(s.pending));
+  s.result.title = scene.title;
+  s.result.choice = choiceLabel(id, c.label, pursuingStartup(s), scene);
+  const reply = scene.replies?.[id];
+  if (reply) {
+    s.result.headline = reply.headline;
+    s.result.text = reply.text;
+  }
+  if (id==='ST003-C01') s.result.text='二人で起業するなら株は半分ずつ。役割も決めて、合意書に署名した。';
+  s.history.push(clone(s.result));
+  s.screen='result';
+  s.pending=null;
+}
 function validate(){for(const [name,key] of [['Events','event_id'],['Choices','choice_id'],['Outcomes','outcome_id'],['Effects','effect_id']]){const ids=DATA[name].map(r=>r[key]);if(new Set(ids).size!==ids.length)throw Error('ID重複 '+name)}for(const e of DATA.Events)if(!choicesFor(e.event_id).length)throw Error('選択なし');for(const c of DATA.Choices)if(!eventMap.has(c.event_id)||!DATA.Outcomes.some(o=>o.choice_id===c.choice_id))throw Error('参照エラー');for(const o of DATA.Outcomes)if(!DATA.Choices.some(c=>c.choice_id===o.choice_id)||o.base_weight<=0||o.elapsed_months<0)throw Error('結果エラー');for(const e of DATA.Effects)if(!DATA.Outcomes.some(o=>o.outcome_id===e.outcome_id)||!(e.target_field in labels)||!['add','set'].includes(e.operation))throw Error('効果エラー')}
 function date(m){let n=5+m;return `${2027+Math.floor(n/12)}年${n%12+1}月`}
 function newSeed(){return typeof crypto!=='undefined'&&crypto.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]:(Date.now()>>>0)}
@@ -250,10 +263,10 @@ function pursuingStartup(s) {
 }
 
 function choiceLabel(id, label, continuingStartup, scene) {
+  if (scene.replies?.[id]) return scene.replies[id].label;
   if (scene.choiceLabels?.[id]) return scene.choiceLabels[id];
   if (id === 'ST001-C02') return 'スタートアップを受ける';
   if (id === 'ST001-C03') return '在学中に事業を試す';
-  if (id === 'ST002-C01') return '投資家に試作の話をする';
   if (id === 'ST003-C01') return '株を折半して組む';
   if (id === 'ST005-C01') return '幅広い仕事を条件に入る';
   if (id === 'ST005-C02') return '担当と時間を決めて入る';

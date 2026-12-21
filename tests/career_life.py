@@ -122,7 +122,9 @@ def check(page):
         expect(page.get_by_text("幸福度", exact=True)).to_be_visible()
         page.wait_for_function("""id => {
           const image = document.querySelector(".illustrated-event .event-scene img");
-          return image?.getAttribute("src").includes(id[1]) && image.naturalWidth === 480;
+          return id[1].startsWith("assets/events/work/") && image?.getAttribute("src") === id[1] &&
+            image.naturalWidth >= 1000 && image.naturalWidth * 7 === image.naturalHeight * 15 &&
+            getComputedStyle(image).imageRendering === "auto";
         }""", arg=image)
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         page.locator("[data-phase2-choice]").first.click()

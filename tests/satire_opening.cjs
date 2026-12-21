@@ -48,6 +48,13 @@ function measure() {
         const file = eventArtwork(id, event.art, avatar, event.title);
         assert.ok(assetExists(file), id + ' ' + file);
       }
+      for (const id of ['LG001','LG002','LG003','LG004','SU001','SU002','SU003','SU004','SU009','SU010']) {
+        const suffix = ['LG003','LG004','SU009'].includes(id) ? '-' + avatar : '';
+        const art = eventArtwork(id, null, avatar, phase2EventById(id).title);
+        assert.equal(art, 'assets/events/work/' + id + suffix + '.webp');
+        assert.equal(decisionArtwork({entry:{eventId:id},art},avatar), art);
+        assert.doesNotMatch(phase2Scene(art, {avatar}), /founder-portrait/);
+      }
       for (const title of Object.keys(promptPictures)) {
         const file = eventArtwork('FD003', null, avatar, title);
         assert.ok(assetExists(file), title + ' ' + file);
@@ -137,6 +144,35 @@ function measure() {
       assert.ok(assetExists(file),file);
     }
     for (const background of ['savings', 'family-home', 'work-contact']) {
+      const expected = {
+        savings:['アプリを売り込む','就職先を紹介してもらう','たこ焼きを焼きに戻る'],
+        'family-home':['社長の顔で事業を語る','出資先の面接を頼む','父から名刺を取り上げる'],
+        'work-contact':['投資家に試作品を見せる','登壇者の会社に応募する','仲間と求人票を見比べる'],
+      }[background];
+      for (const [i, choice] of choicesFor('ST002').entries()) {
+        const s = profile(123, background);
+        s.screen = 'event';
+        s.pending = 'ST002';
+        const scene = campusScene(s, eventMap.get(s.pending));
+        const options = eventOptions(s, scene, false, false);
+        assert.ok(options.includes('<span>' + expected[i] + '</span>'));
+        const before = {...s.stats};
+        choose(s, choice.choice_id);
+        const entry = s.history.at(-1);
+        assert.equal(entry.choice, expected[i]);
+        assert.equal(entry.outcome, choice.choice_id + '-O01');
+        assert.equal(entry.elapsed, 1);
+        assert.equal(!!s.flags.event_network, i===0);
+        assert.equal(!!s.flags.job_startup, i===1);
+        assert.deepEqual(s.stats,{...before,happiness:before.happiness+(i===2 ? 4 : 0)});
+        assert.ok(entry.headline && studentResult(entry).includes(entry.headline));
+        assert.ok(entry.text && studentResult(entry).includes(entry.text));
+        if (background==='savings') {
+          assert.doesNotMatch(options + studentResult(entry), /登壇者|懇親会|就活イベント/);
+          if (i===2) assert.match(entry.headline,/42番/);
+        }
+        if (i===0) assert.ok(pressureEventWithContext(s,'PS005',{}).text.startsWith(scene.contact));
+      }
       for (const mentor of [false, true]) {
         for (const choice of choicesFor('ST007')) {
           const s = profile(123, background);
