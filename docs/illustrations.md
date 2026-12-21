@@ -11,21 +11,21 @@
 
 ## 学生編のイベント
 
-全31枚。ST005の開発責任者は主人公に合わせて切り替える。ST007は先輩創業者からの紹介を優先し、父の紹介、研究室、OG訪問にはそれぞれ専用の絵を使う。ST009では「事業の続け方」が出るときだけ、卒業式で電話を受ける絵を使う。就職後に試作品が再登場する場合は従来の絵を使う。
+全33枚。ST005の開発責任者は主人公に合わせて切り替える。ST007は先輩創業者からの紹介を優先し、父の紹介、研究室、OG訪問にはそれぞれ専用の絵を使う。ST009では「事業の続け方」が出るときだけ、卒業式で電話を受ける絵を使う。就職後に試作品が再登場する場合は従来の絵を使う。
 
-ST002の名刺とST006の就活スーツは主人公に合わせて切り替える。ST006では、それまでのイベントにかかわらず母がスーツを用意する。技術系のST007は全員が授業中に同じアプリを開く場面。先輩の紹介がある場合は絵と選択肢を含めて紹介先の場面を使う。
+ST002の名刺と投資家の紹介、ST005の社員証、ST006の就活スーツは主人公に合わせて切り替える。ST006では、それまでのイベントにかかわらず母がスーツを用意する。技術系のST007は全員が授業中に同じアプリを開く場面。先輩の紹介がある場合は絵と選択肢を含めて紹介先の場面を使う。
 
 | 主な場面 | 画像 |
 | --- | --- |
 | ST001　就活解禁 | [ST001-man.webp](../assets/events/student/ST001-man.webp) ・ [ST001-woman.webp](../assets/events/student/ST001-woman.webp) |
 | ST002　学祭のアプリに投資家が来た | [festival.webp](../assets/events/student/festival.webp) |
-| ST002　就活仲間が投資家を紹介 | [intro.webp](../assets/events/student/intro.webp) |
+| ST002　就活仲間が投資家を紹介 | [intro-man.webp](../assets/events/student/intro-man.webp) ・ [intro-woman.webp](../assets/events/student/intro-woman.webp) |
 | ST002　父が勝手に名刺を配った | [cards-man.webp](../assets/events/student/cards-man.webp) ・ [cards-woman.webp](../assets/events/student/cards-woman.webp) |
 | ST003　友人「株は半分ずつで」 | [ST003-man.webp](../assets/events/student/ST003-man.webp) ・ [ST003-woman.webp](../assets/events/student/ST003-woman.webp) |
 | ST004　決勝と商談が同じ時刻に | [ST004-man.webp](../assets/events/student/ST004-man.webp) ・ [ST004-woman.webp](../assets/events/student/ST004-woman.webp) |
 | ST005　バイト先の社長からスカウト | [shift-wage.webp](../assets/events/student/shift-wage.webp) |
 | ST005　初日から開発責任者？ | [ST005-man.webp](../assets/events/student/ST005-man.webp) ・ [ST005-woman.webp](../assets/events/student/ST005-woman.webp) |
-| ST005　父の知人の会社でインターン？ | [golf.webp](../assets/events/student/golf.webp) |
+| ST005　面接前に、もう社員証 | [badge-man.webp](../assets/events/student/badge-man.webp) ・ [badge-woman.webp](../assets/events/student/badge-woman.webp) |
 | ST006　親との進路相談 | [suit-man.webp](../assets/events/student/suit-man.webp) ・ [suit-woman.webp](../assets/events/student/suit-woman.webp) |
 | ST007　大学のOGから初注文？ | [alumna.webp](../assets/events/student/alumna.webp) |
 | ST007　研究室で試作品が大流行 | [lecture.webp](../assets/events/student/lecture.webp) |

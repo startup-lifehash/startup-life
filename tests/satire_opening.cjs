@@ -54,8 +54,8 @@ function measure() {
         assert.equal(decisionArtwork({entry:{eventId:'FD003'},art:file}, avatar), file);
       }
       for (const [background, subjects] of Object.entries({
-        'family-home':[`cards-${avatar}`,'golf',`father-${avatar}`],
-        'work-contact':['intro','shift-wage','alumna'],
+        'family-home':[`cards-${avatar}`,`badge-${avatar}`,`father-${avatar}`],
+        'work-contact':[`intro-${avatar}`,'shift-wage','alumna'],
         savings:['festival',`ST005-${avatar}`,'lecture'],
       })) {
         const s = profile(1088,background);
@@ -154,7 +154,10 @@ function measure() {
     }
     const contacts = profile(1088,'work-contact');
     const campus = id => campusScene(contacts,eventMap.get(id));
-    assert.match(campus('ST002').description,/集団面接/);
+    assert.match(campus('ST002').description,/背中を押された/);
+    const interview = campusScene(profile(1088,'family-home'),eventMap.get('ST005'));
+    assert.equal(interview.title,'面接前に、もう社員証');
+    assert.match(interview.description,/履歴書を出す前に、社員証/);
     assert.match(campus('ST005').title,/バイト/);
     const alumni = new Set();
     for (let seed=1; seed<=32; seed++) {

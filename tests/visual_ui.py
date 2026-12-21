@@ -248,7 +248,7 @@ def check_avatar_art(browser, url, directory):
         for index in range(1, 11):
             event = f"ST{index:03}"
             page.evaluate("""event => { state.screen = 'event'; state.pending = event; render(); }""", event)
-            subject = {"ST002": "cards-woman", "ST005": "golf", "ST006": "suit-woman",
+            subject = {"ST002": "cards-woman", "ST005": "badge-woman", "ST006": "suit-woman",
                        "ST009": "ST009-startup-woman"}.get(event, f"{event}-woman")
             expect(image).to_have_attribute("src", f"assets/events/student/{subject}.webp")
             page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")

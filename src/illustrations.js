@@ -6,7 +6,7 @@ function comicArtwork(name, avatar, folder='events') {
 
 const campusPictures = {
   ST002: {savings:'festival','family-home':'cards','work-contact':'intro'},
-  ST005: {'family-home':'golf','work-contact':'shift-wage'},
+  ST005: {'family-home':'badge','work-contact':'shift-wage'},
   ST007: {savings:'lecture','work-contact':'alumna'},
 };
 
@@ -15,7 +15,7 @@ function studentArtwork(s, event) {
   const id = event.event_id;
   const avatar = avatarId(s);
   let subject = campusPictures[id]?.[s.background] ?? `${id}-${avatar}`;
-  if (subject === 'cards') subject = `cards-${avatar}`;
+  if (['cards', 'intro', 'badge'].includes(subject)) subject = `${subject}-${avatar}`;
   if (id === 'ST006') subject = `suit-${avatar}`;
   if (id === 'ST007') {
     // A mentor's introduction overrides the background-specific customer.
