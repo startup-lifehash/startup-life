@@ -243,13 +243,15 @@ def check_avatar_art(browser, url, directory):
         page.locator('[data-choice="ST011-C01"]').click()
         button(page, "次へ").click()
         assert game_state(page)["pending"] == "ST007"
-        expect(image).to_have_attribute("src", "assets/events/student/ST007-woman.webp")
+        expect(image).to_have_attribute("src", "assets/events/student/invoice-woman.webp")
+        expect(page.locator(".event h2")).to_have_text("初めての請求、いくら？")
+        expect(page.locator(".event-text")).to_contain_text("もう47枚目")
         expect(page.locator(".milestone-context")).to_contain_text("先輩創業者が紹介")
         for index in range(1, 11):
             event = f"ST{index:03}"
             page.evaluate("""event => { state.screen = 'event'; state.pending = event; render(); }""", event)
             subject = {"ST002": "cards-woman", "ST005": "badge-woman", "ST006": "suit-woman",
-                       "ST009": "ST009-startup-woman"}.get(event, f"{event}-woman")
+                       "ST007": "invoice-woman", "ST009": "ST009-startup-woman"}.get(event, f"{event}-woman")
             expect(image).to_have_attribute("src", f"assets/events/student/{subject}.webp")
             page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
         print("OK 男女と生活背景の6通りの組み合わせ、人物ごとの引き直し、女性主人公の絵と先輩の紹介")
