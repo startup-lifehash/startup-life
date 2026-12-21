@@ -18,7 +18,13 @@ const CAMPUS = {
 };
 const ALUMNI_PILOT = ['OB訪問が商談に','大学のOBに就職の相談をした。試作品を見せると「担当を呼ぶよ」。来たのは購買部長だった。'];
 function campusScene(s, event) {
-  if (event.event_id==='ST007' && s.flags.mentor_customer) return event;
+  if (event.event_id==='ST007' && s.flags.mentor_customer) {
+    return {...event, choiceLabels:{
+      'ST007-C01':'月3万円で請求する',
+      'ST007-C02':'お試しは無料にする',
+      'ST007-C03':'他社にも予算を聞く',
+    }};
+  }
   // A stable alternate scene, independent of the event/outcome RNG.
   const variant = event.event_id==='ST007' && s.background==='work-contact' && recoveryRoll(s,0,'alumni-pilot')<50
     ? ALUMNI_PILOT : CAMPUS[event.event_id]?.[s.background];

@@ -146,12 +146,16 @@ function measure() {
           const scene = campusScene(s, eventMap.get(s.pending));
           const beforeArt = studentArtwork(s, scene);
           const lecture = background === 'savings' && !mentor;
-          const label = lecture ? ['有料版を出す','無料で改善を続ける','他の研究室にも広める'][choice.display_order-1] : choice.label;
+          const labels = mentor ? ['月3万円で請求する','お試しは無料にする','他社にも予算を聞く'] :
+            lecture ? ['有料版を出す','無料で改善を続ける','他の研究室にも広める'] : null;
+          const label = labels ? labels[choice.display_order-1] : choice.label;
           assert.equal(scene.description.includes('誰も顔を上げない'), lecture);
           assert.equal(scene.title === '初めての請求、いくら？', mentor);
           assert.equal(scene.description.includes('もう47枚目'), mentor);
           assert.ok(eventOptions(s, scene, false, false).includes('<span>' + label + '</span>'));
+          const cash = s.stats.cash;
           choose(s, choice.choice_id);
+          if (mentor) assert.equal(s.stats.cash - cash, choice.choice_id === 'ST007-C01' ? 3 : 0);
           assert.equal(s.history.at(-1).choice, label);
           assert.equal(s.history.at(-1).title, scene.title);
           assert.equal(studentArtwork(s, campusScene(s, eventMap.get('ST007'))), beforeArt);
@@ -181,7 +185,9 @@ function measure() {
     }
     assert.deepEqual(alumni,new Set(['OB訪問が商談に','大学のOGから初注文？']));
     contacts.flags.mentor_customer=true;
-    assert.equal(campus('ST007'),eventMap.get('ST007'));
+    const {choiceLabels, ...invoice} = campus('ST007');
+    assert.deepEqual(invoice,eventMap.get('ST007'));
+    assert.equal(Object.keys(choiceLabels).length,3);
     assert.match(ORIGIN_LAUNCH['work-contact'].text,/サークル/);
     assert.match(ORIGIN_EVENTS.NW003.text,/元会計係/);
     assert.match(LIFE_STORIES.LY004.title,/部活/);
