@@ -64,7 +64,7 @@ function measure() {
           const scene = campusScene(s, event);
           const file = studentArtwork(s, scene);
           const id = scene.event_id;
-          const expected = {ST002:subjects[0], ST005:subjects[1], ST006:`suit-${avatar}`, ST011:'ST011',
+          const expected = {ST002:subjects[0], ST005:subjects[1], ST006:`suit-${avatar}`, ST010:`career-fork-${avatar}`, ST011:'ST011',
             ST007:scene.title === ALUMNI_PILOT[0] ? `ST007-${avatar}` : subjects[2]};
           assert.equal(file, `assets/events/student/${expected[id] ?? id+'-'+avatar}.webp`);
           assert.ok(assetExists(file), file);

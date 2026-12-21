@@ -1,6 +1,6 @@
 # 起業家人生　学生時代から人生の決算まで
 
-学生編のイベントは横幅915〜1290px、縦横比15:7のWebP。就職・起業が決まった節目からは従来の480×224のPNGを使用。主な表示箇所を掲載。ファイル名から画像を開ける。設立やシリーズA・B、上場の鐘などの連作は[夕暮れのドット絵](dusk-art.md)を参照。
+学生編のイベントは横幅915〜1290px、縦横比15:7のWebP。就職・起業の節目ではST010を除き従来の480×224のPNGを使用。主な表示箇所を掲載。ファイル名から画像を開ける。設立やシリーズA・B、上場の鐘などの連作は[夕暮れのドット絵](dusk-art.md)を参照。
 
 - 背景によって出来事が変わる場面は、同じIDでも本文に合わせて絵を変える。通常の選択ではタップ後も同じ絵を使う。
 - 資金調達、売却、廃業などの成立後に結果の絵を出す。売却は本人の取り分がゼロか売値の1割未満なら、買い手に会社が渡る場面を使う。
@@ -35,8 +35,10 @@ ST002の名刺と投資家の紹介、ST005の社員証、ST006の就活スー�
 | ST008　相棒に大手の内定が出た | [ST008-man.webp](../assets/events/student/ST008-man.webp) ・ [ST008-woman.webp](../assets/events/student/ST008-woman.webp) |
 | ST009　卒業後の進路 | [ST009-man.webp](../assets/events/student/ST009-man.webp) ・ [ST009-woman.webp](../assets/events/student/ST009-woman.webp) |
 | ST009　事業の続け方 | [ST009-startup-man.webp](../assets/events/student/ST009-startup-man.webp) ・ [ST009-startup-woman.webp](../assets/events/student/ST009-startup-woman.webp) |
-| ST010　就職する？ 契約を続ける？ | [ST010-man.webp](../assets/events/student/ST010-man.webp) ・ [ST010-woman.webp](../assets/events/student/ST010-woman.webp) |
+| ST010　就職か、契約更新か | [career-fork-man.webp](../assets/events/student/career-fork-man.webp) ・ [career-fork-woman.webp](../assets/events/student/career-fork-woman.webp) |
 | ST011　先輩が顧客か投資家を紹介 | [ST011.webp](../assets/events/student/ST011.webp) |
+
+ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった側を暗くし、保留では両側を残す。絵を差し替えるときは、斜めの境界線に合わせて [ui.css](../ui.css) の `--unchosen` を調整する。現状は女性主人公ではST011が優先され、ST010は表示テストで確認できる。
 
 ## 主人公が登場する場面
 
