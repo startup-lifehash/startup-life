@@ -11,25 +11,24 @@
 
 ## 学生編のイベント
 
-C案の32枚。ST005の開発責任者は主人公に合わせて切り替える。ST007は先輩創業者からの紹介を優先し、父の紹介、研究室、OG訪問にはそれぞれ専用の絵を使う。ST009では「事業の続け方」が出るときだけ、卒業式で電話を受ける絵を使う。就職後に試作品が再登場する場合は従来の絵を使う。
+全31枚。ST005の開発責任者は主人公に合わせて切り替える。ST007は先輩創業者からの紹介を優先し、父の紹介、研究室、OG訪問にはそれぞれ専用の絵を使う。ST009では「事業の続け方」が出るときだけ、卒業式で電話を受ける絵を使う。就職後に試作品が再登場する場合は従来の絵を使う。
 
-ST006は、それまでに学祭の行列、父の名刺、株の折半、決勝と商談の板挟み、段ボール机、相棒の内定のどれかが出た場合は通常の食卓を使う。それ以外は父がレシートに埋もれる絵を使う。イベントの抽選や選択の結果には影響しない。
+ST002の名刺とST006の就活スーツは主人公に合わせて切り替える。ST006では、それまでのイベントにかかわらず母がスーツを用意する。技術系のST007は全員が授業中に同じアプリを開く場面。先輩の紹介がある場合は絵と選択肢を含めて紹介先の場面を使う。
 
 | 主な場面 | 画像 |
 | --- | --- |
 | ST001　就活解禁 | [ST001-man.webp](../assets/events/student/ST001-man.webp) ・ [ST001-woman.webp](../assets/events/student/ST001-woman.webp) |
 | ST002　学祭のアプリに投資家が来た | [festival.webp](../assets/events/student/festival.webp) |
 | ST002　就活仲間が投資家を紹介 | [intro.webp](../assets/events/student/intro.webp) |
-| ST002　父が勝手に名刺を配った | [cards.webp](../assets/events/student/cards.webp) |
+| ST002　父が勝手に名刺を配った | [cards-man.webp](../assets/events/student/cards-man.webp) ・ [cards-woman.webp](../assets/events/student/cards-woman.webp) |
 | ST003　友人「株は半分ずつで」 | [ST003-man.webp](../assets/events/student/ST003-man.webp) ・ [ST003-woman.webp](../assets/events/student/ST003-woman.webp) |
 | ST004　決勝と商談が同じ時刻に | [ST004-man.webp](../assets/events/student/ST004-man.webp) ・ [ST004-woman.webp](../assets/events/student/ST004-woman.webp) |
 | ST005　バイト先の社長からスカウト | [shift.webp](../assets/events/student/shift.webp) |
 | ST005　初日から開発責任者？ | [ST005-man.webp](../assets/events/student/ST005-man.webp) ・ [ST005-woman.webp](../assets/events/student/ST005-woman.webp) |
 | ST005　父の知人の会社でインターン？ | [golf.webp](../assets/events/student/golf.webp) |
-| ST006　親との進路相談 | [ST006-man.webp](../assets/events/student/ST006-man.webp) ・ [ST006-woman.webp](../assets/events/student/ST006-woman.webp) |
-| ST006　親との進路相談（レシートの山） | [ST006-receipts-man.webp](../assets/events/student/ST006-receipts-man.webp) ・ [ST006-receipts-woman.webp](../assets/events/student/ST006-receipts-woman.webp) |
+| ST006　親との進路相談 | [suit-man.webp](../assets/events/student/suit-man.webp) ・ [suit-woman.webp](../assets/events/student/suit-woman.webp) |
 | ST007　大学のOGから初注文？ | [alumna.webp](../assets/events/student/alumna.webp) |
-| ST007　研究室で試作品が大流行 | [lab.webp](../assets/events/student/lab.webp) |
+| ST007　研究室で試作品が大流行 | [lecture.webp](../assets/events/student/lecture.webp) |
 | ST007　父の紹介先から初めての注文 | [father-man.webp](../assets/events/student/father-man.webp) ・ [father-woman.webp](../assets/events/student/father-woman.webp) |
 | ST007　試作品に値段をつける日・OB訪問が商談に | [ST007-man.webp](../assets/events/student/ST007-man.webp) ・ [ST007-woman.webp](../assets/events/student/ST007-woman.webp) |
 | ST008　相棒に大手の内定が出た | [ST008-man.webp](../assets/events/student/ST008-man.webp) ・ [ST008-woman.webp](../assets/events/student/ST008-woman.webp) |
