@@ -90,7 +90,7 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | WK006　ボツ企画に取引先が興味 | [rejected.webp](../assets/events/work/rejected.webp) |
 | WK006　退職日にアプリの相談が来た | [fax.webp](../assets/events/work/fax.webp) |
 | 会社設立 | [incorporated-man.webp](../assets/events/work/incorporated-man.webp) ・ [incorporated-woman.webp](../assets/events/work/incorporated-woman.webp) |
-| FD003　開発も営業も私一人 | [solo-man.webp](../assets/events/work/solo-man.webp) ・ [solo-woman.webp](../assets/events/work/solo-woman.webp) |
+| FD003　開発も営業も私一人 | [office-man.webp](../assets/events/work/office-man.webp) ・ [office-woman.webp](../assets/events/work/office-woman.webp) |
 | FD003　二人で創業、営業はどっち？ | [duo-man.webp](../assets/events/work/duo-man.webp) ・ [duo-woman.webp](../assets/events/work/duo-woman.webp) |
 | FD003　父が一千万円の出資を申し出た | [family.webp](../assets/events/work/family.webp) |
 | 父からの出資成立 | [seedfamily.webp](../assets/events/work/seedfamily.webp) |
@@ -121,7 +121,7 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | GR003　3億円で採用を増やす？ | [expansion.webp](../assets/events/work/expansion.webp) |
 | シリーズA成立 | [series_a-man.webp](../assets/events/work/series_a-man.webp) ・ [series_a-woman.webp](../assets/events/work/series_a-woman.webp) |
 | GX001　全国展開で何人雇う？ | [GX001.webp](../assets/events/work/GX001.webp) |
-| シリーズB成立 | [series_b-man.webp](../assets/events/work/series_b-man.webp) ・ [series_b-woman.webp](../assets/events/work/series_b-woman.webp) |
+| シリーズB成立 | [holders-man.webp](../assets/events/work/holders-man.webp) ・ [holders-woman.webp](../assets/events/work/holders-woman.webp) |
 | GX002　シリーズCの条件は海外売上 | [GX002.webp](../assets/events/work/GX002.webp) |
 | シリーズC成立 | [series_c-man.webp](../assets/events/work/series_c-man.webp) ・ [series_c-woman.webp](../assets/events/work/series_c-woman.webp) |
 | 前回より低い評価額で調達 | [down.webp](../assets/events/work/down.webp) |
@@ -150,7 +150,7 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | HT005　振込日に発覚、投資担当が退職 | [HT005.webp](../assets/events/work/HT005.webp) |
 | HT006　会社を売ったら、私にいくら？ | [HT006.webp](../assets/events/work/HT006.webp) |
 | HT014　銀行が社長の個人保証を要求 | [HT014.webp](../assets/events/work/HT014.webp) |
-| HT007　主力メンバーが一斉に退職届 | [HT007.webp](../assets/events/work/HT007.webp) |
+| HT007　主力メンバーが一斉に退職届 | [walkout-man.webp](../assets/events/work/walkout-man.webp) ・ [walkout-woman.webp](../assets/events/work/walkout-woman.webp) |
 | PS008　初の人事評価に全員が異議 | [PS008.webp](../assets/events/work/PS008.webp) |
 | PS009　初期社員二人が同じ競合と面談 | [PS009.webp](../assets/events/work/PS009.webp) |
 | HT015　社員「約束の株はまだ？」 | [HT015.webp](../assets/events/work/HT015.webp) |
@@ -507,3 +507,16 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 - 247　[fridaylab](../assets/events/work/fridaylab.webp)　GR002　金曜の開発を続ける？
 - 248　[quote](../assets/events/work/quote.webp)　GR001　実演はできた。見積書がない
 - 249　[support-call](../assets/events/work/support-call.webp)　休日当番からの戦力外通告
+
+### 学生編に合わせた創業後の差し替え（1050 × 490 WebP）
+
+- 250　[office-man](../assets/events/work/office-man.webp)　開発も営業も私一人
+- 251　[office-woman](../assets/events/work/office-woman.webp)　開発も営業も私一人
+- 252　[holders-man](../assets/events/work/holders-man.webp)　シリーズB調達成立後
+- 253　[holders-woman](../assets/events/work/holders-woman.webp)　シリーズB調達成立後
+- 254　[copier-desk-man](../assets/events/work/copier-desk-man.webp)　CO003-C01 で社員が増え、10人以上になった結果
+- 255　[copier-desk-woman](../assets/events/work/copier-desk-woman.webp)　CO003-C01 で社員が増え、10人以上になった結果
+- 256　[walkout-man](../assets/events/work/walkout-man.webp)　HT007 一斉退職
+- 257　[walkout-woman](../assets/events/work/walkout-woman.webp)　HT007 一斉退職
+- 258　[ceremony-man](../assets/events/work/ceremony-man.webp)　上場成立と上場の汎用結末。個別の回想画を優先
+- 259　[ceremony-woman](../assets/events/work/ceremony-woman.webp)　上場成立と上場の汎用結末。個別の回想画を優先

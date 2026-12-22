@@ -120,7 +120,7 @@ function measure() {
       }
       for (const reason of Object.keys(LIFE_ENDINGS)) {
         const file = endingArtwork('', reason, avatar);
-        assert.equal(file, `assets/events/work/z${reason}-${avatar}.webp`);
+        assert.equal(file, reason === 'ipo' ? workArtwork('ceremony', avatar) : `assets/events/work/z${reason}-${avatar}.webp`);
         assert.ok(assetExists(file),file);
       }
       for (const proceeds of [0, 80, 1000]) {
@@ -132,14 +132,14 @@ function measure() {
       }
       for (const round of ['seed','series_a','series_b','series_c','down']) {
         const art = shot({round,raised:10000});
-        assert.equal(art, 'assets/events/work/'+round+(round==='down'?'':'-'+avatar)+'.webp');
+        assert.equal(art, round === 'series_b' ? workArtwork('holders', avatar) : 'assets/events/work/'+round+(round==='down'?'':'-'+avatar)+'.webp');
         assert.ok(assetExists(art),art);
         assert.equal(shot({round,raised:0}), 'question');
       }
       for (const id of ['CB001','PS008','PS009',...Object.keys(HARD_THINGS_DATA.events)]) {
         const event = phase2EventById(id);
         const art = eventArtwork(id, event.art, avatar, event.title);
-        assert.equal(art, 'assets/events/work/'+id+'.webp');
+        assert.equal(art, id === 'HT007' ? workArtwork('walkout', avatar) : 'assets/events/work/'+id+'.webp');
         assert.equal(decisionArtwork({entry:{eventId:id}, art}, avatar), art);
       }
       for (const id of ['RP002','FS020','FS024','PL009','IP001','EX001']) {
@@ -148,9 +148,18 @@ function measure() {
         assert.equal(decisionArtwork({entry:{eventId:id}, art}, avatar), art);
       }
       for (const name of Object.values(laterScenes)) assert.ok(assetExists(workArtwork(name, avatar)),name);
+      assert.equal(eventArtwork('FD003', null, avatar, '開発も営業も私一人'), workArtwork('office', avatar));
+      const hiring = (before, after, choiceId='CO003-C01') => decisionArtwork({
+        entry:{choiceId,company:{employeesBefore:before,employees:after}},art:'question'
+      },avatar);
+      assert.equal(hiring(2,10),workArtwork('copier-desk',avatar));
+      assert.equal(endingArtwork('最後まで離れなかった一社','closure',avatar),'assets/events/work/copier.webp');
+      assert.equal(hiring(2,9),'question');
+      assert.equal(hiring(10,10),'question');
+      assert.equal(hiring(2,10,'CO003-C02'),'question');
       assert.equal(shot({round:'family',raised:1000}), 'assets/events/work/seedfamily.webp');
-      assert.equal(shot({round:'ipo',employees:3}), `assets/events/work/zipo-${avatar}.webp`);
-      assert.equal(shot({round:'ipo',employees:4}), workArtwork('zteam-ipo',avatar));
+      assert.equal(shot({round:'ipo',employees:3}), workArtwork('ceremony',avatar));
+      assert.equal(shot({round:'ipo',employees:4}), workArtwork('ceremony',avatar));
       assert.equal(decisionArtwork({entry:{formation:{}}}, avatar), workArtwork('incorporated',avatar));
       assert.equal(decisionArtwork({art:'rejected'}, avatar), 'rejected');
       for (const title of ['上場祝いは二次会から','同窓会は経費で']) {

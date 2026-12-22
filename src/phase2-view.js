@@ -217,12 +217,16 @@ function decisionArtwork({entry, art}, avatar) {
   if (entry?.formation) return workArtwork('incorporated', avatar);
   if (c?.round === 'family' && c.raised > 0) return workArtwork('seedfamily');
   if (c?.round === 'ipo') {
-    return outcomeArtwork(c.employees >= 4 ? 'team-ipo' : 'ipo', avatar);
+    return outcomeArtwork('ipo', avatar);
   }
   if (c?.sale) return outcomeArtwork('sale', avatar, c.sale);
   if (c?.closing || c?.departure) return outcomeArtwork(companyEndingReason(entry), avatar);
   if (c?.raised > 0) {
-    if (['seed','series_a','series_b','series_c','down'].includes(c.round)) return workArtwork(c.round, avatar);
+    if (c.round === 'series_b') return workArtwork('holders', avatar);
+    if (['seed','series_a','series_c','down'].includes(c.round)) return workArtwork(c.round, avatar);
+  }
+  if (entry?.choiceId === 'CO003-C01' && c?.employees >= 10 && c.employees > c.employeesBefore) {
+    return workArtwork('copier-desk', avatar);
   }
   return art;
 }

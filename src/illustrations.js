@@ -26,6 +26,7 @@ function studentArtwork(s, event) {
 }
 
 const workplacePortraits = new Set([
+  'office','holders','copier-desk','walkout','ceremony',
   'spinner','zage','zbankruptcy','zbootstrapped','zclosure','zdeparture','zipo','zoust','zreunion','zsale','zshort-sale','zteam-ipo','zvoluntary',
   'LG003','LG004','SU009','large','startup','incorporated','solo','duo','dad-contract','small-change',
   'seed','series_a','series_b','series_c','timezone',
@@ -104,7 +105,7 @@ const workplacePrompts = {
   '退職日にアプリの相談が来た':'fax',
   '父が一千万円の出資を申し出た':'family',
   '友人「客を三社紹介するよ」':'friends',
-  '開発も営業も私一人':'solo',
+  '開発も営業も私一人':'office',
   '二人で創業、営業はどっち？':'duo',
   '二社目の最初の売上':'second',
   '実演はできた。見積書がない':'quote',
@@ -116,6 +117,7 @@ function workArtwork(name, avatar) {
 }
 
 const laterScenes = {
+  'HT007':'walkout',
   'LY005':'RP009',
   'EX002':'locked',
   'IP003':'RP003',
@@ -253,5 +255,5 @@ function endingArtwork(title, reason, avatar, sale) {
 
 function outcomeArtwork(reason, avatar, sale) {
   const name = reason === 'sale' ? salePicture(sale) : reason;
-  return workArtwork('z'+name, avatar);
+  return workArtwork(name === 'ipo' ? 'ceremony' : 'z'+name, avatar);
 }
