@@ -139,11 +139,18 @@ function measure() {
         assert.ok(assetExists(art),art);
         assert.equal(shot({round,raised:0}), 'question');
       }
-      for (const id of ['HT007','RP002']) {
-        const art = phase2EventById(id).art;
-        checkComic(eventArtwork(id, art, avatar), id);
-        checkComic(decisionArtwork({entry:{eventId:id}, art:eventArtwork(id, art, avatar)}, avatar), id);
+      for (const id of ['CB001','PS008','PS009',...Object.keys(HARD_THINGS_DATA.events)]) {
+        const event = phase2EventById(id);
+        const art = eventArtwork(id, event.art, avatar, event.title);
+        assert.equal(art, 'assets/events/work/'+id+'.webp');
+        assert.equal(decisionArtwork({entry:{eventId:id}, art}, avatar), art);
       }
+      // A later reunion and unrelated events using the same old pictures keep their own art.
+      const reunion = eventArtwork('RP002', null, avatar);
+      checkComic(reunion, 'RP002');
+      checkComic(decisionArtwork({entry:{eventId:'RP002'}, art:reunion}, avatar), 'RP002');
+      assert.equal(eventArtwork('FS020', null, avatar), storyArtwork('HT012'));
+      assert.equal(eventArtwork('FS024', null, avatar), storyArtwork('HT016'));
       assert.equal(shot({round:'family',raised:1000}), 'assets/events/work/seedfamily.webp');
       assert.equal(shot({round:'ipo',employees:3}), `assets/endings/comic/ipo-${avatar}.png`);
       checkComic(shot({round:'ipo',employees:4}), 'team-ipo');
