@@ -1,16 +1,12 @@
 // Artwork is chosen only from the visible prompt and the recorded outcome.
 // Looking up a picture must never advance a random draw or change a decision.
-function comicArtwork(name, avatar, folder='events') {
-  return `assets/${folder}/comic/${name}-${avatar}.png`;
-}
-
 const campusPictures = {
   ST002: {savings:'festival','family-home':'cards','work-contact':'intro'},
   ST005: {'family-home':'badge','work-contact':'shift-wage'},
   ST007: {savings:'lecture','work-contact':'alumna'},
 };
 
-// Keep the campus set separate. Later callbacks still use the original artwork.
+// The campus set has distinct scenes for each starting background.
 function studentArtwork(s, event) {
   const id = event.event_id;
   const avatar = avatarId(s);
@@ -29,66 +25,34 @@ function studentArtwork(s, event) {
   return `assets/events/student/${subject}.webp`;
 }
 
-// Reused slots (particularly FD003 and GR003) have several distinct prompts.
-// Resolve the specific situation before the more general event ID.
-const promptPictures = {
-  '人を雇って新規開拓する？':'rookies',
-  'そろそろ営業を一人雇う？':'BR002',
-  '更新の話が系列各社に広がる':'expansion',
-  '更新のたびに代理店手数料':'OP001',
-  '大手の条件は専任担当':'dedicated',
-  '支店同士で値下げ合戦':'branches',
-  '友人の次は誰を雇う？':'BR002',
-  '金曜に限って商談の誘い':'LF002',
-  '金曜の開発を続ける？':'BR003',
-  '次の講師は誰にする？':'lecture',
-  '友人との新作、次も作る？':'partners-start',
-  '一人でどこまで受注する？':'solo',
-  '月末に問い合わせが殺到':'hotline',
-  '月末の問い合わせに人手不足':'hotline',
-  '取引先がうちの製品を改名':'rebrand',
-  '大手が機能の独占を希望':'CO007',
-  '日曜の朝六時に父から催促':'dad-call',
-  '取引先が実家に電話':'dad-call',
-  '友人から二度目の紹介料？':'split',
-  '見積もりの確認、全部自分宛て':'solo',
-};
-
-const portraitEvents = new Set(`
-  RP002 PF001 FS014 EX001 GR004 OP001 OP002 OP006 OP007
-  LG003 BR001 BR003 CO001 PL002 LF002 LC104
-  family solo partners-start paid ST007
-`.trim().split(/\s+/));
-
-const storyEvents = new Set(`
-  PS001 PS002 PS004 PS005 PS006 PS007 PS010 PS011 PS012 PS013 PS014 PS015 PS016
-  PS017 PS018 PS019 PS020 PS021 PS022 PS023 PS024 PS025 PS028 PS032
-  PL009 SA017 PL010 PL004 PL011 PL008
-  FS015 FS016 FS019 FS022 FS030 FS028 GB001 GB003 FS006 FS027 LY013 FS001 FS007 FS008
-  CO004 CO005 CO006 CO007 CO008 MA001 GR001 OP008 OP003 BR002 CB003 OR001
-`.trim().split(/\s+/));
-
-const sharedSubjects = {
-  CB004:'expansion', CB005:'introductions', GB002:'GB001', GB004:'expansion', GB005:'FS008',
-  FS004:'book', FS010:'MA001', FS020:'HT012', FS024:'HT016',
-  FS029:'receipt', FS026:'LY013', FA002:'introductions', FA003:'ledger', SA022:'flowers',
-  SA011:'PS011', SA012:'PS018', SA016:'receipt', SA019:'partners', SA020:'OR001',
-  LY001:'ST007', LY002:'lecture', LY003:'dinner', LY004:'receipt', LY006:'paid',
-  LY009:'partners-start', LY010:'parents', LY011:'partners', LY012:'lecture', LY014:'trip', LY015:'FS001',
-  EX003:'EX001', OP009:'OP002', PF101:'OP001', NW002:'OP001', NW001:'introductions',
-  TE002:'rebrand', TE001:'PS001', SU012:'HT012',
-  PL003:'receipt', RE001:'notary', PS029:'PL010', PS031:'LC104',
-};
-
-function storyArtwork(subject) {
-  return `assets/events/stories/${subject}.png`;
-}
-
-// Match actual job events, not other stories that reuse the older comic artwork.
-const workplacePortraits = new Set(['LG003','LG004','SU009','large','startup','incorporated','solo','duo','dad-contract','small-change',
+const workplacePortraits = new Set([
+  'zage','zbankruptcy','zbootstrapped','zclosure','zdeparture','zipo','zoust','zreunion','zsale','zshort-sale','zteam-ipo','zvoluntary',
+  'LG003','LG004','SU009','large','startup','incorporated','solo','duo','dad-contract','small-change',
   'seed','series_a','series_b','series_c','timezone',
 ]);
 const workplaceScenes = new Set([
+  'BR001','BR002','BR003','BV001','BV002','BV003','CB003','CB004',
+  'CB005','CO001','CO002','CO003','CO004','CO005','CO006','CO007',
+  'CO008','EX001','EX003','EX004','FA001','FA002','FA003','FD003',
+  'FD005','FS001','FS002','FS003','FS004','FS005','FS006','FS007',
+  'FS008','FS009','FS010','FS011','FS012','FS013','FS014','FS015',
+  'FS016','FS019','FS020','FS021','FS022','FS023','FS024','FS025',
+  'FS026','FS027','FS028','FS029','FS030','GB001','GB002','GB003',
+  'GB004','GB005','GB006','GR001','GR002','GR003','GR004','IP001',
+  'IP002','LC104','LF002','LP001','LP002','LY001','LY002','LY003',
+  'LY004','LY006','LY007','LY008','LY009','LY010','LY011','LY012',
+  'LY013','LY014','LY015','MA001','NW001','NW002','OP001','OP002',
+  'OP003','OP004','OP005','OP006','OP007','OP008','OR001','OR002',
+  'PF001','PL001','PL002','PL003','PL004','PL005','PL006','PL007',
+  'PL008','PL009','PL010','PL011','PL012','PS001','PS002','PS003',
+  'PS004','PS005','PS006','PS007','PS010','PS011','PS012','PS013',
+  'PS014','PS015','PS016','PS017','PS018','PS019','PS020','PS021',
+  'PS022','PS024','PS025','PS027','PS028','PS029','PS030','PS031',
+  'PS032','RC001','RE001','RK001','RK002','RK003','RP001','RP002',
+  'RP003','RP004','RP005','RP006','RP007','RP008','RP009','RP010',
+  'RP011','RP012','SA001','SA002','SA003','SA004','SA005','SA010',
+  'SA011','SA013','SA014','SA016','SA017','SA018','SA019','SA020',
+  'SA021','SA022','SA024','SA025','SA026','TE001','TE002','TE003',
   'LG001','LG002','LG005','LG006','LG007','LG008','WV001','WV002','WV003',
   'SU001','SU002','SU003','SU004','SU005','SU006','SU007','SU008','SU010','SU011','SU012',
   'WK003','WK004','WK006',
@@ -100,6 +64,25 @@ const workplaceScenes = new Set([
 
 // The same event ID can refer to different offers depending on earlier decisions.
 const workplacePrompts = {
+  '取引先がうちの製品を改名':'TE002',
+  '見積もりの確認、全部自分宛て':'solo',
+  '友人から二度目の紹介料？':'split',
+  '取引先が実家に電話':'dad-call',
+  '日曜の朝六時に父から催促':'dad-call',
+  '大手が機能の独占を希望':'GR004',
+  '月末の問い合わせに人手不足':'BV002',
+  '月末に問い合わせが殺到':'auto-support',
+  '一人でどこまで受注する？':'solo',
+  '友人との新作、次も作る？':'duo',
+  '次の講師は誰にする？':'FS001',
+  '金曜の開発を続ける？':'BR003',
+  '金曜に限って商談の誘い':'LF002',
+  '友人の次は誰を雇う？':'BR002',
+  '支店同士で値下げ合戦':'BV003',
+  '更新のたびに代理店手数料':'OP001',
+  '更新の話が系列各社に広がる':'CB004',
+  'そろそろ営業を一人雇う？':'BR002',
+  '人を雇って新規開拓する？':'CO003',
   '海外拠点の朝礼は深夜2時':'timezone',
   '新人研修は誰の仕事？':'training',
   '競合のチームが転職希望':'lateral',
@@ -130,17 +113,53 @@ function workArtwork(name, avatar) {
   return `assets/events/work/${name}${suffix}.webp`;
 }
 
+const laterScenes = {
+  'LY005':'RP009',
+  'EX002':'locked',
+  'IP003':'RP003',
+  'OP009':'LF002',
+  'SA012':'PS018',
+  'SA015':'HT007',
+  'SA023':'SA019',
+  'CB002':'HT013',
+  'NW003':'HT015',
+  'LC101':'SA008',
+  'LC102':'RK003',
+  'LC103':'LC104',
+  'LC105':'zdeparture',
+  'LC106':'LY015',
+  'PF101':'OP001',
+  'PF102':'GB002',
+  'PF103':'SA006',
+  'PF104':'SA007',
+  'FD001':'RE001',
+  'FD002':'notary',
+  'FD004':'GB002',
+  'GR005':'GR001',
+  'LP003':'OP006',
+  'LP004':'SA006',
+  'LP005':'vacation',
+  'LP006':'SA019',
+  'LP007':'SA007',
+  'LP008':'RE001',
+  'LP009':'GB002',
+  'LP010':'debit',
+  'LP011':'RP005',
+  'LP012':'RP012',
+  'LF001':'PL010',
+  'PS023':'IP001',
+  'PS026':'IP001',
+  'RT001':'zvoluntary',
+  'AD001':'LY007',
+  'AD002':'SA008',
+  'WK005':'WK004'
+};
+
 function eventArtwork(id, art, avatar, title) {
-  const subject = workplacePrompts[title] ?? id;
-  if (workplacePrompts[title] || workplacePortraits.has(id) || workplaceScenes.has(id)) {
-    return workArtwork(subject, avatar);
-  }
-  if (id === 'LY005') return 'assets/events/RP009.png';
-  if (id === 'SA017' && avatar === 'woman') return 'assets/events/RP010.png';
-  const name = promptPictures[title] ?? sharedSubjects[id] ?? id;
-  if (portraitEvents.has(name)) return comicArtwork(name, avatar);
-  if (name === 'dad-call' || name === 'split') return comicArtwork(name, avatar, 'endings');
-  if (storyEvents.has(name) || name !== id) return storyArtwork(name);
+  // Some event IDs have different prompts depending on earlier decisions.
+  const subject = workplacePrompts[title] ?? laterScenes[id];
+  if (subject) return workArtwork(subject, avatar);
+  if (workplacePortraits.has(id) || workplaceScenes.has(id)) return workArtwork(id, avatar);
   return art ?? `assets/events/${id}.png`;
 }
 
@@ -194,24 +213,42 @@ const classicCallbacks = {
   RP003:['父の講演料は別会計'], RP001:['元相棒の査定額'], RP010:['次の社長の公約'],
   PL006:['社長の帰宅時間'], PL010:['自宅から会社を追い出した'], PL009:['元主将との朝練、再開'],
   LF002:['土曜の電話は釣りの誘い','休日当番からの戦力外通告'], SU008:['前職の株で手に入れた休日'],
-  'first-person/ST009':['世界を変える予定だった'],
+  ST009:['世界を変える予定だった'],
 };
 
+const epilogueSubjects = {
+  'reunion':'zreunion',
+  'bootstrapped':'zbootstrapped',
+  'wedding':'RP006',
+  'trip':'LY014',
+  'introductions':'CB005',
+  'OP003':'RP007',
+  'PS032':'PL002',
+  'PS017':'LY013',
+  'LC104':'dinner',
+  'BR003':'monday',
+  'PF001':'bug',
+  'paid':'GB002',
+  'partners-start':'partners',
+  'EX001':'MA001',
+  'SU008':'vacation',
+  'ST009':'grad'
+};
 const epilogueFrames = new Map();
-for (const [subjects, picture] of [
-  [endingPictures, (name, avatar) => comicArtwork(name, avatar, 'endings')],
-  [endingStories, storyArtwork],
-  [endingCallbacks, comicArtwork],
-  [classicEndings, name => 'assets/endings/' + name + '.png'],
-  [classicCallbacks, name => 'assets/events/' + name + '.png'],
-]) {
+for (const subjects of [endingPictures, endingStories, endingCallbacks, classicEndings, classicCallbacks]) {
   for (const [name, titles] of Object.entries(subjects)) {
-    for (const title of titles) epilogueFrames.set(title, avatar => picture(name, avatar));
+    const subject = epilogueSubjects[name] ?? name;
+    for (const title of titles) epilogueFrames.set(title, avatar => workArtwork(subject, avatar));
   }
 }
 
 function endingArtwork(title, reason, avatar, sale) {
   const frame = epilogueFrames.get(title);
   if (frame) return frame(avatar);
-  return comicArtwork(reason === 'sale' ? salePicture(sale) : reason, avatar, 'endings');
+  return outcomeArtwork(reason, avatar, sale);
+}
+
+function outcomeArtwork(reason, avatar, sale) {
+  const name = reason === 'sale' ? salePicture(sale) : reason;
+  return workArtwork('z'+name, avatar);
 }

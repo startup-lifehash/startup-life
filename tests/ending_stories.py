@@ -75,7 +75,7 @@ def check(page, width):
         const panel = document.createElement('div');
         panel.innerHTML = retirementView(s);
         const card = JSON.parse(panel.querySelector('[data-share-image]').dataset.shareImage);
-        if (card.artwork !== `assets/endings/comic/reunion-${avatar}.png` || card.hero ||
+        if (card.artwork !== `assets/events/work/zreunion-${avatar}.webp` || card.hero ||
             panel.querySelector('.ending-scene img').dataset.art !== card.artwork ||
             panel.querySelector('.founder-portrait')) throw Error('reunion: ' + avatar);
       }
@@ -122,14 +122,14 @@ def check(page, width):
             }''')
         else:
             expect(portrait).to_have_count(0)
-            assert '/comic/' in card['artwork'] or '/stories/' in card['artwork']
-            page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth === 480")
+            assert card['artwork'].startswith('assets/events/work/')
+            page.wait_for_function("document.querySelector('.ending-scene img').naturalWidth >= 600")
         shared = page.locator('[data-share-result]').get_attribute('data-share-result')
         summary = page.locator('.ending-title').inner_text() + page.locator('.ending-line').inner_text()
         assert all(word not in summary + shared + card['label'] for word in ['成功', '失敗', '調達総額'])
         if event == 'EX001':
             avatar = page.evaluate("avatarId(state)")
-            assert card['artwork'] == f'assets/endings/comic/bootstrapped-{avatar}.png'
+            assert card['artwork'] == f'assets/events/work/zbootstrapped-{avatar}.webp'
             expect(page.locator('.ending-title')).to_have_text('ひとり株主、最後の一票')
             assert card['title'] == 'ひとり株主、最後の一票' and card['title'] in shared
             assert '満場一致' in card['line'] and '3億円' in card['line']

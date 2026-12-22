@@ -38,14 +38,15 @@ function measure() {
     }
     for (const avatar of ['man','woman']) {
       const shot = company => decisionArtwork({entry:{company}, art:'question'}, avatar);
-      const checkComic = (file, name) => {
-        assert.equal(file, `assets/events/comic/${name}-${avatar}.png`);
-        assert.ok(assetExists(file),file);
-        assert.doesNotMatch(phase2Scene(file, {avatar}), /founder-portrait/);
-      };
+      for (const {id, title, art} of [CHARACTER_EVENTS.investor, ...SEED_MEETINGS]) {
+        const file = eventArtwork(id, art, avatar, title);
+        assert.equal(file, workArtwork(id, avatar));
+        assert.ok(assetExists(file), file);
+      }
       for (const id of ids) {
         const event = phase2EventById(id);
         const file = eventArtwork(id, event.art, avatar, event.title);
+        assert.match(file, /^assets\/events\/work\/.+\.webp$/, id);
         assert.ok(assetExists(file), id + ' ' + file);
       }
       for (const id of ['LG001','LG002','LG003','LG004','SU001','SU002','SU003','SU004','SU009','SU010']) {
@@ -54,11 +55,6 @@ function measure() {
         assert.equal(art, 'assets/events/work/' + id + suffix + '.webp');
         assert.equal(decisionArtwork({entry:{eventId:id},art},avatar), art);
         assert.doesNotMatch(phase2Scene(art, {avatar}), /founder-portrait/);
-      }
-      for (const title of Object.keys(promptPictures)) {
-        const file = eventArtwork('FD003', null, avatar, title);
-        assert.ok(assetExists(file), title + ' ' + file);
-        assert.equal(decisionArtwork({entry:{eventId:'FD003'},art:file}, avatar), file);
       }
       for (const [background, subjects] of Object.entries({
         'family-home':[`cards-${avatar}`,`badge-${avatar}`,`father-${avatar}`],
@@ -93,7 +89,7 @@ function measure() {
         s.history.push({outcome:'ST006-C02-O01'});
         assert.equal(sceneArt('ST009'), `assets/events/student/ST009-${avatar}.webp`);
       }
-      assert.equal(eventArtwork('LY001', null, avatar), comicArtwork('ST007', avatar));
+      assert.equal(eventArtwork('LY001', null, avatar), workArtwork('LY001'));
       assert.equal(eventArtwork('WK006', null, avatar, '退職日にアプリの相談が来た'), 'assets/events/work/fax.webp');
       // A shared event ID must not reveal hires or other outcomes in advance.
       for (const [id,title,filename] of [
@@ -119,17 +115,18 @@ function measure() {
       }
       for (const title of epilogueFrames.keys()) {
         const file = endingArtwork(title, 'age', avatar);
+        assert.match(file, /^assets\/events\/work\/.+\.webp$/, title);
         assert.ok(assetExists(file), title + ' ' + file);
       }
       for (const reason of Object.keys(LIFE_ENDINGS)) {
         const file = endingArtwork('', reason, avatar);
-        assert.equal(file, `assets/endings/comic/${reason}-${avatar}.png`);
+        assert.equal(file, `assets/events/work/z${reason}-${avatar}.webp`);
         assert.ok(assetExists(file),file);
       }
       for (const proceeds of [0, 80, 1000]) {
         const sale = {proceeds, equityValue:1000};
         const file = shot({sale});
-        assert.equal(file, `assets/endings/comic/${proceeds < 100 ? 'short-sale' : 'sale'}-${avatar}.png`);
+        assert.equal(file, `assets/events/work/z${proceeds < 100 ? 'short-sale' : 'sale'}-${avatar}.webp`);
         assert.equal(endingArtwork('', 'sale', avatar, sale), file);
         assert.ok(assetExists(file),file);
       }
@@ -145,20 +142,20 @@ function measure() {
         assert.equal(art, 'assets/events/work/'+id+'.webp');
         assert.equal(decisionArtwork({entry:{eventId:id}, art}, avatar), art);
       }
-      // A later reunion and unrelated events using the same old pictures keep their own art.
-      const reunion = eventArtwork('RP002', null, avatar);
-      checkComic(reunion, 'RP002');
-      checkComic(decisionArtwork({entry:{eventId:'RP002'}, art:reunion}, avatar), 'RP002');
-      assert.equal(eventArtwork('FS020', null, avatar), storyArtwork('HT012'));
-      assert.equal(eventArtwork('FS024', null, avatar), storyArtwork('HT016'));
+      for (const id of ['RP002','FS020','FS024','PL009','IP001','EX001']) {
+        const art = eventArtwork(id, null, avatar);
+        assert.equal(art, workArtwork(id));
+        assert.equal(decisionArtwork({entry:{eventId:id}, art}, avatar), art);
+      }
+      for (const name of Object.values(laterScenes)) assert.ok(assetExists(workArtwork(name, avatar)),name);
       assert.equal(shot({round:'family',raised:1000}), 'assets/events/work/seedfamily.webp');
-      assert.equal(shot({round:'ipo',employees:3}), `assets/endings/comic/ipo-${avatar}.png`);
-      checkComic(shot({round:'ipo',employees:4}), 'team-ipo');
+      assert.equal(shot({round:'ipo',employees:3}), `assets/events/work/zipo-${avatar}.webp`);
+      assert.equal(shot({round:'ipo',employees:4}), workArtwork('zteam-ipo',avatar));
       assert.equal(decisionArtwork({entry:{formation:{}}}, avatar), workArtwork('incorporated',avatar));
       assert.equal(decisionArtwork({art:'rejected'}, avatar), 'rejected');
       for (const title of ['上場祝いは二次会から','同窓会は経費で']) {
         const file = endingArtwork(title, 'age', avatar);
-        assert.equal(file, `assets/endings/comic/reunion-${avatar}.png`);
+        assert.equal(file, `assets/events/work/zreunion-${avatar}.webp`);
         assert.ok(assetExists(file),file);
       }
       assert.match(phase2Scene('assets/events/RP003.png', {avatar}), /founder-portrait/);
@@ -170,8 +167,7 @@ function measure() {
       '最後まで残った約束':'promise', '昔の私に稟議を却下された':'rules', '市場が小さすぎたおかげ':'rival',
     })) {
       const file = endingArtwork(title, 'age', 'woman');
-      const paired = ['first-payment','guarantee','forwarded','bootstrapped'].includes(name);
-      assert.equal(file, 'assets/endings/' + (paired ? 'comic/' + name + '-woman' : name) + '.png', title);
+      assert.equal(file, workArtwork(name==='bootstrapped'?'zbootstrapped':name,'woman'), title);
       assert.ok(assetExists(file),file);
     }
     for (const background of ['savings', 'family-home', 'work-contact']) {
