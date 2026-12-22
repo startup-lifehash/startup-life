@@ -216,10 +216,10 @@ function decisionArtwork({entry, art}, avatar) {
   if (entry?.formation) return workArtwork('incorporated', avatar);
   if (c?.round === 'family' && c.raised > 0) return workArtwork('seedfamily');
   if (c?.round === 'ipo') {
-    return c.employees >= 4 ? comicArtwork('team-ipo', avatar) : comicArtwork('ipo', avatar, 'endings');
+    return outcomeArtwork(c.employees >= 4 ? 'team-ipo' : 'ipo', avatar);
   }
-  if (c?.sale) return comicArtwork(salePicture(c.sale), avatar, 'endings');
-  if (c?.closing || c?.departure) return comicArtwork(companyEndingReason(entry), avatar, 'endings');
+  if (c?.sale) return outcomeArtwork('sale', avatar, c.sale);
+  if (c?.closing || c?.departure) return outcomeArtwork(companyEndingReason(entry), avatar);
   if (c?.raised > 0) {
     if (['seed','series_a','series_b','series_c','down'].includes(c.round)) return workArtwork(c.round, avatar);
   }
@@ -255,7 +255,7 @@ function retirementView(s) {
   const sale = reason === 'sale' ? entry?.company?.sale : null;
   const personalAssets = phase2Round(s.stats.cash - (s.stats.debt ?? 0));
   const artwork = endingArtwork(title, reason, avatarId(s), sale);
-  const hero = artwork.includes('/comic/') || artwork.includes('/stories/') ? null : founderLook(s);
+  const hero = artwork.endsWith('.webp') || artwork.includes('/comic/') || artwork.includes('/stories/') ? null : founderLook(s);
   // One company outcome and the team size. Personal net worth already includes the sale.
   const companyRows = [];
   if (sale) companyRows.push(['株式売却額', phase2LargeMoney(sale.equityValue)]);
@@ -397,7 +397,7 @@ function drawShareCard(card, image, sprite) {
   text('起業家人生', 52, 64, 38, '#ffcb69');
   text(card.label===card.age+'歳の決算' ? card.label : card.age+'歳・'+card.label, 52, 111, 26, '#f4d5b9');
   if (image?.naturalWidth) {
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = card.artwork.endsWith('.webp');
     ctx.drawImage(image, 52, 139, 796, 372);
   } else {
     ctx.fillStyle = '#494264';

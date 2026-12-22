@@ -3,7 +3,7 @@
 学生編のイベントは横幅915〜1290px、縦横比15:7のWebP。就職から創業直後は横幅900〜1290pxのWebP。ST010直後は学生編の絵を引き継ぐ。主な表示箇所を掲載。ファイル名から画像を開ける。シリーズA・B、上場の鐘などの連作は[夕暮れのドット絵](dusk-art.md)を参照。
 
 - 背景によって出来事が変わる場面は、同じIDでも本文に合わせて絵を変える。通常の選択ではタップ後も同じ絵を使う。
-- 資金調達、売却、廃業などの成立後に結果の絵を出す。売却は本人の取り分がゼロか売値の1割未満なら、買い手に会社が渡る場面を使う。
+- 資金調達、売却、廃業などの成立後に結果の絵を出す。売却は本人の取り分がゼロか売値の1割未満なら、売却代金が投資家へ運ばれる場面を使う。
 - 結末は見出しに対応する絵を優先し、専用の場面がない場合は8種類の終了理由に合わせる。共有画像にも同じ絵を使う。
 - 猫の出番は退職から再会までの連作、社長の椅子を引き継ぐオチなど。深刻な場面で笑いを足すためには使わない。
 
@@ -163,128 +163,325 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | HT017　自動化の裏で毎朝三人が手作業 | [HT017.webp](../assets/events/work/HT017.webp) |
 | HT018　主力機能が公式版で無料に | [HT018.webp](../assets/events/work/HT018.webp) |
 
-## 主人公が登場する場面
+## 暮らしから人生の決算まで
 
-| 主な場面 | 画像 |
-| --- | --- |
-| BR001　寝ている間に売れていた | [BR001-man.png](../assets/events/comic/BR001-man.png) ・ [BR001-woman.png](../assets/events/comic/BR001-woman.png) |
-| BR003　金曜を休みにしてみる？ | [BR003-man.png](../assets/events/comic/BR003-man.png) ・ [BR003-woman.png](../assets/events/comic/BR003-woman.png) |
-| CO001　次は、どこにお金を使う？ | [CO001-man.png](../assets/events/comic/CO001-man.png) ・ [CO001-woman.png](../assets/events/comic/CO001-woman.png) |
-| EX001　同業から買収提案が来た | [EX001-man.png](../assets/events/comic/EX001-man.png) ・ [EX001-woman.png](../assets/events/comic/EX001-woman.png) |
-| FS014　法人カード、限度額です | [FS014-man.png](../assets/events/comic/FS014-man.png) ・ [FS014-woman.png](../assets/events/comic/FS014-woman.png) |
-| GR004　大口客が専用機能を求めてきた | [GR004-man.png](../assets/events/comic/GR004-man.png) ・ [GR004-woman.png](../assets/events/comic/GR004-woman.png) |
-| LC104　飲み会の日程、私だけ全滅 | [LC104-man.png](../assets/events/comic/LC104-man.png) ・ [LC104-woman.png](../assets/events/comic/LC104-woman.png) |
-| LF002　休日も電話が鳴る | [LF002-man.png](../assets/events/comic/LF002-man.png) ・ [LF002-woman.png](../assets/events/comic/LF002-woman.png) |
-| OP001　今年も「今回限り」の値引き？ | [OP001-man.png](../assets/events/comic/OP001-man.png) ・ [OP001-woman.png](../assets/events/comic/OP001-woman.png) |
-| OP002　契約書に勝手に24時間対応 | [OP002-man.png](../assets/events/comic/OP002-man.png) ・ [OP002-woman.png](../assets/events/comic/OP002-woman.png) |
-| OP006　新機能の要望は「元に戻して」 | [OP006-man.png](../assets/events/comic/OP006-man.png) ・ [OP006-woman.png](../assets/events/comic/OP006-woman.png) |
-| OP007　納品前に無料で使いたい | [OP007-man.png](../assets/events/comic/OP007-man.png) ・ [OP007-woman.png](../assets/events/comic/OP007-woman.png) |
-| PF001　保守の仕事で生活費を補う？ | [PF001-man.png](../assets/events/comic/PF001-man.png) ・ [PF001-woman.png](../assets/events/comic/PF001-woman.png) |
-| PL002　「一緒に住まない？」 | [PL002-man.png](../assets/events/comic/PL002-man.png) ・ [PL002-woman.png](../assets/events/comic/PL002-woman.png) |
-| LY006　前職の株を売却できる | [paid-man.png](../assets/events/comic/paid-man.png) ・ [paid-woman.png](../assets/events/comic/paid-woman.png) |
+追加分は630×294pxのWebP。後日談の欄は代表的な見出しを掲載。男女の差分はファイル名末尾で区別する。
 
-## 会社や周囲の人たち
+### 01　暮らしと家族
 
-| 主な場面 | 画像 |
-| --- | --- |
-| BR002　友人が履歴書を持ってきた | [BR002.png](../assets/events/stories/BR002.png) |
-| CB003　社員が無料修正に値段をつけた | [CB003.png](../assets/events/stories/CB003.png) |
-| CO004　投資面談の帰り際 | [CO004.png](../assets/events/stories/CO004.png) |
-| CO005　満額出します。半分は来年 | [CO005.png](../assets/events/stories/CO005.png) |
-| CO006　投資家三社とも他社待ち | [CO006.png](../assets/events/stories/CO006.png) |
-| CO007　出資条件は独占販売権 | [CO007.png](../assets/events/stories/CO007.png) |
-| CO008　契約書、昨日の版と違います | [CO008.png](../assets/events/stories/CO008.png) |
-| FS001　母校から起業の講義を頼まれた | [FS001.png](../assets/events/stories/FS001.png) |
-| FS006　調達を知った父が寿司を予約 | [FS006.png](../assets/events/stories/FS006.png) |
-| FS007　社長が休むと仕事が早い | [FS007.png](../assets/events/stories/FS007.png) |
-| FS008　社員の口コミで応募が来た | [FS008.png](../assets/events/stories/FS008.png) |
-| FS015　大家から家賃四割増しの通知 | [FS015.png](../assets/events/stories/FS015.png) |
-| FS016　会社のサイトが消えそう | [FS016.png](../assets/events/stories/FS016.png) |
-| FS019　三人の退職理由は営業トップ | [FS019.png](../assets/events/stories/FS019.png) |
-| FS022　私抜きで私の報酬を相談中 | [FS022.png](../assets/events/stories/FS022.png) |
-| FS027　黒字になったら銀行が来た | [FS027.png](../assets/events/stories/FS027.png) |
-| FS028　会社の口コミが星1.8 | [FS028.png](../assets/events/stories/FS028.png) |
-| FS030　社長の給料が社内最下位 | [FS030.png](../assets/events/stories/FS030.png) |
-| GB001　競合が値上げ、うちに客が殺到 | [GB001.png](../assets/events/stories/GB001.png) |
-| GB003　業界誌がうちの製品を紹介 | [GB003.png](../assets/events/stories/GB003.png) |
-| GR001　追加の要望は三つ。予算は一つ | [GR001.png](../assets/events/stories/GR001.png) |
-| LY013　社員が作った新作が大ヒット | [LY013.png](../assets/events/stories/LY013.png) |
-| MA001　競合の事業、買いませんか？ | [MA001.png](../assets/events/stories/MA001.png) |
-| OP003　無料の移行作業 | [OP003.png](../assets/events/stories/OP003.png) |
-| OP008　導入事例の社名は非公開 | [OP008.png](../assets/events/stories/OP008.png) |
-| OR001　会議で会議を減らす | [OR001.png](../assets/events/stories/OR001.png) |
-| PL004　将来の話、また延期する？ | [PL004.png](../assets/events/stories/PL004.png) |
-| PL008　再検査の封筒が二通 | [PL008.png](../assets/events/stories/PL008.png) |
-| PL009　運動会と大事な商談が重なった | [PL009.png](../assets/events/stories/PL009.png) |
-| PL010　今週三度目の夕食の予定変更 | [PL010.png](../assets/events/stories/PL010.png) |
-| PL011　親の通院と定例会が重なった | [PL011.png](../assets/events/stories/PL011.png) |
-| PS001　試作コードが別案件に使われた | [PS001.png](../assets/events/stories/PS001.png) |
-| PS002　担当者の異動で入金が止まった | [PS002.png](../assets/events/stories/PS002.png) |
-| PS004　前払いしたら外注先が音信不通 | [PS004.png](../assets/events/stories/PS004.png) |
-| PS005　紹介メールの宛先に競合三社 | [PS005.png](../assets/events/stories/PS005.png) |
-| PS006　利用者が増えるほど赤字に？ | [PS006.png](../assets/events/stories/PS006.png) |
-| PS007　休日対応なのに土曜は無人 | [PS007.png](../assets/events/stories/PS007.png) |
-| PS010　採用手数料の返金は今日まで | [PS010.png](../assets/events/stories/PS010.png) |
-| PS011　新入社員の給与が全員に届いた | [PS011.png](../assets/events/stories/PS011.png) |
-| PS012　今週の締切、全部が最優先 | [PS012.png](../assets/events/stories/PS012.png) |
-| PS013　たらい回しも「解決」に集計 | [PS013.png](../assets/events/stories/PS013.png) |
-| PS014　社員がパワハラを労基署に相談 | [PS014.png](../assets/events/stories/PS014.png) |
-| PS015　営業トップの案件で返品が続く | [PS015.png](../assets/events/stories/PS015.png) |
-| PS016　部下が連名で上司の交代を要求 | [PS016.png](../assets/events/stories/PS016.png) |
-| PS017　新人研修の時間がない | [PS017.png](../assets/events/stories/PS017.png) |
-| PS018　匿名なのに部署名が丸見え | [PS018.png](../assets/events/stories/PS018.png) |
-| PS019　承認依頼が前任者に届き続ける | [PS019.png](../assets/events/stories/PS019.png) |
-| PS020　同じ契約で予算を二重に計上 | [PS020.png](../assets/events/stories/PS020.png) |
-| PS021　幹部が部下ごと転職 | [PS021.png](../assets/events/stories/PS021.png) |
-| PS022　社内資料を持つ記者から質問状 | [PS022.png](../assets/events/stories/PS022.png) |
-| PS023　閉鎖候補の拠点に内定者 | [PS023.png](../assets/events/stories/PS023.png) |
-| PS024　帳簿にない支払いが発覚 | [PS024.png](../assets/events/stories/PS024.png) |
-| PS025　取締役会で私がクビに？ | [PS025.png](../assets/events/stories/PS025.png) |
-| PS028　担当の監査法人が辞任 | [PS028.png](../assets/events/stories/PS028.png) |
-| PS032　食卓が会社の机になった | [PS032.png](../assets/events/stories/PS032.png) |
-| SA017　子どもの作文で私はずっと仕事 | [SA017.png](../assets/events/stories/SA017.png) |
-| FS004　失敗談に出版のオファー | [book.png](../assets/events/stories/book.png) |
-| GR003　支店同士で値下げ合戦 | [branches.png](../assets/events/stories/branches.png) |
-| 留守番の引き継ぎ | [chair.png](../assets/events/stories/chair.png) |
-| 元相棒、現ライバル | [competitor.png](../assets/events/stories/competitor.png) |
-| 最後まで離れなかった一社 | [copier.png](../assets/events/stories/copier.png) |
-| 最後の自動引き落とし | [debit.png](../assets/events/stories/debit.png) |
-| GR003　大手の条件は専任担当 | [dedicated.png](../assets/events/stories/dedicated.png) |
-| 給料日が楽しみな社長 | [dinner.png](../assets/events/stories/dinner.png) |
-| 退職届の続き | [flowers.png](../assets/events/stories/flowers.png) |
-| 古巣の支払日 | [framed.png](../assets/events/stories/framed.png) |
-| GR002　月末に問い合わせが殺到 | [hotline.png](../assets/events/stories/hotline.png) |
-| 卒業してから必修科目 | [lecture.png](../assets/events/stories/lecture.png) |
-| FA003　母が私の役員報酬をチェック | [ledger.png](../assets/events/stories/ledger.png) |
-| RE001　もう一度、会社を作る？ | [notary.png](../assets/events/stories/notary.png) |
-| LY010　父が取締役を辞めたい | [parents.png](../assets/events/stories/parents.png) |
-| LY011　共同創業者が半年休めと言う | [partners.png](../assets/events/stories/partners.png) |
-| OR002　取引先がうちの製品を改名 | [rebrand.png](../assets/events/stories/rebrand.png) |
-| PL003　同窓会の会費、社長は倍？ | [receipt.png](../assets/events/stories/receipt.png) |
-| GR003　人を雇って新規開拓する？ | [rookies.png](../assets/events/stories/rookies.png) |
-| LY014　ついに一カ月休める | [trip.png](../assets/events/stories/trip.png) |
-| ご祝儀の回収率 | [wedding.png](../assets/events/stories/wedding.png) |
+- 001　[PL001](../assets/events/work/PL001.webp)　結婚式の席札に会社のロゴ
+- 002　[PL002](../assets/events/work/PL002.webp)　「一緒に住まない？」
+- 003　[PL003](../assets/events/work/PL003.webp)　同窓会の会費、社長は倍？
+- 004　[PL004](../assets/events/work/PL004.webp)　将来の話、また延期する？
+- 005　[PL005](../assets/events/work/PL005.webp)　住宅ローンの審査で追加書類
+- 006　[PL006](../assets/events/work/PL006.webp)　子どもを迎えたら仕事は？
+- 007　[PL007](../assets/events/work/PL007.webp)　出発前夜に「至急」の電話
+- 008　[PL008](../assets/events/work/PL008.webp)　再検査の封筒が二通
 
-## 結末とその後
+### 02　暮らしと家族
 
-| 主な場面 | 画像 |
-| --- | --- |
-| 経営継続 | [age-man.png](../assets/endings/comic/age-man.png) ・ [age-woman.png](../assets/endings/comic/age-woman.png) |
-| 法人倒産 | [bankruptcy-man.png](../assets/endings/comic/bankruptcy-man.png) ・ [bankruptcy-woman.png](../assets/endings/comic/bankruptcy-woman.png) |
-| ひとり株主、最後の一票 | [bootstrapped-man.png](../assets/endings/comic/bootstrapped-man.png) ・ [bootstrapped-woman.png](../assets/endings/comic/bootstrapped-woman.png) |
-| 事業清算 | [closure-man.png](../assets/endings/comic/closure-man.png) ・ [closure-woman.png](../assets/endings/comic/closure-woman.png) |
-| 退職届の裏に入社日 | [confess-man.png](../assets/endings/comic/confess-man.png) ・ [confess-woman.png](../assets/endings/comic/confess-woman.png) |
-| LF002　朝六時の父と「一代で築いた会社」 | [dad-call-man.png](../assets/endings/comic/dad-call-man.png) ・ [dad-call-woman.png](../assets/endings/comic/dad-call-woman.png) |
-| 代表退任 | [departure-man.png](../assets/endings/comic/departure-man.png) ・ [departure-woman.png](../assets/endings/comic/departure-woman.png) |
-| 売った翌日に初課金 | [first-payment-man.png](../assets/endings/comic/first-payment-man.png) ・ [first-payment-woman.png](../assets/endings/comic/first-payment-woman.png) |
-| 無断転載の常連 | [forwarded-man.png](../assets/endings/comic/forwarded-man.png) ・ [forwarded-woman.png](../assets/endings/comic/forwarded-woman.png) |
-| 個人保証だけ現役 | [guarantee-man.png](../assets/endings/comic/guarantee-man.png) ・ [guarantee-woman.png](../assets/endings/comic/guarantee-woman.png) |
-| 株式上場 | [ipo-man.png](../assets/endings/comic/ipo-man.png) ・ [ipo-woman.png](../assets/endings/comic/ipo-woman.png) |
-| 元社長のパスワード | [locked-man.png](../assets/endings/comic/locked-man.png) ・ [locked-woman.png](../assets/endings/comic/locked-woman.png) |
-| 経営権喪失 | [oust-man.png](../assets/endings/comic/oust-man.png) ・ [oust-woman.png](../assets/endings/comic/oust-woman.png) |
-| 二人で頼んだ一番高いコース | [receipt-man.png](../assets/endings/comic/receipt-man.png) ・ [receipt-woman.png](../assets/endings/comic/receipt-woman.png) |
-| 会社売却 | [sale-man.png](../assets/endings/comic/sale-man.png) ・ [sale-woman.png](../assets/endings/comic/sale-woman.png) |
-| 会社売却で取り分がわずか、またはゼロ | [short-sale-man.png](../assets/endings/comic/short-sale-man.png) ・ [short-sale-woman.png](../assets/endings/comic/short-sale-woman.png) |
-| 最後まで会計係 | [split-man.png](../assets/endings/comic/split-man.png) ・ [split-woman.png](../assets/endings/comic/split-woman.png) |
-| 旅の合間に社長業 | [vacation-man.png](../assets/endings/comic/vacation-man.png) ・ [vacation-woman.png](../assets/endings/comic/vacation-woman.png) |
-| 自主廃業 | [voluntary-man.png](../assets/endings/comic/voluntary-man.png) ・ [voluntary-woman.png](../assets/endings/comic/voluntary-woman.png) |
+- 009　[PL009](../assets/events/work/PL009.webp)　運動会と大事な商談が重なった
+- 010　[PL010](../assets/events/work/PL010.webp)　今週三度目の夕食の予定変更
+- 011　[PL011](../assets/events/work/PL011.webp)　親の通院と定例会が重なった
+- 012　[PL012](../assets/events/work/PL012.webp)　友人から久々の飲みの誘い
+- 013　[PS029](../assets/events/work/PS029.webp)　家族の予定を三度キャンセル
+- 014　[PS030](../assets/events/work/PS030.webp)　病院からの折り返しが職場に
+- 015　[PS031](../assets/events/work/PS031.webp)　誕生日の食事会から私が消えた
+- 016　[PS032](../assets/events/work/PS032.webp)　食卓が会社の机になった
+
+### 03　昔の仲間と再会
+
+- 017　[RP001](../assets/events/work/RP001.webp)　元相棒から下請けの依頼
+- 018　[RP002](../assets/events/work/RP002.webp)　一斉退職した社員が再応募
+- 019　[RP003](../assets/events/work/RP003.webp)　父が投資家として登壇
+- 020　[RP004](../assets/events/work/RP004.webp)　友人が株主として初質問
+- 021　[RP005](../assets/events/work/RP005.webp)　私を降ろした会社から発注
+- 022　[RP006](../assets/events/work/RP006.webp)　結婚式の隣の席から発注
+- 023　[RP007](../assets/events/work/RP007.webp)　値上げした競合が撤退
+- 024　[RP008](../assets/events/work/RP008.webp)　学生時代のコードが特許に？
+
+### 04　仕事と休日
+
+- 025　[RP009](../assets/events/work/RP009.webp)　前職の上司が応募してきた
+- 026　[RP010](../assets/events/work/RP010.webp)　子どもの夢は「会社を休む人」
+- 027　[RP011](../assets/events/work/RP011.webp)　流出した提案書で講演依頼
+- 028　[RP012](../assets/events/work/RP012.webp)　相棒が昔の約束を覚えていた
+- 029　[LC104](../assets/events/work/LC104.webp)　飲み会の日程、私だけ全滅
+- 030　[LF002](../assets/events/work/LF002.webp)　休日も電話が鳴る
+- 031　[SA018](../assets/events/work/SA018.webp)　友人の結婚式と面談が重なった
+- 032　[SA019](../assets/events/work/SA019.webp)　同級生から事業相談
+
+### 05　学生時代の縁
+
+- 033　[LY001](../assets/events/work/LY001.webp)　学生時代の試作品に買い手
+- 034　[LY002](../assets/events/work/LY002.webp)　大学の教授が海外で実演
+- 035　[LY003](../assets/events/work/LY003.webp)　父の食事会に社長が三人
+- 036　[LY004](../assets/events/work/LY004.webp)　部活の元主将が会社を売った
+- 037　[LY006](../assets/events/work/LY006.webp)　前職が上場、あの株が売れる
+- 038　[LY007](../assets/events/work/LY007.webp)　前職の社長が仕事を持ってきた
+- 039　[LY008](../assets/events/work/LY008.webp)　社員から一カ月の休暇命令
+- 040　[LY009](../assets/events/work/LY009.webp)　起業を断った友人から大型発注
+
+### 06　独立後のごほうび
+
+- 041　[LY010](../assets/events/work/LY010.webp)　父が取締役を辞めたい
+- 042　[LY011](../assets/events/work/LY011.webp)　共同創業者が半年休めと言う
+- 043　[LY012](../assets/events/work/LY012.webp)　自作の製品が教科書に載る
+- 044　[LY013](../assets/events/work/LY013.webp)　社員が作った新作が大ヒット
+- 045　[LY014](../assets/events/work/LY014.webp)　ついに一カ月休める
+- 046　[LY015](../assets/events/work/LY015.webp)　一社目の話に講演依頼
+- 047　[FS001](../assets/events/work/FS001.webp)　母校から起業の講義を頼まれた
+- 048　[FS004](../assets/events/work/FS004.webp)　失敗談に出版のオファー
+
+### 07　売却・上場・再出発
+
+- 049　[EX001](../assets/events/work/EX001.webp)　同業から買収提案が来た
+- 050　[EX003](../assets/events/work/EX003.webp)　ファンド満期に会社の買収提案
+- 051　[EX004](../assets/events/work/EX004.webp)　上場か売却か、返事は今日
+- 052　[IP001](../assets/events/work/IP001.webp)　上場監査で数字が合わない
+- 053　[IP002](../assets/events/work/IP002.webp)　上場の最終判断
+- 054　[MA001](../assets/events/work/MA001.webp)　競合の事業、買いませんか？
+- 055　[RE001](../assets/events/work/RE001.webp)　RE001
+- 056　[RC001](../assets/events/work/RC001.webp)　次の収入をどう確保する？
+
+### 08　親族と会社
+
+- 057　[FA001](../assets/events/work/FA001.webp)　取締役の父が幼なじみを紹介
+- 058　[FA002](../assets/events/work/FA002.webp)　親戚から注文の相談が殺到
+- 059　[FA003](../assets/events/work/FA003.webp)　母が私の役員報酬をチェック
+- 060　[CB005](../assets/events/work/CB005.webp)　親が地元の社長に私を売り込む
+- 061　[FS006](../assets/events/work/FS006.webp)　調達を知った父が寿司を予約
+- 062　[FS011](../assets/events/work/FS011.webp)　投資家の父は業界の大物
+- 063　[FS025](../assets/events/work/FS025.webp)　社員の結婚式で初の主賓
+- 064　[FS029](../assets/events/work/FS029.webp)　同級生が会社を30億円で売却
+
+### 09　創業と採用
+
+- 065　[CO001](../assets/events/work/CO001.webp)　次は、どこにお金を使う？
+- 066　[CO002](../assets/events/work/CO002.webp)　次の支払いが迫る
+- 067　[CO003](../assets/events/work/CO003.webp)　調達資金で誰を雇う？
+- 068　[BR001](../assets/events/work/BR001.webp)　寝ている間に売れていた
+- 069　[BR002](../assets/events/work/BR002.webp)　友人が履歴書を持ってきた
+- 070　[BR003](../assets/events/work/BR003.webp)　金曜を休みにしてみる？
+- 071　[PF001](../assets/events/work/PF001.webp)　保守の仕事で生活費を補う？
+- 072　[FD005](../assets/events/work/FD005.webp)　製品より表計算を直してほしい
+
+### 10　思わぬチャンス
+
+- 073　[GB001](../assets/events/work/GB001.webp)　競合が値上げ、うちに客が殺到
+- 074　[GB002](../assets/events/work/GB002.webp)　断られた翌日に発注の連絡
+- 075　[GB003](../assets/events/work/GB003.webp)　業界誌がうちの製品を紹介
+- 076　[GB004](../assets/events/work/GB004.webp)　一部署の注文が全社導入に？
+- 077　[GB005](../assets/events/work/GB005.webp)　登壇後、応募が止まらない
+- 078　[GB006](../assets/events/work/GB006.webp)　クラウド割引の締切は今日
+- 079　[CB003](../assets/events/work/CB003.webp)　社員が無料修正に値段をつけた
+- 080　[CB004](../assets/events/work/CB004.webp)　大口客が全支店への導入を希望
+
+### 11　経営者の日常
+
+- 081　[FS002](../assets/events/work/FS002.webp)　競合の元社員が面接に来た
+- 082　[FS003](../assets/events/work/FS003.webp)　格安で事務所を借りられる
+- 083　[FS005](../assets/events/work/FS005.webp)　元上司が私に起業相談
+- 084　[FS007](../assets/events/work/FS007.webp)　社長が休むと仕事が早い
+- 085　[FS008](../assets/events/work/FS008.webp)　社員の口コミで応募が来た
+- 086　[FS009](../assets/events/work/FS009.webp)　元社員が社長になった
+- 087　[FS010](../assets/events/work/FS010.webp)　競合「うちを買いませんか」
+- 088　[FS012](../assets/events/work/FS012.webp)　起業家賞の副賞は看板か賞金
+
+### 12　経営のトラブル
+
+- 089　[FS013](../assets/events/work/FS013.webp)　うちの名前が他社の登録商標
+- 090　[FS014](../assets/events/work/FS014.webp)　法人カード、限度額です
+- 091　[FS015](../assets/events/work/FS015.webp)　大家から家賃四割増しの通知
+- 092　[FS016](../assets/events/work/FS016.webp)　会社のサイトが消えそう
+- 093　[FS019](../assets/events/work/FS019.webp)　三人の退職理由は営業トップ
+- 094　[FS020](../assets/events/work/FS020.webp)　元委託先が残業代を求めて提訴
+- 095　[FS021](../assets/events/work/FS021.webp)　全員部長、部下は何人？
+- 096　[FS022](../assets/events/work/FS022.webp)　私抜きで私の報酬を相談中
+
+### 13　社外からの評判
+
+- 097　[FS023](../assets/events/work/FS023.webp)　税務調査で私の投稿が証拠に
+- 098　[FS024](../assets/events/work/FS024.webp)　漏れたのは私の住所
+- 099　[FS026](../assets/events/work/FS026.webp)　元社員の会社に売上で抜かれた
+- 100　[FS027](../assets/events/work/FS027.webp)　黒字になったら銀行が来た
+- 101　[FS028](../assets/events/work/FS028.webp)　会社の口コミが星1.8
+- 102　[FS030](../assets/events/work/FS030.webp)　社長の給料が社内最下位
+- 103　[TE001](../assets/events/work/TE001.webp)　新人「誰のコードですか？」
+- 104　[TE003](../assets/events/work/TE003.webp)　無料版のほうが人気
+
+### 14　顧客と社内体制
+
+- 105　[PS001](../assets/events/work/PS001.webp)　試作コードが別案件に使われた
+- 106　[PS002](../assets/events/work/PS002.webp)　担当者の異動で入金が止まった
+- 107　[PS003](../assets/events/work/PS003.webp)　デモ直前にログインできない
+- 108　[PS004](../assets/events/work/PS004.webp)　前払いしたら外注先が音信不通
+- 109　[PS005](../assets/events/work/PS005.webp)　紹介メールの宛先に競合三社
+- 110　[PS006](../assets/events/work/PS006.webp)　利用者が増えるほど赤字に？
+- 111　[PS007](../assets/events/work/PS007.webp)　休日対応なのに土曜は無人
+- 112　[PS010](../assets/events/work/PS010.webp)　採用手数料の返金は今日まで
+
+### 15　人事と組織
+
+- 113　[PS011](../assets/events/work/PS011.webp)　新入社員の給与が全員に届いた
+- 114　[PS012](../assets/events/work/PS012.webp)　今週の締切、全部が最優先
+- 115　[PS013](../assets/events/work/PS013.webp)　たらい回しも「解決」に集計
+- 116　[PS014](../assets/events/work/PS014.webp)　社員がパワハラを労基署に相談
+- 117　[PS015](../assets/events/work/PS015.webp)　営業トップの案件で返品が続く
+- 118　[PS016](../assets/events/work/PS016.webp)　部下が連名で上司の交代を要求
+- 119　[PS017](../assets/events/work/PS017.webp)　新人研修の時間がない
+- 120　[PS018](../assets/events/work/PS018.webp)　匿名なのに部署名が丸見え
+
+### 16　経営と私生活
+
+- 121　[PS019](../assets/events/work/PS019.webp)　承認依頼が前任者に届き続ける
+- 122　[PS020](../assets/events/work/PS020.webp)　同じ契約で予算を二重に計上
+- 123　[PS021](../assets/events/work/PS021.webp)　幹部が部下ごと転職
+- 124　[PS022](../assets/events/work/PS022.webp)　社内資料を持つ記者から質問状
+- 125　[PS024](../assets/events/work/PS024.webp)　帳簿にない支払いが発覚
+- 126　[PS025](../assets/events/work/PS025.webp)　取締役会で私がクビに？
+- 127　[PS027](../assets/events/work/PS027.webp)　会社の評価額が前回の半分に
+- 128　[PS028](../assets/events/work/PS028.webp)　担当の監査法人が辞任
+
+### 17　事業拡大
+
+- 129　[GR001](../assets/events/work/GR001.webp)　追加の要望は三つ。予算は一つ
+- 130　[GR002](../assets/events/work/GR002.webp)　人を雇って新規開拓する？
+- 131　[GR003](../assets/events/work/GR003.webp)　大手の条件は専任担当
+- 132　[GR004](../assets/events/work/GR004.webp)　大口客が専用機能を求めてきた
+- 133　[OR001](../assets/events/work/OR001.webp)　会議で会議を減らす
+- 134　[OR002](../assets/events/work/OR002.webp)　一社のために製品を変える？
+- 135　[LP001](../assets/events/work/LP001.webp)　見積もりが私の承認待ち
+- 136　[LP002](../assets/events/work/LP002.webp)　契約更新で新規営業が止まる
+
+### 18　顧客からの難題
+
+- 137　[OP001](../assets/events/work/OP001.webp)　今年も「今回限り」の値引き？
+- 138　[OP002](../assets/events/work/OP002.webp)　契約書に勝手に24時間対応
+- 139　[OP003](../assets/events/work/OP003.webp)　無料の移行作業
+- 140　[OP004](../assets/events/work/OP004.webp)　代理店が販売先を隠す
+- 141　[OP005](../assets/events/work/OP005.webp)　請求書の締め日が三つ
+- 142　[OP006](../assets/events/work/OP006.webp)　新機能の要望は「元に戻して」
+- 143　[OP007](../assets/events/work/OP007.webp)　納品前に無料で使いたい
+- 144　[OP008](../assets/events/work/OP008.webp)　導入事例の社名は非公開
+
+### 19　取引と競合
+
+- 145　[RK001](../assets/events/work/RK001.webp)　契約が更新されない
+- 146　[RK002](../assets/events/work/RK002.webp)　投資家が出資を保留した
+- 147　[RK003](../assets/events/work/RK003.webp)　障害通知、全部自分宛て
+- 148　[BV001](../assets/events/work/BV001.webp)　契約直前に37項目の提出依頼
+- 149　[BV002](../assets/events/work/BV002.webp)　二千社分のサポートはうち？
+- 150　[BV003](../assets/events/work/BV003.webp)　競合と同じ値段なら契約更新
+- 151　[NW001](../assets/events/work/NW001.webp)　友人が営業トップを連れてきた
+- 152　[NW002](../assets/events/work/NW002.webp)　初対面の客が友達価格を要求
+
+### 20　起業家の現実
+
+- 153　[SA001](../assets/events/work/SA001.webp)　資金難の私に起業家賞
+- 154　[SA004](../assets/events/work/SA004.webp)　昨年の受賞者に連絡がつかない
+- 155　[SA010](../assets/events/work/SA010.webp)　会社は高評価、住宅ローンは？
+- 156　[SA011](../assets/events/work/SA011.webp)　求人の給与が古参社員より高い
+- 157　[SA016](../assets/events/work/SA016.webp)　同窓会でも支払いが気になる
+- 158　[SA017](../assets/events/work/SA017.webp)　子どもの作文で私はずっと仕事
+- 159　[SA020](../assets/events/work/SA020.webp)　平日の午後、全員が会議中
+- 160　[SA026](../assets/events/work/SA026.webp)　元社員の転職先から見積依頼
+
+### 21　その後の人生
+
+- 161　[confess](../assets/events/work/confess.webp)　退職届の裏に入社日
+- 162　[locked](../assets/events/work/locked.webp)　元社長のパスワード
+- 163　[dad-call](../assets/events/work/dad-call.webp)　一代で築いた会社
+- 164　[split](../assets/events/work/split.webp)　最後の決裁は私だけで
+- 165　[receipt](../assets/events/work/receipt.webp)　二人で頼んだ一番高いコース
+- 166　[vacation](../assets/events/work/vacation.webp)　旅の合間に社長業
+- 167　[first-payment](../assets/events/work/first-payment.webp)　売った翌日に初課金
+- 168　[guarantee](../assets/events/work/guarantee.webp)　個人保証だけ現役
+
+### 22　その後の人生
+
+- 169　[forwarded](../assets/events/work/forwarded.webp)　無断転載の常連
+- 170　[ledger](../assets/events/work/ledger.webp)　父、今日からエンジェル投資家
+- 171　[chair](../assets/events/work/chair.webp)　留守番の引き継ぎ
+- 172　[copier](../assets/events/work/copier.webp)　最後まで離れなかった一社
+- 173　[framed](../assets/events/work/framed.webp)　古巣の支払日
+- 174　[debit](../assets/events/work/debit.webp)　最後の自動引き落とし
+- 175　[notary](../assets/events/work/notary.webp)　二社目の報告
+- 176　[flowers](../assets/events/work/flowers.webp)　退職届の続き
+
+### 23　その後の人生
+
+- 177　[lecture](../assets/events/work/lecture.webp)　卒業してから必修科目
+- 178　[parents](../assets/events/work/parents.webp)　旅先でもうちの子自慢
+- 179　[dinner](../assets/events/work/dinner.webp)　給料日が楽しみな社長
+- 180　[book](../assets/events/work/book.webp)　今度は本名で出した
+- 181　[competitor](../assets/events/work/competitor.webp)　元相棒、現ライバル
+- 182　[partners](../assets/events/work/partners.webp)　二人だけの株主総会
+- 183　[monday](../assets/events/work/monday.webp)　目覚ましを捨てた月曜日
+- 184　[bug](../assets/events/work/bug.webp)　売却後もバグ修正
+
+### 24　その後の人生
+
+- 185　[mother](../assets/events/work/mother.webp)　投資家の育て方
+- 186　[overtime](../assets/events/work/overtime.webp)　一番高く売れた残業
+- 187　[review](../assets/events/work/review.webp)　元上司の人事評価
+- 188　[reservation](../assets/events/work/reservation.webp)　最後に名前が残った場所
+- 189　[promise](../assets/events/work/promise.webp)　最後まで残った約束
+- 190　[rules](../assets/events/work/rules.webp)　昔の私に稟議を却下された
+- 191　[rival](../assets/events/work/rival.webp)　市場が小さすぎたおかげ
+- 192　[grad](../assets/events/work/grad.webp)　世界を変える予定だった
+
+### 25　上場・売却・人生の決算
+
+- 193　[zipo-man](../assets/events/work/zipo-man.webp)　上場の鐘（男性）
+- 194　[zipo-woman](../assets/events/work/zipo-woman.webp)　上場の鐘（女性）
+- 195　[zsale-man](../assets/events/work/zsale-man.webp)　会社の売却（男性）
+- 196　[zsale-woman](../assets/events/work/zsale-woman.webp)　会社の売却（女性）
+- 197　[zshort-sale-man](../assets/events/work/zshort-sale-man.webp)　売却代金の多くは投資家へ（男性）
+- 198　[zshort-sale-woman](../assets/events/work/zshort-sale-woman.webp)　売却代金の多くは投資家へ（女性）
+- 199　[zage-man](../assets/events/work/zage-man.webp)　人生の決算（男性）
+- 200　[zage-woman](../assets/events/work/zage-woman.webp)　人生の決算（女性）
+
+### 26　破産・廃業・退任
+
+- 201　[zbankruptcy-man](../assets/events/work/zbankruptcy-man.webp)　破産（男性）
+- 202　[zbankruptcy-woman](../assets/events/work/zbankruptcy-woman.webp)　破産（女性）
+- 203　[zvoluntary-man](../assets/events/work/zvoluntary-man.webp)　自主廃業（男性）
+- 204　[zvoluntary-woman](../assets/events/work/zvoluntary-woman.webp)　自主廃業（女性）
+- 205　[zoust-man](../assets/events/work/zoust-man.webp)　経営権を失う（男性）
+- 206　[zoust-woman](../assets/events/work/zoust-woman.webp)　経営権を失う（女性）
+- 207　[zdeparture-man](../assets/events/work/zdeparture-man.webp)　引き継ぎ（男性）
+- 208　[zdeparture-woman](../assets/events/work/zdeparture-woman.webp)　引き継ぎ（女性）
+
+### 27　会社の行方と後日談
+
+- 209　[zclosure-man](../assets/events/work/zclosure-man.webp)　会社の清算（男性）
+- 210　[zclosure-woman](../assets/events/work/zclosure-woman.webp)　会社の清算（女性）
+- 211　[zteam-ipo-man](../assets/events/work/zteam-ipo-man.webp)　仲間と上場（男性）
+- 212　[zteam-ipo-woman](../assets/events/work/zteam-ipo-woman.webp)　仲間と上場（女性）
+- 213　[zreunion-man](../assets/events/work/zreunion-man.webp)　同窓会で上場祝い（男性）
+- 214　[zreunion-woman](../assets/events/work/zreunion-woman.webp)　同窓会で上場祝い（女性）
+- 215　[zbootstrapped-man](../assets/events/work/zbootstrapped-man.webp)　ひとり株主、最後の一票（男性）
+- 216　[zbootstrapped-woman](../assets/events/work/zbootstrapped-woman.webp)　ひとり株主、最後の一票（女性）
+
+### 28　社内外の騒動
+
+- 217　[TE002](../assets/events/work/TE002.webp)　代理店が自社開発と偽って販売
+- 218　[SA002](../assets/events/work/SA002.webp)　調達のお知らせに二千いいね
+- 219　[SA003](../assets/events/work/SA003.webp)　発表会が迫るのに製品が未完成
+- 220　[SA013](../assets/events/work/SA013.webp)　幹部会は前職の同窓会
+- 221　[SA014](../assets/events/work/SA014.webp)　合宿の自由時間に転職相談
+- 222　[SA021](../assets/events/work/SA021.webp)　上場翌朝、もう株価が下落
+- 223　[SA024](../assets/events/work/SA024.webp)　承認者が十二人になった
+- 224　[SA025](../assets/events/work/SA025.webp)　前回の成功で今度の資料が通る
+
+### 29　出資面談と会社の話題
+
+- 225　[CO004](../assets/events/work/CO004.webp)　投資面談の帰り際
+- 226　[CO005](../assets/events/work/CO005.webp)　満額出します。半分は来年
+- 227　[CO006](../assets/events/work/CO006.webp)　投資家三社とも他社待ち
+- 228　[CO007](../assets/events/work/CO007.webp)　出資条件は独占販売権
+- 229　[CO008](../assets/events/work/CO008.webp)　契約書、昨日の版と違います
+- 230　[FD003](../assets/events/work/FD003.webp)　法人の口座で初めての売上
+- 231　[SA005](../assets/events/work/SA005.webp)　応募者「残業代は出ますか？」
+- 232　[SA022](../assets/events/work/SA022.webp)　会ったことのない親戚から祝電
