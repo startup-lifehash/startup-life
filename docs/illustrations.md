@@ -136,6 +136,33 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | FS018　全員の給与、全員に送信 | [FS018.webp](../assets/events/work/FS018.webp) |
 | GR003　海外拠点の朝礼は深夜2時 | [timezone-man.webp](../assets/events/work/timezone-man.webp) ・ [timezone-woman.webp](../assets/events/work/timezone-woman.webp) |
 
+## 共同創業・組織・経営危機
+
+全20枚、900×420px。主人公の視点から相手の表情や机の上の書類を見せる。HT013は「資金調達・株主・組織拡大」の絵を継続使用。FS020、FS024、結末の回想などで使う既存のPNGは残す。
+
+| 主な場面 | 画像 |
+| --- | --- |
+| CB001　共同創業者と営業の主導権争い | [CB001.webp](../assets/events/work/CB001.webp) |
+| HT001　送別会の翌朝、最大顧客が解約 | [HT001.webp](../assets/events/work/HT001.webp) |
+| HT002　創業時のCTOが一億円を請求 | [HT002.webp](../assets/events/work/HT002.webp) |
+| HT003　共同創業者が買い手と密約 | [HT003.webp](../assets/events/work/HT003.webp) |
+| HT004　救済出資の条件は社長退任 | [HT004.webp](../assets/events/work/HT004.webp) |
+| HT005　振込日に発覚、投資担当が退職 | [HT005.webp](../assets/events/work/HT005.webp) |
+| HT006　会社を売ったら、私にいくら？ | [HT006.webp](../assets/events/work/HT006.webp) |
+| HT014　銀行が社長の個人保証を要求 | [HT014.webp](../assets/events/work/HT014.webp) |
+| HT007　主力メンバーが一斉に退職届 | [HT007.webp](../assets/events/work/HT007.webp) |
+| PS008　初の人事評価に全員が異議 | [PS008.webp](../assets/events/work/PS008.webp) |
+| PS009　初期社員二人が同じ競合と面談 | [PS009.webp](../assets/events/work/PS009.webp) |
+| HT015　社員「約束の株はまだ？」 | [HT015.webp](../assets/events/work/HT015.webp) |
+| HT008　受注前の案件がもう売上に | [HT008.webp](../assets/events/work/HT008.webp) |
+| HT009　人事がハラスメント相談を放置 | [HT009.webp](../assets/events/work/HT009.webp) |
+| HT010　大口客が技術者を引き抜きに | [HT010.webp](../assets/events/work/HT010.webp) |
+| HT016　記者の電話で知る情報漏えい | [HT016.webp](../assets/events/work/HT016.webp) |
+| HT011　うちの提案書で競合も入札 | [HT011.webp](../assets/events/work/HT011.webp) |
+| HT012　損害賠償請求額、3億円 | [HT012.webp](../assets/events/work/HT012.webp) |
+| HT017　自動化の裏で毎朝三人が手作業 | [HT017.webp](../assets/events/work/HT017.webp) |
+| HT018　主力機能が公式版で無料に | [HT018.webp](../assets/events/work/HT018.webp) |
+
 ## 主人公が登場する場面
 
 | 主な場面 | 画像 |
@@ -161,7 +188,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | 主な場面 | 画像 |
 | --- | --- |
 | BR002　友人が履歴書を持ってきた | [BR002.png](../assets/events/stories/BR002.png) |
-| CB001　共同創業者と営業の主導権争い | [CB001.png](../assets/events/stories/CB001.png) |
 | CB003　社員が無料修正に値段をつけた | [CB003.png](../assets/events/stories/CB003.png) |
 | CO004　投資面談の帰り際 | [CO004.png](../assets/events/stories/CO004.png) |
 | CO005　満額出します。半分は来年 | [CO005.png](../assets/events/stories/CO005.png) |
@@ -182,21 +208,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | GB001　競合が値上げ、うちに客が殺到 | [GB001.png](../assets/events/stories/GB001.png) |
 | GB003　業界誌がうちの製品を紹介 | [GB003.png](../assets/events/stories/GB003.png) |
 | GR001　追加の要望は三つ。予算は一つ | [GR001.png](../assets/events/stories/GR001.png) |
-| HT001　送別会の翌朝、最大顧客が解約 | [HT001.png](../assets/events/stories/HT001.png) |
-| HT002　創業時のCTOが一億円を請求 | [HT002.png](../assets/events/stories/HT002.png) |
-| HT003　共同創業者が買い手と密約 | [HT003.png](../assets/events/stories/HT003.png) |
-| HT004　救済出資の条件は社長退任 | [HT004.png](../assets/events/stories/HT004.png) |
-| HT005　振込日に発覚、投資担当が退職 | [HT005.png](../assets/events/stories/HT005.png) |
-| HT006　会社を売ったら、私にいくら？ | [HT006.png](../assets/events/stories/HT006.png) |
-| HT008　受注前の案件がもう売上に | [HT008.png](../assets/events/stories/HT008.png) |
-| HT009　人事がハラスメント相談を放置 | [HT009.png](../assets/events/stories/HT009.png) |
-| HT010　大口客が技術者を引き抜きに | [HT010.png](../assets/events/stories/HT010.png) |
-| HT011　うちの提案書で競合も入札 | [HT011.png](../assets/events/stories/HT011.png) |
-| HT012　損害賠償請求額、3億円 | [HT012.png](../assets/events/stories/HT012.png) |
-| HT014　銀行が社長の個人保証を要求 | [HT014.png](../assets/events/stories/HT014.png) |
-| HT015　社員「約束の株はまだ？」 | [HT015.png](../assets/events/stories/HT015.png) |
-| HT016　記者の電話で知る情報漏えい | [HT016.png](../assets/events/stories/HT016.png) |
-| HT017　自動化の裏で毎朝三人が手作業 | [HT017.png](../assets/events/stories/HT017.png) |
 | LY013　社員が作った新作が大ヒット | [LY013.png](../assets/events/stories/LY013.png) |
 | MA001　競合の事業、買いませんか？ | [MA001.png](../assets/events/stories/MA001.png) |
 | OP003　無料の移行作業 | [OP003.png](../assets/events/stories/OP003.png) |
@@ -213,7 +224,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | PS005　紹介メールの宛先に競合三社 | [PS005.png](../assets/events/stories/PS005.png) |
 | PS006　利用者が増えるほど赤字に？ | [PS006.png](../assets/events/stories/PS006.png) |
 | PS007　休日対応なのに土曜は無人 | [PS007.png](../assets/events/stories/PS007.png) |
-| PS008　初の人事評価に全員が異議 | [PS008.png](../assets/events/stories/PS008.png) |
 | PS010　採用手数料の返金は今日まで | [PS010.png](../assets/events/stories/PS010.png) |
 | PS011　新入社員の給与が全員に届いた | [PS011.png](../assets/events/stories/PS011.png) |
 | PS012　今週の締切、全部が最優先 | [PS012.png](../assets/events/stories/PS012.png) |
