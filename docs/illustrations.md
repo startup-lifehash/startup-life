@@ -109,6 +109,33 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | GR004　「軽微な変更」がシート14枚 | [small-change-man.webp](../assets/events/work/small-change-man.webp) ・ [small-change-woman.webp](../assets/events/work/small-change-woman.webp) |
 | GR003　新入社員が全員「一人目」 | [first-sales.webp](../assets/events/work/first-sales.webp) |
 
+## 資金調達・株主・組織拡大
+
+20場面、男女差分を含め25枚。900×420px。シードからシリーズCまでは主人公の姿を引き継ぎ、札束と株主が増えていく。成立の絵は調達額が正のときだけ表示する。家族からの出資と、評価額が下がったときの調達にはそれぞれ専用の絵を使う。
+
+| 主な場面 | 画像 |
+| --- | --- |
+| VC001　投資家「株を2割ください」 | [VC001.webp](../assets/events/work/VC001.webp) |
+| SA009　三社とも出資は他社待ち | [SA009.webp](../assets/events/work/SA009.webp) |
+| シード調達成立 | [seed-man.webp](../assets/events/work/seed-man.webp) ・ [seed-woman.webp](../assets/events/work/seed-woman.webp) |
+| GR003　3億円で採用を増やす？ | [expansion.webp](../assets/events/work/expansion.webp) |
+| シリーズA成立 | [series_a-man.webp](../assets/events/work/series_a-man.webp) ・ [series_a-woman.webp](../assets/events/work/series_a-woman.webp) |
+| GX001　全国展開で何人雇う？ | [GX001.webp](../assets/events/work/GX001.webp) |
+| シリーズB成立 | [series_b-man.webp](../assets/events/work/series_b-man.webp) ・ [series_b-woman.webp](../assets/events/work/series_b-woman.webp) |
+| GX002　シリーズCの条件は海外売上 | [GX002.webp](../assets/events/work/GX002.webp) |
+| シリーズC成立 | [series_c-man.webp](../assets/events/work/series_c-man.webp) ・ [series_c-woman.webp](../assets/events/work/series_c-woman.webp) |
+| 前回より低い評価額で調達 | [down.webp](../assets/events/work/down.webp) |
+| FS017　増資直前に株主が音信不通 | [FS017.webp](../assets/events/work/FS017.webp) |
+| HT013　うちの大株主が競合にも出資 | [HT013.webp](../assets/events/work/HT013.webp) |
+| SA006　投資家との定例で予定が埋まる | [SA006.webp](../assets/events/work/SA006.webp) |
+| SA007　投資家が今期中の売却を要求 | [SA007.webp](../assets/events/work/SA007.webp) |
+| SA008　株主が社長の決裁に待った | [SA008.webp](../assets/events/work/SA008.webp) |
+| CO003　投資家から幹部候補が来た | [executive.webp](../assets/events/work/executive.webp) |
+| CO003　競合のチームが転職希望 | [lateral.webp](../assets/events/work/lateral.webp) |
+| GR002　新人研修は誰の仕事？ | [training.webp](../assets/events/work/training.webp) |
+| FS018　全員の給与、全員に送信 | [FS018.webp](../assets/events/work/FS018.webp) |
+| GR003　海外拠点の朝礼は深夜2時 | [timezone-man.webp](../assets/events/work/timezone-man.webp) ・ [timezone-woman.webp](../assets/events/work/timezone-woman.webp) |
+
 ## 主人公が登場する場面
 
 | 主な場面 | 画像 |
@@ -127,11 +154,7 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | OP007　納品前に無料で使いたい | [OP007-man.png](../assets/events/comic/OP007-man.png) ・ [OP007-woman.png](../assets/events/comic/OP007-woman.png) |
 | PF001　保守の仕事で生活費を補う？ | [PF001-man.png](../assets/events/comic/PF001-man.png) ・ [PF001-woman.png](../assets/events/comic/PF001-woman.png) |
 | PL002　「一緒に住まない？」 | [PL002-man.png](../assets/events/comic/PL002-man.png) ・ [PL002-woman.png](../assets/events/comic/PL002-woman.png) |
-| VC001　投資家「株を2割ください」 | [VC001-man.png](../assets/events/comic/VC001-man.png) ・ [VC001-woman.png](../assets/events/comic/VC001-woman.png) |
-| シリーズC | [crowd-man.png](../assets/events/comic/crowd-man.png) ・ [crowd-woman.png](../assets/events/comic/crowd-woman.png) |
-| 前回より低い評価額での調達 | [down-man.png](../assets/events/comic/down-man.png) ・ [down-woman.png](../assets/events/comic/down-woman.png) |
 | LY006　前職の株を売却できる | [paid-man.png](../assets/events/comic/paid-man.png) ・ [paid-woman.png](../assets/events/comic/paid-woman.png) |
-| シード調達 | [seed-man.png](../assets/events/comic/seed-man.png) ・ [seed-woman.png](../assets/events/comic/seed-woman.png) |
 
 ## 会社や周囲の人たち
 
@@ -151,7 +174,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | FS008　社員の口コミで応募が来た | [FS008.png](../assets/events/stories/FS008.png) |
 | FS015　大家から家賃四割増しの通知 | [FS015.png](../assets/events/stories/FS015.png) |
 | FS016　会社のサイトが消えそう | [FS016.png](../assets/events/stories/FS016.png) |
-| FS017　増資直前に株主が音信不通 | [FS017.png](../assets/events/stories/FS017.png) |
 | FS019　三人の退職理由は営業トップ | [FS019.png](../assets/events/stories/FS019.png) |
 | FS022　私抜きで私の報酬を相談中 | [FS022.png](../assets/events/stories/FS022.png) |
 | FS027　黒字になったら銀行が来た | [FS027.png](../assets/events/stories/FS027.png) |
@@ -160,8 +182,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | GB001　競合が値上げ、うちに客が殺到 | [GB001.png](../assets/events/stories/GB001.png) |
 | GB003　業界誌がうちの製品を紹介 | [GB003.png](../assets/events/stories/GB003.png) |
 | GR001　追加の要望は三つ。予算は一つ | [GR001.png](../assets/events/stories/GR001.png) |
-| GX001　全国展開で何人雇う？ | [GX001.png](../assets/events/stories/GX001.png) |
-| GX002　シリーズCの条件は海外売上 | [GX002.png](../assets/events/stories/GX002.png) |
 | HT001　送別会の翌朝、最大顧客が解約 | [HT001.png](../assets/events/stories/HT001.png) |
 | HT002　創業時のCTOが一億円を請求 | [HT002.png](../assets/events/stories/HT002.png) |
 | HT003　共同創業者が買い手と密約 | [HT003.png](../assets/events/stories/HT003.png) |
@@ -173,7 +193,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | HT010　大口客が技術者を引き抜きに | [HT010.png](../assets/events/stories/HT010.png) |
 | HT011　うちの提案書で競合も入札 | [HT011.png](../assets/events/stories/HT011.png) |
 | HT012　損害賠償請求額、3億円 | [HT012.png](../assets/events/stories/HT012.png) |
-| HT013　うちの大株主が競合にも出資 | [HT013.png](../assets/events/stories/HT013.png) |
 | HT014　銀行が社長の個人保証を要求 | [HT014.png](../assets/events/stories/HT014.png) |
 | HT015　社員「約束の株はまだ？」 | [HT015.png](../assets/events/stories/HT015.png) |
 | HT016　記者の電話で知る情報漏えい | [HT016.png](../assets/events/stories/HT016.png) |
@@ -222,12 +241,9 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | 最後の自動引き落とし | [debit.png](../assets/events/stories/debit.png) |
 | GR003　大手の条件は専任担当 | [dedicated.png](../assets/events/stories/dedicated.png) |
 | 給料日が楽しみな社長 | [dinner.png](../assets/events/stories/dinner.png) |
-| CO003　投資家から幹部候補が来た | [executive.png](../assets/events/stories/executive.png) |
-| GR003　3億円で採用を増やす？ | [expansion.png](../assets/events/stories/expansion.png) |
 | 退職届の続き | [flowers.png](../assets/events/stories/flowers.png) |
 | 古巣の支払日 | [framed.png](../assets/events/stories/framed.png) |
 | GR002　月末に問い合わせが殺到 | [hotline.png](../assets/events/stories/hotline.png) |
-| CO003　競合のチームが転職希望 | [lateral.png](../assets/events/stories/lateral.png) |
 | 卒業してから必修科目 | [lecture.png](../assets/events/stories/lecture.png) |
 | FA003　母が私の役員報酬をチェック | [ledger.png](../assets/events/stories/ledger.png) |
 | RE001　もう一度、会社を作る？ | [notary.png](../assets/events/stories/notary.png) |
@@ -236,7 +252,6 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | OR002　取引先がうちの製品を改名 | [rebrand.png](../assets/events/stories/rebrand.png) |
 | PL003　同窓会の会費、社長は倍？ | [receipt.png](../assets/events/stories/receipt.png) |
 | GR003　人を雇って新規開拓する？ | [rookies.png](../assets/events/stories/rookies.png) |
-| GR003　海外拠点の朝礼は深夜2時 | [timezone.png](../assets/events/stories/timezone.png) |
 | LY014　ついに一カ月休める | [trip.png](../assets/events/stories/trip.png) |
 | ご祝儀の回収率 | [wedding.png](../assets/events/stories/wedding.png) |
 

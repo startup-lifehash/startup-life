@@ -221,8 +221,7 @@ function decisionArtwork({entry, art}, avatar) {
   if (c?.sale) return comicArtwork(salePicture(c.sale), avatar, 'endings');
   if (c?.closing || c?.departure) return comicArtwork(companyEndingReason(entry), avatar, 'endings');
   if (c?.raised > 0) {
-    const picture = { seed:'seed', down:'down', series_a:'cash', series_b:'shareholders', series_c:'crowd' }[c.round];
-    if (picture) return comicArtwork(picture, avatar);
+    if (['seed','series_a','series_b','series_c','down'].includes(c.round)) return workArtwork(c.round, avatar);
   }
   return art;
 }

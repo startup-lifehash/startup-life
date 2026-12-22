@@ -37,13 +37,8 @@ const promptPictures = {
   '更新の話が系列各社に広がる':'expansion',
   '更新のたびに代理店手数料':'OP001',
   '大手の条件は専任担当':'dedicated',
-  '3億円で採用を増やす？':'expansion',
   '支店同士で値下げ合戦':'branches',
-  '海外拠点の朝礼は深夜2時':'timezone',
-  '投資家から幹部候補が来た':'executive',
-  '競合のチームが転職希望':'lateral',
   '友人の次は誰を雇う？':'BR002',
-  '新人研修は誰の仕事？':'PS017',
   '金曜に限って商談の誘い':'LF002',
   '金曜の開発を続ける？':'BR003',
   '次の講師は誰にする？':'lecture',
@@ -60,24 +55,24 @@ const promptPictures = {
 };
 
 const portraitEvents = new Set(`
-  HT007 RP002 PF001 FS014 VC001 EX001 GR004 OP001 OP002 OP006 OP007
+  HT007 RP002 PF001 FS014 EX001 GR004 OP001 OP002 OP006 OP007
   LG003 BR001 BR003 CO001 PL002 LF002 LC104
   family solo partners-start paid ST007
 `.trim().split(/\s+/));
 
 const storyEvents = new Set(`
-  HT001 HT002 HT003 HT004 HT005 HT006 HT008 HT009 HT010 HT011 HT012 HT013 HT014 HT015 HT016 HT017
+  HT001 HT002 HT003 HT004 HT005 HT006 HT008 HT009 HT010 HT011 HT012 HT014 HT015 HT016 HT017
   PS001 PS002 PS004 PS005 PS006 PS007 PS008 PS010 PS011 PS012 PS013 PS014 PS015 PS016
   PS017 PS018 PS019 PS020 PS021 PS022 PS023 PS024 PS025 PS028 PS032
   PL009 SA017 PL010 PL004 PL011 PL008
-  FS017 FS015 FS016 FS019 FS022 FS030 FS028 GB001 GB003 FS006 FS027 LY013 FS001 FS007 FS008
-  CO004 CO005 CO006 CO007 CO008 MA001 GR001 OP008 OP003 BR002 CB001 CB003 OR001 GX001 GX002
+  FS015 FS016 FS019 FS022 FS030 FS028 GB001 GB003 FS006 FS027 LY013 FS001 FS007 FS008
+  CO004 CO005 CO006 CO007 CO008 MA001 GR001 OP008 OP003 BR002 CB001 CB003 OR001
 `.trim().split(/\s+/));
 
 const sharedSubjects = {
   CB004:'expansion', CB005:'introductions', GB002:'GB001', GB004:'expansion', GB005:'FS008',
-  FS004:'book', FS010:'MA001', FS018:'PS011', FS020:'HT012', FS024:'HT016',
-  FS029:'receipt', FS026:'LY013', FA002:'introductions', FA003:'ledger', SA022:'flowers', SA009:'CO006',
+  FS004:'book', FS010:'MA001', FS020:'HT012', FS024:'HT016',
+  FS029:'receipt', FS026:'LY013', FA002:'introductions', FA003:'ledger', SA022:'flowers',
   SA011:'PS011', SA012:'PS018', SA016:'receipt', SA019:'partners', SA020:'OR001',
   LY001:'ST007', LY002:'lecture', LY003:'dinner', LY004:'receipt', LY006:'paid',
   LY009:'partners-start', LY010:'parents', LY011:'partners', LY012:'lecture', LY014:'trip', LY015:'FS001',
@@ -91,15 +86,23 @@ function storyArtwork(subject) {
 }
 
 // Match actual job events, not other stories that reuse the older comic artwork.
-const workplacePortraits = new Set(['LG003','LG004','SU009','large','startup','incorporated','solo','duo','dad-contract','small-change']);
+const workplacePortraits = new Set(['LG003','LG004','SU009','large','startup','incorporated','solo','duo','dad-contract','small-change',
+  'seed','series_a','series_b','series_c','timezone',
+]);
 const workplaceScenes = new Set([
   'LG001','LG002','LG005','LG006','LG007','LG008','WV001','WV002','WV003',
   'SU001','SU002','SU003','SU004','SU005','SU006','SU007','SU008','SU010','SU011','SU012',
   'WK003','WK004','WK006',
+  'VC001','SA006','SA007','SA008','SA009','FS017','FS018','HT013','GX001','GX002',
 ]);
 
 // The same event ID can refer to different offers depending on earlier decisions.
 const workplacePrompts = {
+  '海外拠点の朝礼は深夜2時':'timezone',
+  '新人研修は誰の仕事？':'training',
+  '競合のチームが転職希望':'lateral',
+  '投資家から幹部候補が来た':'executive',
+  '3億円で採用を増やす？':'expansion',
   '新入社員が全員「一人目」':'first-sales',
   '「軽微な変更」がシート14枚':'small-change',
   '自動販売の裏で電話が鳴る':'auto-support',
