@@ -133,8 +133,10 @@ function measure() {
         assert.equal(endingArtwork('', 'sale', avatar, sale), file);
         assert.ok(assetExists(file),file);
       }
-      for (const [round,name] of Object.entries({seed:'seed',down:'down',series_a:'cash',series_b:'shareholders',series_c:'crowd'})) {
-        checkComic(shot({round,raised:10000}), name);
+      for (const round of ['seed','series_a','series_b','series_c','down']) {
+        const art = shot({round,raised:10000});
+        assert.equal(art, 'assets/events/work/'+round+(round==='down'?'':'-'+avatar)+'.webp');
+        assert.ok(assetExists(art),art);
         assert.equal(shot({round,raised:0}), 'question');
       }
       for (const id of ['HT007','RP002']) {
