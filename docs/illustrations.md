@@ -96,7 +96,7 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | 父からの出資成立 | [seedfamily.webp](../assets/events/work/seedfamily.webp) |
 | FD003　友人「客を三社紹介するよ」 | [friends.webp](../assets/events/work/friends.webp) |
 | FD003　二社目の最初の売上 | [second.webp](../assets/events/work/second.webp) |
-| GR001　実演はできた。見積書がない | [noquote.webp](../assets/events/work/noquote.webp) |
+| GR001　実演はできた。見積書がない | [quote.webp](../assets/events/work/quote.webp) |
 
 ## 創業後の顧客対応と採用
 
@@ -170,8 +170,8 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 ### 01　暮らしと家族
 
 - 001　[PL001](../assets/events/work/PL001.webp)　結婚式の席札に会社のロゴ
-- 002　[PL002](../assets/events/work/PL002.webp)　「一緒に住まない？」
-- 003　[PL003](../assets/events/work/PL003.webp)　同窓会の会費、社長は倍？
+- 002　[PL002](../assets/events/work/PL002.webp)　同居を選んだ結果（選択前は239）
+- 003　[PL003](../assets/events/work/PL003.webp)　二次会、社長のおごり？
 - 004　[PL004](../assets/events/work/PL004.webp)　将来の話、また延期する？
 - 005　[PL005](../assets/events/work/PL005.webp)　住宅ローンの審査で追加書類
 - 006　[PL006](../assets/events/work/PL006.webp)　子どもを迎えたら仕事は？
@@ -485,3 +485,25 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 - 230　[FD003](../assets/events/work/FD003.webp)　法人の口座で初めての売上
 - 231　[SA005](../assets/events/work/SA005.webp)　応募者「残業代は出ますか？」
 - 232　[SA022](../assets/events/work/SA022.webp)　会ったことのない親戚から祝電
+
+## 選択の続きと後日談
+
+選択前は見出し、選択後は確定した行動、結末と共有カードは結末の見出しから画像を選ぶ。
+
+- 233　[supper](../assets/events/work/supper.webp)　自宅から会社を追い出した
+- 234　[track](../assets/events/work/track.webp)　元主将との朝練、再開
+- 235　[fishing](../assets/events/work/fishing.webp)　土曜の電話は釣りの誘い
+- 236　[flight](../assets/events/work/flight.webp)　いちばん高いキャンセル料
+- 237　[textbook](../assets/events/work/textbook.webp)　流出先から入金
+- 238　[birthday](../assets/events/work/birthday.webp)　誕生日休暇、三分
+- 239　[floorplan](../assets/events/work/floorplan.webp)　PL002　「一緒に住まない？」
+- 240　[spinner-man](../assets/events/work/spinner-man.webp)　GR002　最初の一人、何を任せる？（男性）
+- 241　[spinner-woman](../assets/events/work/spinner-woman.webp)　GR002　最初の一人、何を任せる？（女性）
+- 242　[renewal](../assets/events/work/renewal.webp)　GR001　更新のたびに代理店手数料
+- 243　[tutor](../assets/events/work/tutor.webp)　GR002　次の講師は誰にする？
+- 244　[friday](../assets/events/work/friday.webp)　GR002　金曜に限って商談の誘い
+- 245　[sketch](../assets/events/work/sketch.webp)　GR002　友人との新作、次も作る？
+- 246　[trainingday](../assets/events/work/trainingday.webp)　GR002　新人研修、誰がやる？
+- 247　[fridaylab](../assets/events/work/fridaylab.webp)　GR002　金曜の開発を続ける？
+- 248　[quote](../assets/events/work/quote.webp)　GR001　実演はできた。見積書がない
+- 249　[support-call](../assets/events/work/support-call.webp)　休日当番からの戦力外通告

@@ -52,12 +52,15 @@ function employmentLaunchEvent(s) {
         ? ['退職日にアプリの相談が来た', '注文アプリはまだ本社の決裁待ち。退職の挨拶をした得意先から「独立するなら直接頼めますか？」とFAXが届いた。']
         : proposal
           ? ['ボツ企画に取引先が興味', '社内の提案は通らなかった。翌朝、取引先から「御社がやらないなら、誰に頼めばいいですか」と来た。']
-          : ['退職、いよいよ起業へ', '最後の給料が振り込まれた。会社を作ったら、何から始める？'];
+          : ['退職、いよいよ起業へ', '最後の給料が入った。会社を作ったら、最初に客を取りに行く？　まず出費を抑える？'];
+  const firstPitch = !proposal && !promises.spinout && !promises.partner;
   return { ...event, id: 'WK006', title, text, choices: event.choices.map((choice, i) => ({
     ...choice, personIncome: 0, personExpense: 0,
-    label: i ? '固定費を抑えて起業する'
+    label: firstPitch ? (i ? '固定費を先に削る' : '試験導入の営業に走る')
+      : i ? '固定費を抑えて起業する'
       : proposal ? '起業し取引先に試験導入を提案' : '起業し試験導入を提案する',
     result: i ? '固定費を削った。最初の会議室は、退職の挨拶で使った喫茶店になった。'
+      : firstPitch ? '試験導入の提案書を持って商談へ。名刺の肩書きは社長、やっていることは飛び込み営業だ。'
       : '試験導入の条件を持って、最初の商談に向かった。',
   })) };
 }
@@ -820,7 +823,7 @@ function recordedPhase2Choice(entry) {
     return { ...choice, result: STARTING_PROFILES.partialLivingResult };
   }
   const investorChoice = investorChoiceById(entry.investorChoiceId);
-  return investorChoice ? { ...choice, label: investorChoice.label, result: `${investorChoice.result} ${choice.result}` } : choice;
+  return investorChoice ? { ...choice, label: investorChoice.label, result: investorChoice.result } : choice;
 }
 
 function investorChoiceById(id) {

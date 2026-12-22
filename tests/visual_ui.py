@@ -153,9 +153,9 @@ def check_background_switch(browser, url):
 
 def check_character_profile(browser, url):
     profiles = (
-        (1, "ST001-C03", "まず顧客候補に話を聞くことにした。"),
-        (2, "ST001-C01", "選考準備を始めた。"),
-        (3, "ST001-C02", "経営者と直接話せる面接に進んだ。"),
+        (1, "ST001-C03", "同じゼミの全員に困りごとを聞いた。一番多かったのは就活だった。"),
+        (2, "ST001-C01", "応募フォームを開いた。自己PRの欄で、同級生の調達記事をもう一度開いた。"),
+        (3, "ST001-C02", "面接官は社長。一次面接も兼ねている。社員はまだ社長しかいない。"),
     )
     for seed, choice_id, result_text in profiles:
         page = browser.new_page(
@@ -300,7 +300,7 @@ def check_event_artwork(browser, url, directory):
                     assert after["flags"]["internship"]
                 if event_id == "ST007" and choice == 1:
                     expect(page.locator(".chip")).to_have_text("手元資金 +3万円")
-                    expect(page.get_by_role("heading", name="初めての売上")).to_be_visible()
+                    expect(page.get_by_role("heading", name={"初めての請求、いくら？":"47枚目、送信","研究室で試作品が大流行":"最初の課金は教授"}.get(after["result"]["title"], "初めての売上"))).to_be_visible()
                 if event_id == "ST002":
                     assert after["screen"] == "result" and after["pending"] != event_id
                     brief = page.locator(".turn-result")

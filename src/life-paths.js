@@ -54,13 +54,40 @@ const CAMPUS = {
   },
 };
 const ALUMNI_PILOT = ['OB訪問が商談に','大学のOBに就職の相談をした。試作品を見せると「担当を呼ぶよ」。来たのは購買部長だった。'];
+const INTERNSHIP_REPLIES = {
+  savings: {
+    'ST005-C01':{label:'採用も開発も引き受ける',headline:'初日から部長',text:'名刺には開発部長。部下の名前を聞いたら、求人サイトのパスワードが届いた。'},
+    'ST005-C02':{label:'開発だけ引き受ける',headline:'開発部は私一人',text:'障害の連絡先には社長の番号を書いた。社長が初めてテストに参加した。'},
+    'ST005-C03':{label:'辞退する',headline:'開発部、解散',text:'面接を辞退した。帰りの電車で求人を見たら「CTO急募」に変わっていた。'},
+  },
+  'family-home': {
+    'ST005-C01':{label:'何でもやってみる',headline:'翌朝は鍵当番',text:'社員証でドアを開けた。社長が外で待っていた。もう一枚作ってほしい。'},
+    'ST005-C02':{label:'担当と時間を決めて入る',headline:'定時に退館',text:'五時に上がる約束で入った。五時一分、社員証でドアが開かなくなった。'},
+    'ST005-C03':{label:'社員証を返す',headline:'勤続十二分',text:'面接を辞退した。入社前に退館手続きをした。'},
+  },
+  'work-contact': {
+    'ST005-C01':{label:'時給は下がっても本社へ',headline:'本社初日',text:'最初の仕事は求人広告の作成。深夜シフトの時給を見て、少し手が止まった。'},
+    'ST005-C02':{label:'授業後だけ本社へ',headline:'本社勤務、週二日',text:'残りは店に出る。店長に「本社の人に時給の件、伝えといて」と頼まれた。'},
+    'ST005-C03':{label:'深夜シフトを守る',headline:'本社を辞退',text:'本社で働くには、まずバイトを増やさないといけなかった。'},
+  },
+};
+
 function campusScene(s, event) {
+  if (event.event_id==='ST001') return {...event, replies:{
+    'ST001-C01':{label:'大手・外資の選考を受ける',headline:'自己PR、残り400字',text:'応募フォームを開いた。自己PRの欄で、同級生の調達記事をもう一度開いた。'},
+    'ST001-C02':{label:'スタートアップを受ける',headline:'いきなり最終面接',text:'面接官は社長。一次面接も兼ねている。社員はまだ社長しかいない。'},
+    'ST001-C03':{label:'在学中に事業を試す',headline:'最初の営業先',text:'同じゼミの全員に困りごとを聞いた。一番多かったのは就活だった。'},
+  }};
+  if (event.event_id==='ST003' && s.flags.paid_pilot) return {...event, replies:{
+    'ST003-C02':{label:'次の一件を一緒に取る',headline:'二人で営業へ',text:'名刺はCEOとCTO。営業はまだいない。株の話は次の受注までお預けだ。'},
+    'ST003-C03':{label:'今の客は一人で担当する',headline:'持分はそのまま',text:'株を分けずに一人で続ける。請求書の催促も、私の担当になった。'},
+  }};
   if (event.event_id==='ST002') return {...event, ...INVESTOR_MEETINGS[s.background]};
   if (event.event_id==='ST007' && s.flags.mentor_customer) {
-    return {...event, choiceLabels:{
-      'ST007-C01':'月3万円で請求する',
-      'ST007-C02':'お試しは無料にする',
-      'ST007-C03':'他社にも予算を聞く',
+    return {...event, replies:{
+      'ST007-C01':{label:'月3万円で請求する',headline:'47枚目、送信',text:'月3万円で送った。先方は即決した。48枚目に、5万円と書いてみた。'},
+      'ST007-C02':{label:'お試しは無料にする',headline:'請求額、ゼロ円',text:'47枚かけて無料にした。先方から「ゼロ円の見積書もお願いします」。'},
+      'ST007-C03':{label:'他社にも予算を聞く',headline:'見積もり、もう一社分',text:'相場を聞いた相手も使いたいと言う。金額が空欄の請求書が二社分になった。'},
     }};
   }
   // A stable alternate scene, independent of the event/outcome RNG.
@@ -68,8 +95,13 @@ function campusScene(s, event) {
     ? ALUMNI_PILOT : CAMPUS[event.event_id]?.[s.background];
   if (!variant) return event;
   const scene = {...event, title:variant[0], description:variant[1]};
+  if (event.event_id === 'ST005') scene.replies = INTERNSHIP_REPLIES[s.background];
   if (variant === CAMPUS.ST007.savings) {
-    scene.choiceLabels = {'ST007-C01':'有料版を出す', 'ST007-C03':'他の研究室にも広める'};
+    scene.replies = {
+      'ST007-C01':{label:'有料版を出す',headline:'最初の課金は教授',text:'領収書の宛名は大学。「学生が何をしているのか研究する」そうだ。'},
+      'ST007-C02':{label:'無料で改善を続ける',headline:'教授からの改善要望',text:'学生から要望が三十件。教授からは一件。「授業中だけ止めて」'},
+      'ST007-C03':{label:'他の研究室にも広める',headline:'隣の教授から電話',text:'「そっちも誰も聞いてない？」'},
+    };
   }
   return scene;
 }
