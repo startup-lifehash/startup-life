@@ -217,7 +217,14 @@ button.primary {
   box-shadow: 0 3px #1e1930;
   font-size: clamp(.86rem, 4vw, 1rem);
 }
-.profile-switch img { width: clamp(32px, 9vw, 42px); }
+.profile-switch svg {
+  width: 1.45em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .profile-switch button[aria-pressed=true] {
   background: var(--accent);
   color: var(--ink);
@@ -225,21 +232,12 @@ button.primary {
   box-shadow: 0 3px #bd6638, inset 0 -3px #ed9a40;
 }
 .profile-switch button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
-.profile-intro {
+.profile-intro { border-bottom: 3px solid var(--ink); }
+.profile-avatar {
+  display: block;
   width: 100%;
-  position: relative;
-  aspect-ratio: 2.6;
-  background: #66517a;
-  border-bottom: 3px solid var(--ink);
-  overflow: hidden;
-}
-.profile-intro img { position: absolute; image-rendering: pixelated; }
-.profile-intro [data-art] { width: 100%; height: 100%; object-fit: cover; }
-.profile-intro .profile-avatar {
-  width: 49%;
-  bottom: -20%;
-  left: -4%;
-  filter: drop-shadow(2px 0 #ffe5ba) drop-shadow(-2px 0 #ffe5ba) drop-shadow(0 -2px #ffe5ba);
+  height: auto;
+  object-fit: contain;
 }
 .profile-info { padding: 12px 14px 0; }
 .profile-context { font-size: 1.25rem; }
@@ -275,8 +273,6 @@ button.primary {
 .profile-card .actions { padding: 0 14px 16px; grid-template-columns: 2fr 3fr; }
 .profile-card .actions button { padding-inline: 4px; font-size: clamp(.9rem, 4.3vw, 1rem); }
 @media (max-height: 640px) and (max-width: 480px) {
-  .profile-intro { max-height: 104px; }
-  .profile-intro .profile-avatar { max-width: 140px; }
   .profile-info { padding-top: 8px; }
   .profile-traits, .profile-card .actions, .profile-card .personal-finances { margin-block: 8px 0; }
   .profile-card .personal-finances div { padding-block: 6px; }
@@ -334,7 +330,14 @@ button.primary {
   padding: 0;
   overflow: hidden;
 }
-.event-scene { aspect-ratio: 240 / 112; border-bottom: 2px solid var(--ink); }
+.event-scene, .ending-scene {
+  width: 94%;
+  aspect-ratio: 15 / 7;
+  margin: 10px auto 0;
+  outline: 2px solid var(--ink);
+  border-radius: 4px;
+}
+.event-scene img[data-art], .ending-scene img[data-art] { object-fit: contain; }
 /* Follow the diagonal in the ST010 artwork. Keep both futures visible while undecided. */
 [data-fork] .event-scene:has(img[src^="assets/events/student/career-fork-"])::after {
   content: "";
@@ -522,7 +525,6 @@ button.primary {
 .chip.negative { color: var(--red); background: #f5d9d7; }
 
 .ending { overflow: hidden; }
-.ending-scene { aspect-ratio: 240 / 110; border-bottom: 2px solid var(--ink); }
 .ending-scene::before { background: linear-gradient(transparent 80%, #d9bdba 80%), #eadac8; }
 .scene .scene-portrait {
   inset: auto auto 2px 4px;
@@ -669,7 +671,6 @@ button.primary {
   line-height: 1.55;
 }
 .retirement-panel [data-share-status]:empty { display: none; }
-.retirement-panel .ending-scene img { aspect-ratio: 15 / 7; object-fit: cover; }
 
 .phase2-accounts .wellbeing-cell { grid-column: 1 / -1; }
 .phase2-accounts.company-accounts .wellbeing-cell { grid-column: auto; min-width: 0; }

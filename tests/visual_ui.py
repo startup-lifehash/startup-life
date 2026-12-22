@@ -64,6 +64,8 @@ def check_screens(browser, url, width, directory):
         event_image = page.locator(".event-scene img")
         expect(event_image).to_have_attribute("src", f"assets/events/student/ST001-{game_state(page)['avatar']}.webp")
         page.wait_for_function("document.querySelector('.event-scene img').naturalWidth > 0")
+        assert event_image.evaluate("""img => getComputedStyle(img).objectFit === 'contain'
+            && Math.abs(img.clientHeight - img.clientWidth * 7 / 15) < 1""")
         check_layout(page)
         screenshot(page, directory, width, "event")
         expect(button(page, "つづきから")).to_have_count(0)
@@ -137,6 +139,11 @@ def check_background_switch(browser, url):
                     return r.getClientRects().length===1;
                   }) && document.querySelector('.profile-card .primary').getBoundingClientRect().bottom<=innerHeight;
                 }""")
+                portrait = page.locator(".profile-intro img")
+                expect(portrait).to_have_attribute("src", f"assets/characters/{key}-{person['avatar']}.webp")
+                assert portrait.evaluate("""img => img.naturalWidth === 1050 && img.naturalHeight === 490
+                    && getComputedStyle(img).imageRendering === 'auto'
+                    && Math.abs(img.clientHeight - img.clientWidth * 7 / 15) < 1""")
                 assert page.evaluate("document.querySelector('.profile-intro').clientWidth === document.querySelector('.profile-card').clientWidth")
                 check_layout(page)
             page.locator(f'[data-background="{initial["background"]}"]').tap()

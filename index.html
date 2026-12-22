@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#332947">
   <title>起業家人生</title>
-  <link rel="stylesheet" href="ui.css?v=work76">
+  <link rel="stylesheet" href="ui.css?v=profile85">
   <script src="src/starting-profiles.js?v=contacts53"></script>
   <script src="src/character-events.js?v=story82"></script>
   <script src="src/phase2-data.js?v=life51"></script>
@@ -302,18 +302,23 @@ function renderTitle() {
   };
 }
 
+const backgroundIcons = {
+  savings: '<rect x="4" y="4" width="16" height="13" rx="2"/><path d="M2 20h20M10 8l-3 2.5 3 2.5m4-5 3 2.5-3 2.5"/>',
+  'family-home': '<path d="M2 11L12 3l10 8m-17-2v11h5v-6h4v6h5V9"/>',
+  'work-contact': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M16 5a3 3 0 0 1 0 6m2 3a6 6 0 0 1 4 6"/>',
+};
+
 function renderProfile(s) {
   const avatar = avatarId(s);
   const view = startingBackground(s);
   const selectors = Object.entries(STARTING_PROFILES.backgrounds).map(([id, item]) =>
     `<button type="button" data-background="${id}" aria-describedby="${id === s.background ? 'profile-info' : ''}" aria-pressed="${id===s.background}">
-      <img src="assets/characters/${id}.svg" alt="">${item.label}
+      <svg viewBox="0 0 24 24" aria-hidden="true">${backgroundIcons[id]}</svg>${item.label}
     </button>`).join('');
   app.innerHTML = `<section class="panel profile-card" aria-label="主人公の選択" aria-describedby="profile-info" tabindex="-1">
     <div class="profile-switch" role="group" aria-label="生い立ちを選ぶ">${selectors}</div>
     <div class="profile-intro">
-      ${sceneImage('assets/events/'+view.art+'.png', defaultArt.event)}
-      <img class="profile-avatar" src="${avatarPortrait(avatar)}" alt="${esc(avatars[avatar])}の主人公">
+      <img class="profile-avatar" width="1050" height="490" src="assets/characters/${s.background}-${avatar}.webp" alt="${esc(avatars[avatar])}の主人公">
     </div>
     <div class="profile-info" id="profile-info">
       <h2 class="profile-context">${esc(view.title)}</h2>
