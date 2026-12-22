@@ -1,10 +1,9 @@
 // Display completed decisions only. Rendering must never draw a new result.
 const STUDENT_HEADLINES = {
-  ST001: ['就活、始動', '社長と直接面接', '最初の営業先を探す'],
+  ST009: ['初めての社員番号','入社初日から即戦力','卒業と同時に社長へ','卒業式は来年以降'],
   ST002: ['名刺の裏に事業計画', '懇親会から選考へ', '成長機会のお値段'],
   ST003: ['共同創業の約束', '肩書きだけ先に決定', 'まずは一人で検証'],
   ST004: ['賞金より大きな小切手', '最初に動いたのは経理', '日当だけは確定'],
-  ST005: ['鍵を持つインターン', '担当範囲を死守', '卒業を優先'],
   ST008: ['共同創業者から相談役へ', 'それぞれの進路へ', '事業をいったん休止'],
   ST010: ['入社を決断', '会社設立へ', '返事は保留'],
   ST007: ['初めての売上', '試作品に改善要望', '次の商談先が見つかった'],
@@ -82,6 +81,16 @@ const COMPANY_HEADLINES = {
 
 function decisionHeadline(e, choice) {
   if (e.headline) return e.headline;
+  if (e.eventId === 'PL002') return e.choiceId === 'PL002-C01' ? '鍵は二本' :
+    e.eventOutcome === 'win' ? '二人の予定を先に予約' : '次に会えるのは来月';
+  if (e.eventId === 'LG004') return e.choiceId === 'LG004-C02'
+    ? (e.eventOutcome === 'win' ? '二人分の残業届' : '終電も二人で逃した')
+    : (e.eventOutcome === 'win' ? '役員会には数字だけ' : '退勤は深夜');
+  if (e.eventId === 'GR002' && e.eventTitle === '最初の一人、何を任せる？') {
+    return {'GR002-C01':'集計担当、初出勤','GR002-C02':'集計は一種類だけ','GR002-C03':'採用より先に受託'}[e.choiceId];
+  }
+  if (e.eventId === 'GR003' && e.eventTitle === '新入社員が全員「一人目」')
+    return e.choiceId === 'GR003-C02' ? '営業一号、三人とも続投' : '営業一号が三人、口コミも三件';
   if (e.choiceId === 'FD003-C02') return choice.label.includes('受託') ? '最初の売上は受託から' : '既存の契約に集中';
   if (e.choiceId === 'GR001-C02') return e.eventOutcome === 'modest' ? '系列の決裁は別々' : '系列各社に導入決定';
   if (e.eventId === 'RK001') return e.resolvedAction === 'pivot' || choice.action === 'pivot' ? '失注から仕切り直し' : '契約を整理して再出発';

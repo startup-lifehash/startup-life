@@ -26,7 +26,7 @@ function studentArtwork(s, event) {
 }
 
 const workplacePortraits = new Set([
-  'zage','zbankruptcy','zbootstrapped','zclosure','zdeparture','zipo','zoust','zreunion','zsale','zshort-sale','zteam-ipo','zvoluntary',
+  'spinner','zage','zbankruptcy','zbootstrapped','zclosure','zdeparture','zipo','zoust','zreunion','zsale','zshort-sale','zteam-ipo','zvoluntary',
   'LG003','LG004','SU009','large','startup','incorporated','solo','duo','dad-contract','small-change',
   'seed','series_a','series_b','series_c','timezone',
 ]);
@@ -64,6 +64,8 @@ const workplaceScenes = new Set([
 
 // The same event ID can refer to different offers depending on earlier decisions.
 const workplacePrompts = {
+  '「一緒に住まない？」':'floorplan',
+  '最初の一人、何を任せる？':'spinner',
   '取引先がうちの製品を改名':'TE002',
   '見積もりの確認、全部自分宛て':'solo',
   '友人から二度目の紹介料？':'split',
@@ -73,13 +75,13 @@ const workplacePrompts = {
   '月末の問い合わせに人手不足':'BV002',
   '月末に問い合わせが殺到':'auto-support',
   '一人でどこまで受注する？':'solo',
-  '友人との新作、次も作る？':'duo',
-  '次の講師は誰にする？':'FS001',
-  '金曜の開発を続ける？':'BR003',
-  '金曜に限って商談の誘い':'LF002',
-  '友人の次は誰を雇う？':'BR002',
+  '友人との新作、次も作る？':'sketch',
+  '次の講師は誰にする？':'tutor',
+  '金曜の開発を続ける？':'fridaylab',
+  '金曜に限って商談の誘い':'friday',
+  '新人研修、誰がやる？':'trainingday',
   '支店同士で値下げ合戦':'BV003',
-  '更新のたびに代理店手数料':'OP001',
+  '更新のたびに代理店手数料':'renewal',
   '更新の話が系列各社に広がる':'CB004',
   'そろそろ営業を一人雇う？':'BR002',
   '人を雇って新規開拓する？':'CO003',
@@ -105,7 +107,7 @@ const workplacePrompts = {
   '開発も営業も私一人':'solo',
   '二人で創業、営業はどっち？':'duo',
   '二社目の最初の売上':'second',
-  '実演はできた。見積書がない':'noquote',
+  '実演はできた。見積書がない':'quote',
 };
 
 function workArtwork(name, avatar) {
@@ -200,8 +202,9 @@ const endingStories = {
 const endingCallbacks = {
   LC104:['全員の予定が合う日'], BR003:['目覚ましを捨てた月曜日','土曜日を取り戻した','売らなかった月曜日','会社を売って月曜を買った'],
   PF001:['売却後もバグ修正','上場初日もバグ修正','学生時代の作品が現役','金曜日だけの会社','仕事は週休ゼロ日'],
-  paid:['流出先から入金','廃業初日、いきなり受注'],
-  LF002:['電話に出たら、もう朝だった','今度の相棒は留守電','週末も営業中','いちばん高いキャンセル料','社長の代わり、募集中'],
+  textbook:['流出先から入金'], paid:['廃業初日、いきなり受注'],
+  birthday:['誕生日休暇、三分'], flight:['いちばん高いキャンセル料'],
+  LF002:['今度の相棒は留守電','週末も営業中','社長の代わり、募集中'],
   'partners-start':['やり直した先にいた右腕'], EX001:['買い物上手の授業料','買った会社ごと売りました'],
 };
 const classicEndings = {
@@ -211,8 +214,8 @@ const classicEndings = {
 };
 const classicCallbacks = {
   RP003:['父の講演料は別会計'], RP001:['元相棒の査定額'], RP010:['次の社長の公約'],
-  PL006:['社長の帰宅時間'], PL010:['自宅から会社を追い出した'], PL009:['元主将との朝練、再開'],
-  LF002:['土曜の電話は釣りの誘い','休日当番からの戦力外通告'], SU008:['前職の株で手に入れた休日'],
+  PL006:['社長の帰宅時間'], supper:['自宅から会社を追い出した'], track:['元主将との朝練、再開'],
+  fishing:['土曜の電話は釣りの誘い'], 'support-call':['休日当番からの戦力外通告'], SU008:['前職の株で手に入れた休日'],
   ST009:['世界を変える予定だった'],
 };
 

@@ -226,6 +226,42 @@ function measure() {
         }
       }
     }
+    // A callback carries new dialogue but keeps each financial option intact.
+    const growth = GROWTH_DATA.events.GR002.choices;
+    const labelsSeen = new Set(), resultsSeen = new Set();
+    for (const choiceId of Object.keys(PATH_FOLLOWUPS)) {
+      const eventId = choiceId.split('-')[0];
+      const follow = pathFollowup([{eventId,choiceId}],growth);
+      assert.equal(follow.choices.length,growth.length);
+      for (const [i,option] of follow.choices.entries()) {
+        const {label,headline,result,...terms} = option;
+        const {label:oldLabel,result:oldResult,...original} = growth[i];
+        assert.deepEqual(terms,original);
+        assert.ok(headline && label && result);
+        labelsSeen.add(label);
+        resultsSeen.add(result);
+      }
+      assert.equal(pathFollowup([{eventId,choiceId},{resolvedAction:'pivot'}],growth),null);
+    }
+    assert.equal(labelsSeen.size,18);
+    assert.equal(resultsSeen.size,18);
+    const paidStudent = profile(123,'savings');
+    paidStudent.flags.paid_pilot = true;
+    paidStudent.pending = 'ST003';
+    paidStudent.screen = 'event';
+    choose(paidStudent,'ST003-C02');
+    assert.equal(paidStudent.result.choice,'次の一件を一緒に取る');
+    assert.match(paidStudent.result.text,/営業/);
+    const plan = eventArtwork('PL002',null,'woman','「一緒に住まない？」');
+    assert.equal(plan,workArtwork('floorplan'));
+    for (const [choiceId,expected] of [['PL002-C01',workArtwork('PL002')],['PL002-C02',plan]]) {
+      assert.equal(decisionArtwork({entry:{choiceId},art:plan},'woman'),expected);
+    }
+    for (const [title,name] of Object.entries({
+      '自宅から会社を追い出した':'supper','元主将との朝練、再開':'track','土曜の電話は釣りの誘い':'fishing',
+      '誕生日休暇、三分':'birthday','いちばん高いキャンセル料':'flight','流出先から入金':'textbook',
+      '休日当番からの戦力外通告':'support-call',
+    })) assert.equal(endingArtwork(title,'age','woman'),workArtwork(name));
     const contacts = profile(1088,'work-contact');
     const campus = id => campusScene(contacts,eventMap.get(id));
     assert.match(campus('ST002').description,/背中を押された/);
@@ -248,9 +284,9 @@ function measure() {
     }
     assert.deepEqual(alumni,new Set(['OB訪問が商談に','大学のOGから初注文？']));
     contacts.flags.mentor_customer=true;
-    const {choiceLabels, ...invoice} = campus('ST007');
+    const {replies, ...invoice} = campus('ST007');
     assert.deepEqual(invoice,eventMap.get('ST007'));
-    assert.equal(Object.keys(choiceLabels).length,3);
+    assert.equal(Object.keys(replies).length,3);
     assert.match(ORIGIN_LAUNCH['work-contact'].text,/サークル/);
     assert.match(ORIGIN_EVENTS.NW003.text,/元会計係/);
     assert.match(LIFE_STORIES.LY004.title,/部活/);

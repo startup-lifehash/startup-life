@@ -93,7 +93,7 @@ const SEED_MEETINGS = [
     art: 'assets/events/CO001.png',
     choices: [
       { id: 'CO005-C01', label: '一括入金の条件で交渉する', result: '一括で入金する契約にまとまった。', decision: 'fund', declineAdjustment: 10 },
-      { id: 'CO005-C02', label: '先に入る半分で採用計画を組む', result: '先に入った分だけで計画を組んだ。残りは来年の審査次第だ。', decision: 'fund', partial: true },
+      { id: 'CO005-C02', label: '先に入る半分で採用計画を組む', result: '入金は半分、月次報告は一冊分。残りは来年の再審査だ。', decision: 'fund', partial: true },
     ],
   }, {
     id: 'CO006', title: '投資家三社とも他社待ち',
@@ -108,8 +108,8 @@ const SEED_MEETINGS = [
     text: '事業会社が販路を提供すると言う。ただし一年間、同業他社とは直接契約しないことが条件だ。',
     art: 'assets/events/PS003.png',
     choices: [
-      { id: 'CO007-C01', label: '独占は一年に限る', result: '一年間の独占を契約に入れた。販路は増えたが、同業への直販は一年先になった。', decision: 'fund', exclusive: true },
-      { id: 'CO007-C02', label: '直販を続け、別の出資者を探す', result: '独占条項は見送り、別の出資者との日程を取った。', decision: 'redirect' },
+      { id: 'CO007-C01', label: '一年の独占を受ける', result: '一年の独占で出資が決まった。同業からの初めての直販依頼は、契約の翌朝だった。', decision: 'fund', exclusive: true },
+      { id: 'CO007-C02', label: '直販を守り、他を探す', result: '独占条項は見送り、別の出資者との日程を取った。', decision: 'redirect' },
     ],
   }, {
     id: 'CO008', title: '契約書、昨日の版と違います',
@@ -117,7 +117,7 @@ const SEED_MEETINGS = [
     art: 'assets/events/PS001.png',
     choices: [
       { id: 'CO008-C01', label: '元の条件で再審査を頼む', result: '差し戻した条項は外れ、元の条件で出資が決まった。', decision: 'fund', declineAdjustment: 10 },
-      { id: 'CO008-C02', label: '取締役の指名権を認める', result: '契約を結んだ。次の取締役会には、出資者が指名した取締役が出席する。', decision: 'fund', boardSeat: true },
+      { id: 'CO008-C02', label: '取締役の指名権を認める', result: '契約書の「体裁」を一カ所変えた。次の役員会に椅子が一つ増えた。', decision: 'fund', boardSeat: true },
     ],
   },
 ];

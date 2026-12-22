@@ -147,7 +147,7 @@ function ventureEpilogue(s, ending, venture) {
   if (reason==='sale' && bought) return ['買った会社ごと売りました',
     'かつて競合の事業を買い取った私が、今度は会社を売った。引き継ぎ資料は当時のもの。買い手の欄から自分の名前を切り取って、売り手に貼った。'];
   if (reason==='age') {
-    if (mood<20 && has('LF002')) return ['電話に出たら、もう朝だった',
+    if (mood<20 && has('LF002')) return ['誕生日休暇、三分',
       '誕生日の朝、携帯の電源を切った。壊れていないか確かめるために、三分で入れ直した。'];
     if (bought && bought.eventOutcome==='win' && company?.employees>=3) return ['負けた相手が味方になった',
       'あの日、競合から来た三人と創業当時の話をした。私が徹夜で作った機能を、一番よく褒めてくれたのは元の敵だった。'];

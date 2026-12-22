@@ -65,6 +65,7 @@ const ORIGIN_RENEWAL = {
     title:'契約更新の商談、実演は五分',
     agencyTitle:'更新のたびに代理店手数料', directTitle:'実演はできた。見積書がない',
     direct:'更新の商談で新機能を実演した。「すごいですね。で、見積書は？」。また作る順番を間違えた。',
+    agencyLabels:['手数料込みで年契約にする','系列共通版で件数を稼ぐ','保守の電話を別料金にする'],
     agency:'代理店が系列各社の決裁者を集めてくれた。手数料は更新のたびにかかるらしい。',
     other:'契約更新の相談だ。新機能の実演は五分で終わった。残り五十五分は契約の話だった。',
     labels:['機能を固定して年間契約にする','系列向けに共通版を作る','技術相談の電話を有料にする'],
@@ -85,7 +86,7 @@ function originRenewal(event, first) {
   const direct = first.choiceId === (first.origin === 'family-home' ? 'FD003-C02' : 'FD003-C01');
   const title = agency ? data.agencyTitle : direct ? (data.directTitle ?? data.title) : data.title;
   return {...event, origin:first.origin, title, text:agency ? data.agency : direct ? data.direct : data.other,
-    choices:event.choices.map((c,i) => ({...c, label:data.labels[i],
+    choices:event.choices.map((c,i) => ({...c, label:(agency ? data.agencyLabels : data.labels)[i],
       originBonus:agency && i === 1 ? 10 : data.bonus[i],
       companyExpense:agency ? c.companyExpense * 1.15 : c.companyExpense}))};
 }
