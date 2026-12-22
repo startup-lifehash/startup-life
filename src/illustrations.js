@@ -38,14 +38,12 @@ const promptPictures = {
   '更新のたびに代理店手数料':'OP001',
   '大手の条件は専任担当':'dedicated',
   '3億円で採用を増やす？':'expansion',
-  '新入社員が全員「一人目」':'rookies',
   '支店同士で値下げ合戦':'branches',
   '海外拠点の朝礼は深夜2時':'timezone',
   '投資家から幹部候補が来た':'executive',
   '競合のチームが転職希望':'lateral',
   '友人の次は誰を雇う？':'BR002',
   '新人研修は誰の仕事？':'PS017',
-  '自動販売の裏で電話が鳴る':'hotline',
   '金曜に限って商談の誘い':'LF002',
   '金曜の開発を続ける？':'BR003',
   '次の講師は誰にする？':'lecture',
@@ -55,11 +53,9 @@ const promptPictures = {
   '月末の問い合わせに人手不足':'hotline',
   '取引先がうちの製品を改名':'rebrand',
   '大手が機能の独占を希望':'CO007',
-  '契約更新に父が口を出す':'dad-call',
   '日曜の朝六時に父から催促':'dad-call',
   '取引先が実家に電話':'dad-call',
   '友人から二度目の紹介料？':'split',
-  '「軽微な変更」がシート14枚':'GR004',
   '見積もりの確認、全部自分宛て':'solo',
 };
 
@@ -95,7 +91,7 @@ function storyArtwork(subject) {
 }
 
 // Match actual job events, not other stories that reuse the older comic artwork.
-const workplacePortraits = new Set(['LG003','LG004','SU009','large','startup','incorporated','solo','duo']);
+const workplacePortraits = new Set(['LG003','LG004','SU009','large','startup','incorporated','solo','duo','dad-contract','small-change']);
 const workplaceScenes = new Set([
   'LG001','LG002','LG005','LG006','LG007','LG008','WV001','WV002','WV003',
   'SU001','SU002','SU003','SU004','SU005','SU006','SU007','SU008','SU010','SU011','SU012',
@@ -104,6 +100,10 @@ const workplaceScenes = new Set([
 
 // The same event ID can refer to different offers depending on earlier decisions.
 const workplacePrompts = {
+  '新入社員が全員「一人目」':'first-sales',
+  '「軽微な変更」がシート14枚':'small-change',
+  '自動販売の裏で電話が鳴る':'auto-support',
+  '契約更新に父が口を出す':'dad-contract',
   '退職届の提出期限':'deadline',
   '相棒「退職日、いつにする？」':'partner',
   '投資家「もう会社作った？」':'backer',

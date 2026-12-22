@@ -98,6 +98,17 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | FD003　二社目の最初の売上 | [second.webp](../assets/events/work/second.webp) |
 | GR001　実演はできた。見積書がない | [noquote.webp](../assets/events/work/noquote.webp) |
 
+## 創業後の顧客対応と採用
+
+以下の4場面は見出しが一致するときだけ専用の挿絵を使用する。たとえば「一人目」の金メダルを持つ3人は採用後に登場し、採用を検討する段階では表示しない。全6枚、900×420px。
+
+| 主な場面 | 画像 |
+| --- | --- |
+| GR001　契約更新に父が口を出す | [dad-contract-man.webp](../assets/events/work/dad-contract-man.webp) ・ [dad-contract-woman.webp](../assets/events/work/dad-contract-woman.webp) |
+| GR002　自動販売の裏で電話が鳴る | [auto-support.webp](../assets/events/work/auto-support.webp) |
+| GR004　「軽微な変更」がシート14枚 | [small-change-man.webp](../assets/events/work/small-change-man.webp) ・ [small-change-woman.webp](../assets/events/work/small-change-woman.webp) |
+| GR003　新入社員が全員「一人目」 | [first-sales.webp](../assets/events/work/first-sales.webp) |
+
 ## 主人公が登場する場面
 
 | 主な場面 | 画像 |
@@ -215,7 +226,7 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | GR003　3億円で採用を増やす？ | [expansion.png](../assets/events/stories/expansion.png) |
 | 退職届の続き | [flowers.png](../assets/events/stories/flowers.png) |
 | 古巣の支払日 | [framed.png](../assets/events/stories/framed.png) |
-| GR002　自動販売の裏で電話が鳴る | [hotline.png](../assets/events/stories/hotline.png) |
+| GR002　月末に問い合わせが殺到 | [hotline.png](../assets/events/stories/hotline.png) |
 | CO003　競合のチームが転職希望 | [lateral.png](../assets/events/stories/lateral.png) |
 | 卒業してから必修科目 | [lecture.png](../assets/events/stories/lecture.png) |
 | FA003　母が私の役員報酬をチェック | [ledger.png](../assets/events/stories/ledger.png) |
@@ -224,7 +235,7 @@ ST010は就職が左、起業が右。決定後は同じ絵で選ばなかった
 | LY011　共同創業者が半年休めと言う | [partners.png](../assets/events/stories/partners.png) |
 | OR002　取引先がうちの製品を改名 | [rebrand.png](../assets/events/stories/rebrand.png) |
 | PL003　同窓会の会費、社長は倍？ | [receipt.png](../assets/events/stories/receipt.png) |
-| GR003　新入社員が全員「一人目」 | [rookies.png](../assets/events/stories/rookies.png) |
+| GR003　人を雇って新規開拓する？ | [rookies.png](../assets/events/stories/rookies.png) |
 | GR003　海外拠点の朝礼は深夜2時 | [timezone.png](../assets/events/stories/timezone.png) |
 | LY014　ついに一カ月休める | [trip.png](../assets/events/stories/trip.png) |
 | ご祝儀の回収率 | [wedding.png](../assets/events/stories/wedding.png) |

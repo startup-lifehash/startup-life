@@ -95,6 +95,17 @@ function measure() {
       }
       assert.equal(eventArtwork('LY001', null, avatar), comicArtwork('ST007', avatar));
       assert.equal(eventArtwork('WK006', null, avatar, '退職日にアプリの相談が来た'), 'assets/events/work/fax.webp');
+      // A shared event ID must not reveal hires or other outcomes in advance.
+      for (const [id,title,filename] of [
+        ['GR001','契約更新に父が口を出す','dad-contract-'+avatar],
+        ['GR002','自動販売の裏で電話が鳴る','auto-support'],
+        ['GR003','新入社員が全員「一人目」','first-sales'],
+        ['GR004','「軽微な変更」がシート14枚','small-change-'+avatar],
+      ]) {
+        const art = 'assets/events/work/'+filename+'.webp';
+        assert.equal(eventArtwork(id, null, avatar, title), art);
+        assert.notEqual(eventArtwork(id, null, avatar, phase2EventById(id).title), art);
+      }
       for (const [title, subject] of Object.entries(workplacePrompts)) {
         const art = eventArtwork('WK003', null, avatar, title);
         assert.equal(art, workArtwork(subject,avatar), title);
